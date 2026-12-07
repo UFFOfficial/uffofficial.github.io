@@ -1138,7 +1138,7 @@
   }
   function mediaPanel() {
     const list = articleEntries();
-    return '<div class="hx-panel uff-network-panel" style="align-self:start;min-height:0;overflow:hidden">'+panelHead("UFF on FOX",FOX_CHANNEL,"View all")+'<div style="display:block">'+(list.length?list.slice(0,4).map(articleCard).join(""):'<div style="padding:24px"><a href="'+FOX_CHANNEL+'" target="_blank" rel="noopener">Read the latest league coverage on UFF on FOX →</a></div>')+'</div></div>';
+    return '<div class="hx-panel uff-network-panel" style="align-self:start;min-height:0;overflow:hidden">'+panelHead("UFF on FOX",FOX_CHANNEL,"View all")+'<div class="uff-fox-grid">'+(list.length?list.slice(0,4).map(articleCard).join(""):'<div style="padding:24px"><a href="'+FOX_CHANNEL+'" target="_blank" rel="noopener">Read the latest league coverage on UFF on FOX →</a></div>')+'</div></div>';
   }
 
   // Public UFF media sources; individual clips can be added without changing the site layout.
@@ -1233,22 +1233,22 @@
           <div class="uff-season-counts"><span><b>${TEAMS.length}</b>Teams</span><span><b>${completed}</b>Games played</span><span><b>${upcoming.length}</b>Upcoming</span></div>
         </section>
         ${scoreTicker()}
-        <div class="uff-home-columns">
-          <div class="uff-home-main">
-            <section class="uff-home-news"><div class="uff-module-label">LEAGUE COVERAGE</div>${mediaPanel()}</section>
-            ${legacyMediaPanel()}
-            ${featuredGraphics()}
-          </div>
-          <aside class="uff-home-side">
+        <div class="uff-home-rows">
+          <div class="uff-home-pair uff-overview-row">
             <section class="feed-section uff-match-center"><div class="feed-heading"><h2>Match center</h2><a href="#/scores">All scores →</a></div>
               ${!games.length?`<div class="uff-match-state"><span>PRESEASON</span><b>Season ${roman(LEAGUE.season)}</b><p>Official schedule to be announced.</p><a href="#/schedule">View schedule →</a></div>`:next?`<a class="uff-next-match" href="#/schedule/${next.wk.week}"><small>UPCOMING · WEEK ${next.wk.week}</small><strong>${esc(next.g.teams.join(" vs "))}</strong><span>${esc(next.g.date||next.g.time||"Time not announced")}</span></a>`:`<a class="uff-next-match" href="#/scores"><small>RESULTS</small><strong>Latest games</strong><span>View final scores →</span></a>`}
               ${games.length?gamesPanel():""}
             </section>
-            <section class="uff-tool-section"><div class="feed-heading"><h2>Player tools</h2></div>${cards(tools,"uff-tool-list")}</section>
+            <section class="feed-section uff-tool-section"><div class="feed-heading"><h2>Player tools</h2></div>${cards(tools,"uff-tool-list")}</section>
+          </div>
+          <section class="uff-home-news">${mediaPanel()}</section>
+          ${legacyMediaPanel()}
+          <div class="uff-home-pair uff-stat-row">
             <section class="hx-area-lead">${leadersPanel()}</section>
             <section class="hx-area-rank">${powerRankingsPanel()}</section>
-            <section>${movesPanel()}</section>
-          </aside>
+          </div>
+          ${featuredGraphics()}
+          <section class="uff-moves-row">${movesPanel()}</section>
         </div>
         <section class="uff-tool-section uff-league-links"><div class="feed-heading"><h2>Explore the league</h2></div>${cards(quick,"uff-quick-grid")}</section>
       </div></div>`;

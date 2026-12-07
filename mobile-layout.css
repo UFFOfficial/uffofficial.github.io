@@ -377,3 +377,91 @@ body[data-page="scores"] .game-card,body[data-page="schedule"] .game-card{backgr
  body[data-page="teams"] .ref-teams .team-card{min-height:80px;padding:10px 13px}
  body[data-page="teams"] .ref-teams .team-card .team-logo.lg{height:46px;width:46px;flex-basis:46px}
 }
+
+/* Alignment pass: shared gutters, row-based home, contained scroll regions. */
+:root{--uff-content:1120px;--uff-gutter:24px;--uff-gap:18px}
+body:not(.is-playoff) .wrap,body:not(.is-playoff) .home .wrap,.uff-front .dashboard-wrap{box-sizing:border-box;width:100%;max-width:var(--uff-content);padding-left:var(--uff-gutter);padding-right:var(--uff-gutter);margin-left:auto;margin-right:auto;min-width:0}
+.site-head .site-head-in{box-sizing:border-box;max-width:var(--uff-content);width:100%;padding-left:var(--uff-gutter);padding-right:var(--uff-gutter);gap:16px}
+.site-head .topnav{min-width:0;gap:2px}
+.site-head .topnav a{padding:9px 8px}
+.site-head .brand{min-width:0;gap:9px}
+.site-head .brand img{flex-shrink:0;object-fit:contain}
+.site-head .head-actions{gap:8px}
+.uff-front .dashboard-wrap{padding-top:18px;padding-bottom:26px}
+.uff-season-header{box-sizing:border-box;width:100%;align-items:center;gap:14px}
+.uff-season-copy,.uff-season-counts span{min-width:0}
+.uff-season-counts{grid-template-columns:repeat(3,minmax(0,1fr));align-items:center}
+.uff-season-counts span{font-variant-numeric:tabular-nums}
+.uff-home-rows{display:grid;grid-template-columns:minmax(0,1fr);gap:var(--uff-gap);margin:var(--uff-gap) 0}
+.uff-home-rows>*,.uff-home-pair>*{min-width:0;max-width:100%;margin:0}
+.uff-home-pair{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:var(--uff-gap);align-items:start}
+.uff-overview-row{align-items:stretch}
+.uff-stat-row>section{display:flex;flex-direction:column}
+.uff-front .feed-section{box-sizing:border-box;background:#fff;padding:14px;border-radius:10px;border:1px solid var(--line)}
+.uff-front .hx-panel{box-sizing:border-box;width:100%;min-width:0;max-width:100%;margin:0;border-radius:10px;overflow:hidden}
+.uff-front .hx-head,.uff-front .feed-heading{display:flex;align-items:center;justify-content:space-between;gap:8px;min-width:0}
+.uff-front .hx-head h2,.uff-front .feed-heading h2{min-width:0;flex:1;margin:0;line-height:1.3;overflow-wrap:anywhere;font-size:16px}
+.uff-front .hx-head .hx-more,.uff-front .feed-heading a{flex:0 0 auto;margin-left:auto;white-space:nowrap;letter-spacing:0;text-transform:none;font-size:11px}
+.uff-front .hx-head{min-height:51px;padding:12px 14px}
+.uff-front .feed-heading{margin:0 0 12px}
+.uff-front .uff-match-center .hx-panel{margin-top:10px}
+.uff-front .uff-tool-list{grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}
+.uff-front .uff-tool-list>a{box-sizing:border-box;display:grid;grid-template-columns:34px minmax(0,1fr);gap:8px;align-items:center;padding:10px;position:relative;min-height:70px}
+.uff-front .uff-tool-list .uff-tool-icon{width:34px;height:34px}
+.uff-front .uff-tool-list .uff-tool-arrow{display:none}
+.uff-tool-label{min-width:0;overflow-wrap:anywhere}
+.uff-fox-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr))}
+.uff-fox-grid>.feed-article{min-width:0;padding:14px;border-bottom:1px solid var(--line);align-content:start}
+.uff-fox-grid>.feed-article:nth-child(odd){border-right:1px solid var(--line)}
+.uff-fox-grid>.feed-article:nth-last-child(-n+2){border-bottom:0}
+.uff-fox-grid>.feed-article:only-child{grid-column:1/-1;border:0}
+.uff-front .uff-media-section{margin:0;min-width:0}
+.uff-front .uff-media-rail{box-sizing:border-box;grid-auto-columns:calc((100% - 24px)/3);gap:12px;align-items:stretch;max-width:100%;padding-bottom:6px}
+.uff-front .graphics-rail{grid-auto-columns:calc((100% - 36px)/4)}
+.uff-front .uff-media-card{min-width:0;max-width:100%;height:100%}
+.uff-front .uff-media-copy{flex:1;min-width:0;align-content:start}
+.uff-front .uff-media-card .vod-thumb{flex-shrink:0}
+.uff-front .hx-scope{margin:10px 12px;min-width:0}
+.uff-front .hx-tabs{display:flex;flex-wrap:wrap;padding:0 12px 10px;gap:5px}
+.uff-front .hx-tab{flex:1 1 60px;font-size:10px;letter-spacing:0;min-width:0}
+.uff-front .hx-lead,.uff-front .hx-row,.uff-front .hx-move{box-sizing:border-box;min-width:0;gap:8px;padding:9px 12px}
+.uff-front .hx-lead-rank{width:25px;height:25px;color:var(--ink)}
+.uff-front .hx-lead-rank.top{background:var(--accent);color:#fff}
+.uff-front .hx-lead-logo{width:32px;height:32px}
+.uff-front .hx-lead-val{flex-shrink:0;font-size:17px;font-variant-numeric:tabular-nums}
+.uff-front .hx-lead-val small{font-size:9px}
+.uff-front .hx-row-name,.uff-front .hx-row-text,.uff-front .hx-move-text{min-width:0;overflow-wrap:anywhere}
+.uff-front .hx-rec,.uff-front .hx-move-date{flex-shrink:0;white-space:nowrap}
+.uff-front .hx-game{flex-wrap:wrap;gap:6px;padding:9px 8px}
+.uff-front .hx-game-time{margin-left:auto;font-size:10px}
+.uff-front .hx-game-team{font-size:12px;min-width:0}
+.uff-front .uff-league-links{margin:0}
+body:not(.is-playoff) .table-card,body:not(.is-playoff) #statsList,body:not(.is-playoff) .table-scroll{min-width:0;max-width:100%;box-sizing:border-box}
+body[data-page="stats"] #statsList table.standings .team-col.ref-stat-player{width:180px;min-width:160px;max-width:210px}
+body[data-page="stats"] #statsList .ref-stat-person>span{min-width:0;overflow-wrap:anywhere;white-space:normal}
+body[data-page="stats"] #statsList .ref-stat-team{width:48px;min-width:44px}
+body[data-page="stats"] #statsList .rank{width:35px;min-width:32px}
+body[data-page="stats"] #statsList .ref-stat-person .player-art{flex-shrink:0}
+@media(max-width:1000px){:root{--uff-gutter:16px;--uff-gap:15px}.uff-front .dashboard-wrap{padding-top:14px}.uff-front .graphics-rail{grid-auto-columns:calc((100% - 24px)/3)}}
+@media(max-width:680px){
+ :root{--uff-gutter:14px;--uff-gap:14px}
+ .site-head .site-head-in{height:62px;gap:8px}
+ .site-head .brand-sub{font-size:9px;white-space:normal}
+ .uff-season-header{gap:10px;padding:16px 13px 12px}
+ .uff-season-counts span{align-items:flex-start;gap:4px}
+ .uff-home-pair{grid-template-columns:minmax(0,1fr)}
+ .uff-front .uff-tool-list>a{grid-template-columns:29px minmax(0,1fr);min-height:62px;padding:8px;gap:7px}
+ .uff-front .uff-tool-list .uff-tool-icon{width:29px;height:29px}
+ .uff-front .uff-tool-list .uff-tool-icon .icon{width:17px;height:17px}
+ .uff-front .uff-tool-label strong{font-size:12px}
+ .uff-front .uff-tool-label small{font-size:10px}
+ .uff-fox-grid{grid-template-columns:minmax(0,1fr)}
+ .uff-fox-grid>.feed-article:nth-child(n){border-right:0;border-bottom:1px solid var(--line)}
+ .uff-fox-grid>.feed-article:last-child{border-bottom:0}
+ .uff-front .uff-media-rail{grid-auto-columns:76%;gap:10px}
+ .uff-front .graphics-rail{grid-auto-columns:57%}
+ .uff-front .hx-head h2,.uff-front .feed-heading h2{font-size:16px}
+ .uff-front .hx-head .hx-more,.uff-front .feed-heading a{font-size:10px}
+ .uff-front .hx-lead-val{font-size:16px}
+ body[data-page="stats"] #statsList table.standings .team-col.ref-stat-player{min-width:143px;max-width:160px;width:155px}
+}
