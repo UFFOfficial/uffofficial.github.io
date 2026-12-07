@@ -1183,25 +1183,13 @@
 
   // Newest signings, demands, releases and promotions
   function movesPanel() {
-    const list = FEED.slice(-6).reverse();
-    const social = Object.entries(HOME.social || {}).filter(([k, url]) => url && SOCIAL_ICONS[k]);
-    const links = social.length ? `<span class="hx-social">${social.map(([k, url]) =>
-      `<a href="${esc(url)}" target="_blank" rel="noopener" aria-label="${k}"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true">${SOCIAL_ICONS[k]}</svg></a>`).join("")}</span>` : "";
+    const list = FEED.slice(-5).reverse();
     return `
-      <div class="hx-panel">
-        ${panelHead("Latest Moves", social.length ? "" : "#/updates", "Updates", links)}
-        ${list.length ? list.map((u) => {
-          const type = UPDATE_TYPES[u.type] || { verb: "" };
-          const what = u.type === "promotion" ? `promoted to ${esc(u.role || "staff")}` : type.verb;
-          const team = u.t ? `<a href="#/teams/${u.t.slug}">${esc(u.t.code || u.team)}</a>` : esc(u.team);
-          return `
-            <div class="hx-move">
-              ${logoOr(u.t)}
-              <span class="hx-move-text">${u.type === "disband" ? `<span class="hx-move-name">${team}</span> disbanded` : `${playerLink(u.player, "hx-move-name")} ${what} ${team}`}</span>
-              <span class="hx-move-date">${shortDate(u.date)}</span>
-            </div>`;
-        }).join("") : `<p class="hx-empty">Signings will show up here as they happen.</p>`}
-      </div>`;
+      <section class="uff-wire" aria-label="Latest transactions">
+        <header class="uff-wire-head"><div><span class="uff-wire-kicker">LEAGUE TRANSACTIONS</span><h2>Latest moves</h2></div><a href="#/updates">View all <span aria-hidden="true">↗</span></a></header>
+        ${list.length ? `<div class="uff-wire-list">${list.map(u=>transactionCard(u,true)).join("")}</div>` : `<div class="uff-wire-empty"><span class="uff-wire-empty-icon">${icon("updates")}</span><div><strong>No recent transactions</strong><p>New signings, releases and promotions will appear here once recorded.</p></div></div>`}
+        <footer class="uff-wire-foot"><a href="#/updates">Transaction center <span aria-hidden="true">→</span></a>${ARCHIVE_FEED.length ? '<a href="#/updates/archive">Archive</a>' : ''}</footer>
+      </section>`;
   }
 
   const SHOP_ITEMS = [
@@ -2668,19 +2656,34 @@
       </div>`;
   }
 
+  // Public transaction cards are separate from admin preview rows.
+  function transactionCard(u, compact = false) {
+    const t = u.t || TEAMS.find(x=>x.name===u.team);
+    const kind = UPDATE_TYPES[u.type] || {label:"Disbanded",verb:"disbanded"};
+    const tone = Object.prototype.hasOwnProperty.call(UPDATE_TYPES,u.type) ? u.type : "release";
+    const team = t ? `<a href="#/teams/${t.slug}">${esc(u.team)}</a>` : esc(u.team || "Unknown team");
+    const actor = u.type==="disband" ? team : playerLink(u.player || "");
+    const detail = u.type==="disband" ? "Team disbanded" : u.type==="promotion" ? `Promoted to ${esc(u.role || "staff")} · ${team}` : `${kind.verb.charAt(0).toUpperCase()+kind.verb.slice(1)} ${team}`;
+    const archived = isOlderUpdate(u);
+    const date = u.date ? fmtDate(u.date) : "Date not recorded";
+    const time = u.time && !(archived && u.time==="23:59") ? fmtTime(u.time) : "";
+    return `<article class="uff-tx-card ${compact?"uff-tx-compact":""}">
+      <div class="uff-tx-logo">${t ? teamLogo(t,"md") : '<img class="team-logo md" src="logo.png" alt="">'}</div>
+      <div class="uff-tx-copy"><div class="uff-tx-player">${actor}</div><div class="uff-tx-detail">${detail}</div>${!compact && u.by ? `<div class="uff-tx-offer">Offered by ${esc(u.by)}</div>` : ""}${!compact && u.note ? `<div class="uff-tx-offer">${esc(u.note)}</div>` : ""}</div>
+      <div class="uff-tx-meta"><span class="uff-tx-badge uff-tx-${tone}">${esc(kind.label)}</span><time>${esc(date)}</time>${!compact && time ? `<small>${esc(time)}</small>` : ""}${!compact && archived && u.time==="23:59" ? "<small>Time unverified</small>" : ""}</div>
+    </article>`;
+  }
+
   function updates() {
     const archive = updatesFilter === "archive";
-    const list = (archive ? ARCHIVE_FEED : FEED).filter((u) => archive || updatesFilter === "all" || u.type === updatesFilter).reverse();
-    const filters = [["all", "All"], ...Object.entries(UPDATE_TYPES).map(([k, v]) => [k, `${v.label}s`]), ...(ARCHIVE_FEED.length ? [["archive","Archive"]] : [])];
-    return `
-      <div class="wrap">
-        ${pageHead(archive ? "Transaction archive" : "Updates", archive ? "Older imported transactions. Dates are as recorded and have not been independently verified." : `Season ${roman(LEAGUE.season)} signings, demands, releases and promotions.`)}
-        <div class="filter-row">
-          ${filters.map(([k, label]) => `<a href="#/updates/${k}" class="filter ${k === updatesFilter ? "active" : ""}">${label}</a>`).join("")}
-        </div>
-        ${list.length
-          ? `<div class="update-list">${list.map((u) => updateRow(u)).join("")}</div>`
-          : empty("No current-season updates yet", "New transactions will appear here when recorded. Older transactions are in the Archive tab.")}
+    const list = (archive ? ARCHIVE_FEED : FEED).filter(u=>archive || updatesFilter==="all" || u.type===updatesFilter).reverse();
+    const filters = [["all","All"],["sign","Signings"],["demand","Demands"],["release","Releases"],["promotion","Promotions"],...(ARCHIVE_FEED.length?[["archive","Archive"]]:[])];
+    const grouped = new Map();
+    list.forEach(u=>{const key=u.date||"";if(!grouped.has(key))grouped.set(key,[]);grouped.get(key).push(u)});
+    return `<div class="wrap uff-transactions">
+      <header class="uff-tx-title"><div><span class="uff-wire-kicker">UNITED FLAG FOOTBALL · SEASON ${roman(LEAGUE.season)}</span><h1>${archive?"Transaction archive":"Transactions"}</h1><p>${archive?"Historical records · dates as imported, not independently verified.":"Signings, demands, releases and staff promotions."}</p></div><span class="uff-tx-total"><b>${list.length}</b> ${list.length===1?"record":"records"}</span></header>
+      <nav class="uff-tx-filters" aria-label="Transaction filters">${filters.map(([key,label])=>`<a href="#/updates/${key}" class="${key===updatesFilter?"active":""}" ${key===updatesFilter?'aria-current="page"':""}>${label}</a>`).join("")}</nav>
+      ${list.length ? [...grouped].map(([date,rows])=>`<section class="uff-tx-group"><header><h2>${date?esc(fmtDate(date)):"Date not recorded"}</h2><span>${rows.length} ${rows.length===1?"move":"moves"}</span></header><div class="uff-wire-list">${rows.map(u=>transactionCard(u)).join("")}</div></section>`).join("") : `<div class="uff-wire uff-wire-empty"><span class="uff-wire-empty-icon">${icon("updates")}</span><div><strong>No transactions recorded</strong><p>${archive?"There are no archived transactions.":"New transactions will appear once recorded."}</p>${!archive&&ARCHIVE_FEED.length?'<a href="#/updates/archive">Browse previous transactions →</a>':""}</div></div>`}
       </div>`;
   }
 
