@@ -114,6 +114,25 @@
     }
   } catch (e) {}
 
+  // Nova data is read-only on the public site. Never put the write secret here.
+  const NOVA_API = "https://uff.badermousq.workers.dev/nova/";
+  async function readNova(path) {
+    try {
+      const r=await fetch(NOVA_API+path,{cache:"no-store",signal:AbortSignal.timeout(5000)});
+      if(!r.ok)return null;
+      const data=await r.json();
+      return data?.published===true && data.source==="Nova" ? data : null;
+    } catch {return null;}
+  }
+  const [novaLeagueData,novaLegacyData]=await Promise.all([readNova("league"),readNova("legacy")]);
+  const novaSeason = Number(LEAGUE.season)===8 && novaLeagueData?.season===8 ? novaLeagueData : null;
+  const novaDateParts = iso => {
+    const d=new Date(iso);if(!Number.isFinite(d.getTime()))return null;
+    const parts=Object.fromEntries(new Intl.DateTimeFormat("en-US",{timeZone:"America/New_York",year:"numeric",month:"2-digit",day:"2-digit",hour:"2-digit",minute:"2-digit",hourCycle:"h23"}).formatToParts(d).map(p=>[p.type,p.value]));
+    return {date:parts.year+"-"+parts.month+"-"+parts.day,time:parts.hour+":"+parts.minute};
+  };
+  const novaGameTime = iso => new Intl.DateTimeFormat("en-US",{timeZone:"America/New_York",month:"short",day:"numeric",hour:"numeric",minute:"2-digit",timeZoneName:"short"}).format(new Date(iso));
+
   // Current roster snapshot is separate from historical results, awards and aliases.
   let verifiedRoster = null;
   let verifiedNames = new Map();
@@ -258,6 +277,35 @@
       const g = games.find((x) => x.id === r.id);
       if (g) Object.assign(g, { score: r.score, date: r.date, potg: r.potg, box: r.box });
     });
+    // Apply Nova's current-season schedule and results only. Preserve existing box scores for matching games.
+    if(novaSeason){
+      const samePair=(a,b)=>Array.isArray(a)&&Array.isArray(b)&&a.length===2&&b.length===2&&a.every(x=>b.includes(x));
+      if(Array.isArray(novaSeason.schedule)&&novaSeason.schedule.length){
+        const oldWeeks=LEAGUE.schedule;
+        LEAGUE.schedule=novaSeason.schedule.map(w=>({...w,games:w.games.map(g=>{
+          const teams=g.teams.map(botTeam);
+          const prior=oldWeeks.find(x=>x.week===w.week)?.games.find(x=>x.id===g.id&&samePair(x.teams,teams));
+          const reversed=prior&&prior.teams[0]!==teams[0];
+          const old=prior?{...prior,...(reversed&&Array.isArray(prior.score)?{score:[...prior.score].reverse()}:{}),...(reversed&&Array.isArray(prior.box)?{box:[...prior.box].reverse()}: {})}:{};
+          return {...old,id:g.id,teams,time:g.time?novaGameTime(g.time):undefined};
+        })})).sort((a,b)=>a.week-b.week);
+        games.splice(0,games.length,...LEAGUE.schedule.flatMap(w=>w.games));
+      }
+      for(const result of Array.isArray(novaSeason.scores)?novaSeason.scores:[]){
+        const teams=result.teams.map(botTeam);
+        const candidates=(LEAGUE.schedule.find(w=>w.week===result.week)?.games||[]).filter(g=>samePair(g.teams,teams)&&(!result.id||g.id===result.id));
+        if(candidates.length!==1)continue;
+        const g=candidates[0];
+        if(result.remove===true){
+          // A Nova undo never deletes locally archived box scores or other original results.
+          continue;
+        }
+        if(Array.isArray(result.scores)&&result.scores.length===2&&result.scores.every(n=>Number.isSafeInteger(n)&&n>=0)){
+          g.score=g.teams.map(t=>result.scores[teams.indexOf(t)]);
+          const when=novaDateParts(result.time);if(when)g.date=when.date;
+        }
+      }
+    }
     // Past seasons the server archived ({ 7: { results, schedule, statEdits } }): their weeks with scores and box scores,
     // for the Season picker on player pages. Their games get the same name fixes as this season's (below).
     LEAGUE.pastSeasons = {};
@@ -454,9 +502,16 @@
     .map((u, i) => ({ ...u, i, t: TEAMS.find((x) => x.name === u.team) }))
     .sort(byTime);
   // What the Updates page and home panels list: transactions plus a "Disbanded" row per disbanded team
-  const ALL_FEED = UPDATES.concat(TEAMS.filter((t) => t.disbanded).map((t) =>
+  const novaUpdates=(Array.isArray(novaSeason?.transactions)?novaSeason.transactions:[]).flatMap((u,i)=>{
+    if(!u||!["sign","release","demand","promotion"].includes(u.type)||typeof u.player!=="string"||typeof u.team!=="string")return [];
+    const t=TEAMS.find(t=>t.code?.toLowerCase()===u.team.toLowerCase()||t.name.toLowerCase()===u.team.toLowerCase());
+    const when=novaDateParts(u.time);if(!t||!when)return [];
+    return [{...when,type:u.type,team:t.name,t,player:u.player,by:typeof u.by==="string"?u.by:undefined,role:typeof u.role==="string"?u.role:undefined,note:typeof u.note==="string"?u.note:undefined,i:1000000+i,source:"Nova"}];
+  });
+  const novaUpdateKeys=new Set(novaUpdates.map(updateKey));
+  const ALL_FEED = UPDATES.filter(u=>!novaUpdateKeys.has(updateKey(u))).concat(novaUpdates,TEAMS.filter((t) => t.disbanded).map((t) =>
     ({ ...t.disbanded, type: "disband", team: t.name, t, i: Infinity }))).sort(byTime);
-  const isOlderUpdate = u => Number(LEAGUE.season) >= 8 && /^2026-10-(17|18|19)$/.test(u.date || "");
+  const isOlderUpdate = u => u.source!=="Nova" && Number(LEAGUE.season) >= 8 && /^2026-10-(17|18|19)$/.test(u.date || "");
   const ARCHIVE_FEED = ALL_FEED.filter(isOlderUpdate);
   const FEED = ALL_FEED.filter(u => !isOlderUpdate(u));
   // Teams listed in home.playoffOut (by name or code) get a "Playoff Ineligible" tag wherever the Disbanded tag can show
@@ -2952,6 +3007,7 @@
   function legacy() {
     const show = LEAGUE.legacy.showPlayers;
     legacyList = show ? computeLegacy() : [];
+    const novaRows=Array.isArray(novaLegacyData?.players)?novaLegacyData.players.filter(p=>p&&typeof p.name==="string"&&Number.isSafeInteger(p.rank)&&Number.isSafeInteger(p.score)&&typeof p.tier==="string"&&Number.isSafeInteger(p.crowns)&&Number.isSafeInteger(p.titles)).sort((a,b)=>a.rank-b.rank):[];
     const rules = LEAGUE.legacy.points.map((g) => `${g.label} = ${g.value}`).join(" &middot; ");
     return `
       <div class="wrap">
@@ -2959,6 +3015,7 @@
           <h1 class="title-icon">${icon("legacy")}Legacy</h1>
           <p class="muted legacy-desc">All-time player legacy score, combining season awards, UFB titles, crowns, flag titles and all-flag honors. Each time an honor is earned it adds points. ${rules}.</p>
         </div>
+        ${novaRows.length? `<section class="uff-wire" style="margin:0 0 20px"><header class="uff-wire-head"><div><span class="uff-wire-kicker">NOVA · DISCORD LEADERBOARD</span><h2>Legacy rankings</h2></div><span class="muted small">${novaRows.length} players</span></header><div class="table-scroll"><table class="standings"><thead><tr><th>Rank</th><th>Player</th><th>Tier</th><th>Score</th><th>Crowns</th><th>Titles</th></tr></thead><tbody>${novaRows.map(p=>`<tr><td>${p.rank}</td><td>${playerLink(p.name)}</td><td>${esc(p.tier)}</td><td>${p.score}</td><td>${p.crowns}</td><td>${p.titles}</td></tr>`).join("")}</tbody></table></div></section><h2>Website legacy archive</h2>`:""}
         <div class="tier-row">
           <span class="tier tier--hof">${icon("legacy")}Hall of Fame <span>Inductees</span></span>
           ${LEAGUE.legacy.tiers.map((t) => `<span class="tier tier--${t.color}">${t.name} <span>${t.min}+</span></span>`).join("")}
@@ -9430,7 +9487,15 @@
   }
 
   async function checkForUpdates() {
-    return; // Historical archive mode: no live polling.
+    if(document.hidden||liveBusy||updateWaiting)return;
+    liveBusy=true;
+    try{
+      const [league,legacy]=await Promise.all([readNova("league"),readNova("legacy")]);
+      if((league&&JSON.stringify(league)!==JSON.stringify(novaLeagueData))||(legacy&&JSON.stringify(legacy)!==JSON.stringify(novaLegacyData))){
+        updateWaiting=true;showUpdateButton();
+      }
+    }finally{liveBusy=false;}
+    return; // Original archive endpoint is not a live feed.
     if (document.hidden || liveBusy) return;
     if (updateWaiting) return interrupts() ? showUpdateButton() : reloadInPlace();
     liveBusy = true;
