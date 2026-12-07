@@ -1164,11 +1164,11 @@
   function legacyMediaPanel() {
     const hidden=(HOME.hideMedia||[]).map(u=>String(u).toLowerCase());
     const list=mediaEntries().filter(v=>!hidden.some(h=>h&&v.url.toLowerCase().includes(h))).slice(0,8);
-    return `<section class="uff-media-section"><div class="feed-heading"><h2>highlights & replays</h2><a href="#/vods">view all →</a></div><div class="uff-media-rail">${list.map(mediaTile).join("")}</div></section>`;
+    return `<section class="uff-media-section"><div class="feed-heading"><h2>Highlights & replays</h2><a href="#/vods">View all →</a></div><div class="uff-media-rail">${list.map(mediaTile).join("")}</div></section>`;
   }
   function featuredGraphics() {
     if (!GFX.length) return "";
-    return `<section class="uff-media-section"><div class="feed-heading"><h2>league graphics</h2><a href="#/gfx">gallery →</a></div><div class="uff-media-rail graphics-rail">${GFX.slice(0,5).map((g,i)=>`<button type="button" class="uff-media-card" data-gfx-open="${i}"><div class="uff-graphic-art"><img src="${esc(gfxSrc(g.image))}" alt="${esc(g.title||"League graphic")}" loading="lazy"></div><div class="uff-media-copy"><h3>${esc(g.title||"League graphic")}</h3></div></button>`).join("")}</div></section>`;
+    return `<section class="uff-media-section"><div class="feed-heading"><h2>League graphics</h2><a href="#/gfx">Gallery →</a></div><div class="uff-media-rail graphics-rail">${GFX.slice(0,5).map((g,i)=>`<button type="button" class="uff-media-card" data-gfx-open="${i}"><div class="uff-graphic-art"><img src="${esc(gfxSrc(g.image))}" alt="${esc(g.title||"League graphic")}" loading="lazy"></div><div class="uff-media-copy"><h3>${esc(g.title||"League graphic")}</h3></div></button>`).join("")}</div></section>`;
   }
 
   const SOCIAL_ICONS = {
@@ -1218,50 +1218,39 @@
   }
   // A single, compact league feed. Calendar dates are Eastern, as are league deadlines.
   function home() {
-    const dayKey = d => new Intl.DateTimeFormat("en-CA",{timeZone:"America/New_York",year:"numeric",month:"2-digit",day:"2-digit"}).format(d);
-    const today = dayKey(new Date());
-    const dateParts = today.match(/^(\d{4})-(\d{2})-(\d{2})$/);
-    const now = dateParts ? new Date(Date.UTC(+dateParts[1],+dateParts[2]-1,+dateParts[3])) : new Date();
-    const start = new Date(now);start.setUTCDate(now.getUTCDate()-now.getUTCDay());
-    const days = Array.from({length:7},(_,i)=>{const d=new Date(start);d.setUTCDate(d.getUTCDate()+i);return d;});
-    const key=d=>d.toISOString().slice(0,10);
-    const short=d=>new Intl.DateTimeFormat("en-US",{timeZone:"UTC",month:"short",day:"numeric"}).format(d);
-    const all = allGames();
-    const upcoming = all.filter(({g})=>!Array.isArray(g.score));
-    const dated = all.filter(({g})=>g.date && g.date>=key(days[0]) && g.date<=key(days[6]));
-    const next = upcoming.find(({g})=>g.date && g.date>=today) || upcoming[0];
-    const feature = (path,eyebrow,title,description,ic,kind) => `<a class="feed-feature feature-${kind}" href="#/${path}"><div class="feed-feature-copy"><small>${eyebrow}</small><h3>${title}</h3><p>${description}</p><span>Explore →</span></div><div class="feed-feature-art" aria-hidden="true">${icon(ic)}</div></a>`;
-    const panels=[mediaPanel(),leadersPanel(),movesPanel(),powerRankingsPanel()];
+    const games=allGames();
+    const upcoming=games.filter(({g})=>!Array.isArray(g.score));
+    const completed=games.length-upcoming.length;
+    const next=upcoming[0];
+    const tools=[["compare","compare","Player comparison","Compare two careers"],["build","teams","Build a Team","Create your lineup"],["legacy","bowl","Legacy rankings","Career achievements"],["predictions","predict","Predictions","Make your picks"]];
+    const quick=[["teams","teams","Teams"],["players","user","Players"],["standings","scores","Standings"],["awards","bowl","Awards"],["bowls","bowl","Past bowls"],["shop","shop","Shop"]];
+    const cards=(items,cls)=>`<div class="${cls}">${items.map(([path,ic,title,sub])=>`<a href="#/${path}"><span class="uff-tool-icon">${icon(ic)}</span><span class="uff-tool-label"><strong>${title}</strong>${sub?`<small>${sub}</small>`:""}</span><span class="uff-tool-arrow" aria-hidden="true">›</span></a>`).join("")}</div>`;
     return `
-      <div class="home ref-home"><div class="wrap dashboard-wrap">
-        ${scoreTicker()}
-        <div class="feed-top">
-          <section class="feed-section week-section">
-            <div class="feed-heading"><h2>this week in UFF</h2><a href="#/schedule">schedule →</a></div>
-            <p class="feed-dates">${short(days[0])} – ${short(days[6])}, ${days[6].getUTCFullYear()}</p>
-            <div class="feed-calendar" aria-label="This week">${days.map(d=>{
-              const date=key(d),count=dated.filter(({g})=>g.date===date).length;
-              return `<div class="feed-day ${date===today?"today":""}" ${date===today?'aria-current="date"':""}><span>${d.toLocaleDateString("en-US",{weekday:"short",timeZone:"UTC"})}</span><b>${d.getUTCDate()}</b><i class="${count?"has-games":""}" title="${count} games"></i></div>`;
-            }).join("")}</div>
-            <div class="feed-week-bottom">
-              <h3>Ongoing & upcoming</h3>
-              ${!all.length?`<div class="feed-event"><span class="feed-tag">Preseason</span><div><b>Season ${roman(LEAGUE.season)}</b><small>Schedule to be announced</small></div></div>`:next?`<a class="feed-event" href="#/schedule/${next.wk.week}"><span class="feed-tag">Upcoming</span><div><b>${esc(next.g.teams.join(" vs "))}</b><small>${esc(next.g.date || next.g.time || "Time not announced")}</small></div></a>`:`<div class="feed-event"><span class="feed-tag">Results</span><div><b>Latest games</b><small><a href="#/scores">View scores</a></small></div></div>`}
-            </div>
-          </section>
-          <section class="feed-section around-section">
-            <div class="feed-heading"><h2>around the league</h2><a href="#/updates">updates →</a></div>
-            ${feature("compare","PLAYER STATS","Compare players","See how your career stacks up.","compare","compare")}
-            ${feature("build","TEAM BUILDER","Build a Team","Put together your own lineup.","teams","build")}
-            ${feature("bowls","UFF HISTORY","Past champions","Every United Flag Bowl winner.","bowl","history")}
-            <a class="feed-archive" href="#/legacy">legacy archive →</a>
-          </section>
-        </div>
-        ${legacyMediaPanel()}
-        ${featuredGraphics()}
-        <div class="feed-panels">${panels.map(p=>`<section class="feed-panel">${p}</section>`).join("")}</div>
-        <section class="feed-section feed-explore"><div class="feed-heading"><h2>explore UFF</h2></div>
-          <div class="feed-shortcuts">${[["teams","teams","Teams"],["players","user","Players"],["stats","stats","Stats"],["awards","awards","Awards"],["predictions","predict","Predictions"],["shop","shop","Shop"]].map(([path,ic,label])=>`<a href="#/${path}">${icon(ic)}<span>${label}</span></a>`).join("")}</div>
+      <div class="home ref-home uff-front"><div class="wrap dashboard-wrap">
+        <section class="uff-season-header">
+          <div class="uff-season-copy"><span class="uff-kicker">UNITED FLAG FOOTBALL / LEAGUE CENTER</span><h1>Season ${roman(LEAGUE.season)}</h1><p>${completed?"The season is underway.":"The next chapter starts here."}</p><a class="uff-season-link" href="#/schedule">League schedule →</a></div>
+          <img src="${LEAGUE.brandLogo}" alt="UFF league logo" class="uff-season-logo">
+          <div class="uff-season-counts"><span><b>${TEAMS.length}</b>Teams</span><span><b>${completed}</b>Games played</span><span><b>${upcoming.length}</b>Upcoming</span></div>
         </section>
+        ${scoreTicker()}
+        <div class="uff-home-columns">
+          <div class="uff-home-main">
+            <section class="uff-home-news"><div class="uff-module-label">LEAGUE COVERAGE</div>${mediaPanel()}</section>
+            ${legacyMediaPanel()}
+            ${featuredGraphics()}
+          </div>
+          <aside class="uff-home-side">
+            <section class="feed-section uff-match-center"><div class="feed-heading"><h2>Match center</h2><a href="#/scores">All scores →</a></div>
+              ${!games.length?`<div class="uff-match-state"><span>PRESEASON</span><b>Season ${roman(LEAGUE.season)}</b><p>Official schedule to be announced.</p><a href="#/schedule">View schedule →</a></div>`:next?`<a class="uff-next-match" href="#/schedule/${next.wk.week}"><small>UPCOMING · WEEK ${next.wk.week}</small><strong>${esc(next.g.teams.join(" vs "))}</strong><span>${esc(next.g.date||next.g.time||"Time not announced")}</span></a>`:`<a class="uff-next-match" href="#/scores"><small>RESULTS</small><strong>Latest games</strong><span>View final scores →</span></a>`}
+              ${games.length?gamesPanel():""}
+            </section>
+            <section class="uff-tool-section"><div class="feed-heading"><h2>Player tools</h2></div>${cards(tools,"uff-tool-list")}</section>
+            <section class="hx-area-lead">${leadersPanel()}</section>
+            <section class="hx-area-rank">${powerRankingsPanel()}</section>
+            <section>${movesPanel()}</section>
+          </aside>
+        </div>
+        <section class="uff-tool-section uff-league-links"><div class="feed-heading"><h2>Explore the league</h2></div>${cards(quick,"uff-quick-grid")}</section>
       </div></div>`;
   }
 
@@ -8480,8 +8469,8 @@
   const navItem = n => `<a href="#/${n.path}" data-path="${n.path}">${icon(n.icon)}<span>${n.label}</span></a>`;
   topnav.innerHTML = primaryPaths.map(path => NAV.find(n => n.path === path)).filter(Boolean).map(n => `<a href="#/${n.path}" data-path="${n.path}">${n.label}</a>`).join("");
   nav.innerHTML = menuGroups.map(([label,paths]) => `<section class="menu-category"><h2>${label}</h2>${paths.map(path=>NAV.find(n=>n.path===path)).filter(Boolean).map(navItem).join("")}</section>`).join("");
-  const mobilePaths = [["","Home","home"],["standings","Standings","scores"],["scores","Scores","schedule"],["stats","Stats","stats"]];
-  bottomNav.innerHTML = mobilePaths.map(([path,label,ic])=>`<a href="#/${path}" data-path="${path}">${icon(ic)}<span>${label}</span></a>`).join("") + '<button id="bottomMore" type="button" aria-expanded="false" aria-controls="menuPanel"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><circle cx="5" cy="12" r="1"/><circle cx="12" cy="12" r="1"/><circle cx="19" cy="12" r="1"/></svg><span>More</span></button>';
+  const mobilePaths = [["","Home","home"],["scores","Games","schedule"],["teams","Teams","teams"],["stats","Stats","stats"]];
+  bottomNav.innerHTML = mobilePaths.map(([path,label,ic])=>`<a href="#/${path}" data-path="${path}">${icon(ic)}<span>${label}</span></a>`).join("") + '<button id="bottomMore" type="button" aria-expanded="false" aria-controls="menuPanel"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><circle cx="5" cy="12" r="1"/><circle cx="12" cy="12" r="1"/><circle cx="19" cy="12" r="1"/></svg><span>Menu</span></button>';
   const bottomMore = document.getElementById("bottomMore");
 
   if (SITE_ACCOUNTS) {
@@ -8936,12 +8925,12 @@
     if (gfxOpen) return gfxView(Number(gfxOpen.dataset.gfxOpen));
     if (t.dataset && "rankAll" in t.dataset) {
       rankAll = !rankAll;
-      document.querySelector(".hx-area-rank").innerHTML = powerRankingsPanel();
+      const rankArea=document.querySelector(".hx-area-rank"); if(rankArea) rankArea.innerHTML = powerRankingsPanel();
       return;
     }
     if (t.dataset && t.dataset.leadScope) {
       leadScope = t.dataset.leadScope;
-      document.querySelector(".hx-area-lead").innerHTML = leadersPanel();
+      const leadArea=document.querySelector(".hx-area-lead"); if(leadArea) leadArea.innerHTML = leadersPanel();
       return;
     }
     if (t.dataset && t.dataset.leadTab) {
