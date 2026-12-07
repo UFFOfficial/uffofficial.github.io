@@ -43,7 +43,7 @@
     { path: "schedule", label: "Schedule", icon: "schedule", top: true },
     { path: "standings", label: "Standings", icon: "standings", top: true },
     { path: "scores", label: "Scores", icon: "scores", top: true },
-    { path: "vods", label: "VODs", icon: "play" },
+    { path: "vods", label: "Highlights & Replays", icon: "play" },
     { path: "gfx", label: "GFX", icon: "image" },
     { path: "stats", label: "Stats", icon: "stats", top: true },
     { path: "players", label: "Player Directory", icon: "teams" },
@@ -1141,22 +1141,34 @@
     return '<div class="hx-panel uff-network-panel" style="align-self:start;min-height:0;overflow:hidden">'+panelHead("UFF on FOX",FOX_CHANNEL,"View all")+'<div style="display:block">'+(list.length?list.slice(0,4).map(articleCard).join(""):'<div style="padding:24px"><a href="'+FOX_CHANNEL+'" target="_blank" rel="noopener">Read the latest league coverage on UFF on FOX →</a></div>')+'</div></div>';
   }
 
+  // Public UFF media sources; individual clips can be added without changing the site layout.
+  const PUBLIC_MEDIA = [
+    {title:"Olympia Owls vs Baltimore Bluejays",url:"https://www.twitch.tv/videos/2941076403",type:"Game replay",source:"AncientDark__ · Twitch",teams:["Olympia Owls","Baltimore Bluejays"],note:"Season VII"},
+    {title:"UFF gameplay & POVs",url:"https://www.youtube.com/channel/UCvp4j6-MsjsaZ7cl7UFLfzQ",type:"Video channel",source:"Breakxu · YouTube",note:"Game replays and player POVs"},
+    {title:"Community highlights",url:"https://medal.tv/games/roblox/experiences/1aTGSrzvGNzPr-/uff-shutdown",type:"Clips collection",source:"Medal",note:"Browse UFF gameplay clips"}
+  ];
+  function mediaEntries() {
+    const hidden=(HOME.hideMedia||[]).map(u=>String(u).toLowerCase());
+    const seen=new Set();
+    return [...(SAVED.vods||[]).map(v=>({...v,type:v.type||"Game video",source:v.source||"Community media"})),...PUBLIC_MEDIA].filter(v=>{
+      if(typeof v.url!=="string"||!/^https:\/\//i.test(v.url)||seen.has(v.url))return false;
+      seen.add(v.url);return true;
+    });
+  }
+  function mediaTile(v) {
+    const custom=v.type==="Clips collection"||v.type==="Video channel";
+    const teams=(v.teams||[]).map(teamByName);
+    const art=custom?`<div class="uff-media-art media-${v.type==="Clips collection"?"clips":"channel"}"><img src="${LEAGUE.brandLogo}" alt=""><span class="media-play">${icon("play")}</span></div>`:teams.length===2&&teams.every(Boolean)?vodThumb(v):vodThumb(v);
+    return `<a class="uff-media-card" href="${esc(v.url)}" target="_blank" rel="noopener noreferrer">${art}<div class="uff-media-copy"><small class="uff-media-type">${esc(v.type)}</small><h3>${esc(v.title)}</h3><span>${esc(v.source||v.note||"UFF")}</span></div></a>`;
+  }
   function legacyMediaPanel() {
-    // VODs listed in home.hideMedia (by link) stay on the VODs page but not here
-    const hidden = (HOME.hideMedia || []).map((u) => String(u).toLowerCase());
-    const list = (SAVED.vods || []).filter((v) => !hidden.some((h) => h && String(v.url).toLowerCase().includes(h))).slice(0, 3);
-    return `
-      <div class="hx-panel">
-        ${panelHead("Featured Media", "#/vods", "View All")}
-        ${list.length ? `<div class="hx-media-grid">${list.map((v) => {
-          return `
-            <a class="hx-media" href="${esc(v.url)}" target="_blank" rel="noopener">
-              ${vodThumb(v)}
-              <span class="hx-media-title">${esc(v.title)}</span>
-              <span class="hx-media-date">${v.at ? shortDate(new Date(v.at).toLocaleDateString("en-CA")) : esc(v.note || "")}</span>
-            </a>`;
-        }).join("")}</div>` : `<p class="hx-empty">Game replays and highlights will show up here.</p>`}
-      </div>`;
+    const hidden=(HOME.hideMedia||[]).map(u=>String(u).toLowerCase());
+    const list=mediaEntries().filter(v=>!hidden.some(h=>h&&v.url.toLowerCase().includes(h))).slice(0,8);
+    return `<section class="uff-media-section"><div class="feed-heading"><h2>highlights & replays</h2><a href="#/vods">view all →</a></div><div class="uff-media-rail">${list.map(mediaTile).join("")}</div></section>`;
+  }
+  function featuredGraphics() {
+    if (!GFX.length) return "";
+    return `<section class="uff-media-section"><div class="feed-heading"><h2>league graphics</h2><a href="#/gfx">gallery →</a></div><div class="uff-media-rail graphics-rail">${GFX.slice(0,5).map((g,i)=>`<button type="button" class="uff-media-card" data-gfx-open="${i}"><div class="uff-graphic-art"><img src="${esc(gfxSrc(g.image))}" alt="${esc(g.title||"League graphic")}" loading="lazy"></div><div class="uff-media-copy"><h3>${esc(g.title||"League graphic")}</h3></div></button>`).join("")}</div></section>`;
   }
 
   const SOCIAL_ICONS = {
@@ -1219,7 +1231,7 @@
     const dated = all.filter(({g})=>g.date && g.date>=key(days[0]) && g.date<=key(days[6]));
     const next = upcoming.find(({g})=>g.date && g.date>=today) || upcoming[0];
     const feature = (path,eyebrow,title,description,ic,kind) => `<a class="feed-feature feature-${kind}" href="#/${path}"><div class="feed-feature-copy"><small>${eyebrow}</small><h3>${title}</h3><p>${description}</p><span>Explore →</span></div><div class="feed-feature-art" aria-hidden="true">${icon(ic)}</div></a>`;
-    const panels=[mediaPanel(),leadersPanel(),movesPanel(),powerRankingsPanel(),...(GFX.length?[gfxPanel()]:[]),legacyMediaPanel()];
+    const panels=[mediaPanel(),leadersPanel(),movesPanel(),powerRankingsPanel()];
     return `
       <div class="home ref-home"><div class="wrap dashboard-wrap">
         ${scoreTicker()}
@@ -1244,6 +1256,8 @@
             <a class="feed-archive" href="#/legacy">legacy archive →</a>
           </section>
         </div>
+        ${legacyMediaPanel()}
+        ${featuredGraphics()}
         <div class="feed-panels">${panels.map(p=>`<section class="feed-panel">${p}</section>`).join("")}</div>
         <section class="feed-section feed-explore"><div class="feed-heading"><h2>explore UFF</h2></div>
           <div class="feed-shortcuts">${[["teams","teams","Teams"],["players","user","Players"],["stats","stats","Stats"],["awards","awards","Awards"],["predictions","predict","Predictions"],["shop","shop","Shop"]].map(([path,ic,label])=>`<a href="#/${path}">${icon(ic)}<span>${label}</span></a>`).join("")}</div>
@@ -7567,22 +7581,8 @@
   }
 
   function vodsPage() {
-    const list = SAVED.vods || [];
-    return `
-      <div class="wrap">
-        ${pageHead("VODs", "Game replays and highlights, newest first.")}
-        ${list.length ? `<div class="vod-grid">${list.map((v) => {
-          const { game, teams } = vodMatchup(v);
-          return `
-            <a class="card vod-card" href="${esc(v.url)}" target="_blank" rel="noopener">
-              ${vodThumb(v)}
-              <div class="vod-body">
-                <div class="vod-title">${teams ? `${esc(teams[0].name)} vs ${esc(teams[1].name)}` : esc(v.title)}</div>
-                <div class="muted small">${[game ? `Week ${game.wk.week}` : !teams && v.gameId && gameLabel(v.gameId), esc(v.note || ""), v.at && fmtDate(new Date(v.at).toLocaleDateString("en-CA"))].filter(Boolean).join(" &middot; ")}</div>
-              </div>
-            </a>`;
-        }).join("")}</div>` : empty("No VODs yet", "Game replays and highlights will show up here.")}
-      </div>`;
+    const list=mediaEntries();
+    return `<div class="wrap uff-media-page">${pageHead("Highlights & replays","Watch UFF game footage and browse community highlights.")}<div class="uff-media-grid">${list.map(mediaTile).join("")}</div><p class="muted small media-source-note">Videos and collections open on their original platforms. Older broadcasts may expire.</p></div>`;
   }
 
   // ---- Suspensions ----

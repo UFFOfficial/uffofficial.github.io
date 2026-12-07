@@ -241,3 +241,25 @@ body[data-page="scores"] .box-toggle,body[data-page="schedule"] .box-toggle{colo
   .bowl-list{grid-template-columns:1fr}
 }
 @media(prefers-reduced-motion:reduce){.uff-bottom-nav *,.team-card,.directory-card{transition:none!important}}
+
+/* UFF media: horizontal mobile rails, real footage and original graphics. */
+.uff-media-section{margin:22px 0;min-width:0}
+.uff-media-section .feed-heading{margin-bottom:12px}
+.uff-media-rail{display:grid;grid-auto-flow:column;grid-auto-columns:minmax(210px,32%);gap:12px;overflow-x:auto;scroll-snap-type:x proximity;padding:0 0 8px;scrollbar-width:thin}
+.uff-media-card{display:flex;flex-direction:column;min-width:0;text-align:left;color:var(--ink);font:inherit;background:#fff;border:1px solid var(--line);border-radius:10px;overflow:hidden;scroll-snap-align:start;padding:0;cursor:pointer;text-decoration:none}
+.uff-media-card:hover{border-color:#999ba3}
+.uff-media-card .vod-thumb,.uff-media-art,.uff-graphic-art{position:relative;width:100%;aspect-ratio:16/9;height:auto;min-height:0;overflow:hidden;background:#222630;display:grid;place-items:center}
+.uff-media-art img{width:35%;max-height:76%;object-fit:contain;opacity:.9}
+.uff-media-art.media-clips{background:linear-gradient(135deg,#262a33,#433031)}
+.uff-media-art.media-channel{background:linear-gradient(135deg,#21232a,#482130)}
+.media-play{position:absolute;right:10px;bottom:10px;color:white;border-radius:50%;padding:5px;background:#0007}
+.media-play .icon{width:23px;height:23px}
+.uff-graphic-art{aspect-ratio:4/3;background:#e9e9ec}
+.uff-graphic-art img{width:100%;height:100%;object-fit:contain}
+.uff-media-copy{display:grid;align-content:start;gap:5px;padding:12px}
+.uff-media-copy h3{font:750 14px/1.35 var(--head);margin:0;overflow-wrap:anywhere}
+.uff-media-copy span{color:var(--muted);font:500 11px/1.4 var(--head)}
+.uff-media-type{color:var(--accent);font:700 10px/1.2 var(--head);text-transform:uppercase;letter-spacing:.035em}
+.uff-media-grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:16px}
+.media-source-note{margin:16px 0}
+@media(max-width:600px){.uff-media-rail{grid-auto-columns:76%;gap:10px}.graphics-rail{grid-auto-columns:58%}.uff-media-grid{grid-template-columns:1fr}.uff-media-section{margin:20px 0}.uff-media-copy{padding:10px}}
