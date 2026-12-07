@@ -1128,10 +1128,11 @@
   }
   function articleCard(x,i) {
     const date = x.date ? new Date(x.date).toLocaleDateString("en-US",{month:"short",day:"numeric",year:"numeric"}) : "";
-    const category = /ranking/i.test(x.title)?"POWER RANKINGS":/bowl|final|elite|playoff/i.test(x.title)?"POSTSEASON":"LEAGUE NEWS";
-    const preview = x.body.replace(/\s+/g," ").slice(0,i===0?240:145);
-    return '<article style="border-bottom:1px solid #dce2eb;padding:18px 20px;display:grid;gap:8px;min-width:0;background:'+(i===0?'#f3f6fa':'#fff')+'"><div style="display:flex;justify-content:space-between;gap:10px;flex-wrap:wrap;font-size:10px;font-weight:800;letter-spacing:.09em;color:#9f1730"><span>'+esc(category)+'</span><time style="color:#56657b;letter-spacing:0">'+esc(date)+'</time></div><h3 style="font-family:Oswald,Inter,sans-serif;font-size:'+(i===0?'26':'20')+'px;line-height:1.2;margin:0;color:#13233b;text-transform:none">'+esc(x.title)+'</h3><p style="font-size:13px;line-height:1.6;color:#526078;margin:0">'+esc(preview)+(x.body.length>preview.length?'…':'')+'</p><details style="font-size:13px;color:#16253c"><summary style="cursor:pointer;font-weight:750;color:#a91732">Read article</summary><div style="white-space:pre-wrap;overflow-wrap:anywhere;line-height:1.75;padding:12px 0">'+esc(x.body)+'</div><a style="font-weight:700;color:#a91732" href="'+FOX_CHANNEL+'/'+esc(x.id)+'" target="_blank" rel="noopener">Original Discord post →</a></details></article>';
+    const category = /ranking/i.test(x.title)?"Power rankings":/bowl|final|elite|playoff/i.test(x.title)?"Postseason":"League news";
+    const preview = x.body.replace(/\s+/g," ").slice(0,i===0?180:115);
+    return `<article class="feed-article"><div class="feed-article-meta"><span>${esc(category)}</span><time>${esc(date)}</time></div><h3>${esc(x.title)}</h3><p>${esc(preview)}${x.body.length>preview.length?"…":""}</p><details><summary>Read article</summary><div class="feed-article-body">${esc(x.body)}</div><a href="${FOX_CHANNEL}/${esc(x.id)}" target="_blank" rel="noopener">Original Discord post →</a></details></article>`;
   }
+
   function feedCards(items, channel) {
     return items.filter(x=>/suspend|suspension|inel|cleared/i.test(x.text)).map(x => '<a style="display:grid;gap:7px;padding:15px;margin:8px;border:1px solid #dce2eb;border-left:3px solid #b91c39;border-radius:6px;color:#16253c;background:#fff" href="'+channel+'/'+esc(x.id)+'" target="_blank" rel="noopener"><small style="color:#66758b">'+esc(x.date ? new Date(x.date).toLocaleDateString("en-US") : "UFF")+'</small><span style="white-space:pre-wrap;overflow-wrap:anywhere">'+esc(cleanFeedText(x.text).replace(/@member/g,"[Unresolved player]"))+'</span><small style="color:#a91732;font-weight:700">Original ruling →</small></a>').join("");
   }
@@ -1203,37 +1204,50 @@
       <div class="shop-checkout"><span class="shop-checkout-icon">${icon("shield")}</span><div><strong>Purchases are completed on Roblox.</strong><p>This site does not collect payment information or Roblox passwords. Check the gamepass description and price before purchasing.</p></div></div>
     </div>`;
   }
+  // A single, compact league feed. Calendar dates are Eastern, as are league deadlines.
   function home() {
-    const articles = articleEntries();
-    const scheduleGames = allGames().filter(({g})=>!Array.isArray(g.score));
-    const week = scheduleGames.length ? scheduleGames[0].wk : null;
-    const shortcuts = [["teams","teams","Teams"],["players","user","Players"],["compare","compare","Compare"],["schedule","schedule","Schedule"],["legacy","legacy","Legacy"],["build","dice","Build a Team"]];
-    const feature = (path,title,sub,ic,image) => `<a class="ref-feature" href="#/${path}">${image ? `<img class="ref-feature-img" src="${esc(image)}" alt="">` : ""}<div class="ref-feature-content">${icon(ic)}<h3>${title}</h3><p>${sub}</p><span>Explore →</span></div></a>`;
-    const artwork = GFX.length ? gfxSrc(GFX[0].image) : LEAGUE.brandLogo;
+    const dayKey = d => new Intl.DateTimeFormat("en-CA",{timeZone:"America/New_York",year:"numeric",month:"2-digit",day:"2-digit"}).format(d);
+    const today = dayKey(new Date());
+    const dateParts = today.match(/^(\d{4})-(\d{2})-(\d{2})$/);
+    const now = dateParts ? new Date(Date.UTC(+dateParts[1],+dateParts[2]-1,+dateParts[3])) : new Date();
+    const start = new Date(now);start.setUTCDate(now.getUTCDate()-now.getUTCDay());
+    const days = Array.from({length:7},(_,i)=>{const d=new Date(start);d.setUTCDate(d.getUTCDate()+i);return d;});
+    const key=d=>d.toISOString().slice(0,10);
+    const short=d=>new Intl.DateTimeFormat("en-US",{timeZone:"UTC",month:"short",day:"numeric"}).format(d);
+    const all = allGames();
+    const upcoming = all.filter(({g})=>!Array.isArray(g.score));
+    const dated = all.filter(({g})=>g.date && g.date>=key(days[0]) && g.date<=key(days[6]));
+    const next = upcoming.find(({g})=>g.date && g.date>=today) || upcoming[0];
+    const feature = (path,eyebrow,title,description,ic,kind) => `<a class="feed-feature feature-${kind}" href="#/${path}"><div class="feed-feature-copy"><small>${eyebrow}</small><h3>${title}</h3><p>${description}</p><span>Explore →</span></div><div class="feed-feature-art" aria-hidden="true">${icon(ic)}</div></a>`;
+    const panels=[mediaPanel(),leadersPanel(),movesPanel(),powerRankingsPanel(),...(GFX.length?[gfxPanel()]:[]),legacyMediaPanel()];
     return `
-      <div class="home uff-dashboard ref-home"><div class="wrap dashboard-wrap">
+      <div class="home ref-home"><div class="wrap dashboard-wrap">
         ${scoreTicker()}
-        <section class="ref-home-section ref-week">
-          <div class="ref-section-head"><h2>this week in UFF</h2><a href="#/schedule">Schedule →</a></div>
-          <p class="ref-sub">Season ${roman(LEAGUE.season)} · ${week ? `Week ${week.week}` : "Preseason"}</p>
-          ${week ? gamesPanel() : `<div class="ref-week-empty"><span class="ref-status">Preseason</span><div><b>Season ${roman(LEAGUE.season)} schedule</b><p>Official matchups will appear here when announced.</p></div></div>`}
-        </section>
-        <section class="ref-home-section ref-around">
-          <div class="ref-section-head"><h2>around the league</h2><a href="#/updates">Updates →</a></div>
-          ${feature("compare","Compare players","See how your stats stack up against another player.","compare",artwork)}
-          ${feature("build","Build a Team","Put together your own UFF lineup.","dice",LEAGUE.brandLogo)}
-          ${feature("bowls","Past champions","Explore United Flag Bowl history and previous winners.","bowl",LEAGUE.brandLogo)}
-          <a class="ref-text-link" href="#/legacy">Career history →</a>
-        </section>
-        <div class="ref-home-grid">
-          <section class="ref-feed-block"><h2>UFF on FOX</h2>${mediaPanel()}</section>
-          <section class="ref-feed-block"><h2>stat leaders</h2>${leadersPanel()}</section>
-          <section class="ref-feed-block"><h2>latest moves</h2>${movesPanel()}</section>
-          <section class="ref-feed-block"><h2>power rankings</h2>${powerRankingsPanel()}</section>
-          ${GFX.length ? `<section class="ref-feed-block"><h2>league graphics</h2>${gfxPanel()}</section>` : ""}
-          <section class="ref-feed-block"><h2>latest videos</h2>${legacyMediaPanel()}</section>
+        <div class="feed-top">
+          <section class="feed-section week-section">
+            <div class="feed-heading"><h2>this week in UFF</h2><a href="#/schedule">schedule →</a></div>
+            <p class="feed-dates">${short(days[0])} – ${short(days[6])}, ${days[6].getUTCFullYear()}</p>
+            <div class="feed-calendar" aria-label="This week">${days.map(d=>{
+              const date=key(d),count=dated.filter(({g})=>g.date===date).length;
+              return `<div class="feed-day ${date===today?"today":""}" ${date===today?'aria-current="date"':""}><span>${d.toLocaleDateString("en-US",{weekday:"short",timeZone:"UTC"})}</span><b>${d.getUTCDate()}</b><i class="${count?"has-games":""}" title="${count} games"></i></div>`;
+            }).join("")}</div>
+            <div class="feed-week-bottom">
+              <h3>Ongoing & upcoming</h3>
+              ${!all.length?`<div class="feed-event"><span class="feed-tag">Preseason</span><div><b>Season ${roman(LEAGUE.season)}</b><small>Schedule to be announced</small></div></div>`:next?`<a class="feed-event" href="#/schedule/${next.wk.week}"><span class="feed-tag">Upcoming</span><div><b>${esc(next.g.teams.join(" vs "))}</b><small>${esc(next.g.date || next.g.time || "Time not announced")}</small></div></a>`:`<div class="feed-event"><span class="feed-tag">Results</span><div><b>Latest games</b><small><a href="#/scores">View scores</a></small></div></div>`}
+            </div>
+          </section>
+          <section class="feed-section around-section">
+            <div class="feed-heading"><h2>around the league</h2><a href="#/updates">updates →</a></div>
+            ${feature("compare","PLAYER STATS","Compare players","See how your career stacks up.","compare","compare")}
+            ${feature("build","TEAM BUILDER","Build a Team","Put together your own lineup.","teams","build")}
+            ${feature("bowls","UFF HISTORY","Past champions","Every United Flag Bowl winner.","bowl","history")}
+            <a class="feed-archive" href="#/legacy">legacy archive →</a>
+          </section>
         </div>
-        <section class="ref-home-section"><div class="ref-section-head"><h2>explore UFF</h2></div><div class="ref-shortcuts">${shortcuts.map(([path,ic,label])=>`<a href="#/${path}">${icon(ic)}<span>${label}</span></a>`).join("")}</div></section>
+        <div class="feed-panels">${panels.map(p=>`<section class="feed-panel">${p}</section>`).join("")}</div>
+        <section class="feed-section feed-explore"><div class="feed-heading"><h2>explore UFF</h2></div>
+          <div class="feed-shortcuts">${[["teams","teams","Teams"],["players","user","Players"],["stats","stats","Stats"],["awards","awards","Awards"],["predictions","predict","Predictions"],["shop","shop","Shop"]].map(([path,ic,label])=>`<a href="#/${path}">${icon(ic)}<span>${label}</span></a>`).join("")}</div>
+        </section>
       </div></div>`;
   }
 
@@ -2427,7 +2441,7 @@
       })
       .sort((a, b) => (statsCat.asc ? val(a) - val(b) : val(b) - val(a)) || a.player.localeCompare(b.player))
       .map((r, i) => ({ ...r, rank: i + 1 }));
-    const scopes = [["alltime", "All-Time"], ["season", `Season ${LEAGUE.season} · Preseason`]];
+    const scopes = [["alltime", "All-Time"], ["season", `Season ${roman(LEAGUE.season)}`]];
     const posLabels={QB:"Passing",RB:"Rushing",WR:"Receiving",TE:"Tight Ends",Tackles:"Tackles",DE:"Defensive Ends",DB:"Secondary",LB:"Linebackers"};
     return `
       <div class="wrap">
@@ -2435,22 +2449,18 @@
           ${LEAGUE.stats.categories.map((c) => `<a href="#/stats/${statsScope}/${c.key}" class="${c.key === statsCat.key ? "active" : ""}">${posLabels[c.key] || c.key}</a>`).join("")}
         </div>
         <div class="page-head page-head--row">
-          <div><div class="league-eyebrow">UFF / STAT CENTER</div><h1>${posLabels[statsCat.key] || statsCat.key} Stats</h1><p class="muted">${statsScope === "alltime" ? "All-time career leaderboards" : "Preseason · No official games played"}</p></div>
+          <div><div class="league-eyebrow">UFF / STAT CENTER</div><h1>${posLabels[statsCat.key] || statsCat.key} Stats</h1><p class="muted">${statsScope === "alltime" ? "All-time career leaderboards" : `Season ${roman(LEAGUE.season)} leaders`}</p></div>
           <div class="segmented" role="tablist">
             ${scopes.map(([k, label]) => `<a href="#/stats/${k}/${statsCat.key}" class="${k === statsScope ? "active" : ""}">${label}</a>`).join("")}
           </div>
         </div>
+        <div class="stat-tools"><a href="#/players">Find a player</a><a href="#/compare/alltime">Compare players</a><a href="#/legacy">Legacy rankings</a><a href="#/teams">Teams</a></div>
         <label class="search search--wide">
           ${icon("search")}
           <input id="statsSearch" type="search" placeholder="Search player or team..." autocomplete="off">
         </label>
         <div id="statsList">${statsTable(statsRows)}</div>
-        <div class="stat-center-links">
-          <a href="#/players"><strong>Find a player</strong><small>Search all player profiles</small></a>
-          <a href="#/compare/alltime"><strong>Compare players</strong><small>Career head-to-head</small></a>
-          <a href="#/legacy"><strong>Legacy rankings</strong><small>Career honors and points</small></a>
-          <a href="#/teams"><strong>Team directory</strong><small>Franchise pages</small></a>
-        </div>
+
 
       </div>`;
   }
@@ -2667,10 +2677,13 @@
   }
 
   function standings() {
+    const selected = location.hash.replace(/^#\/?/, "").split("/")[1] || "";
+    const conferences = LEAGUE.conferences.filter(c=>!selected || slug(c.name)===selected);
     return `
       <div class="wrap">
         ${pageHead("Standings", `Season ${LEAGUE.season} · ${TEAMS.some(t=>t.w+t.l) ? "Regular season" : "Preseason"}`)}<nav class="division-tabs" aria-label="Standings navigation"><a href="#/standings" class="active">Standings</a><a href="#/playoff">Playoff bracket</a><a href="#/scores">Scores by series</a></nav>
-        ${LEAGUE.conferences.map((c) => `
+        <div class="conference-filter" aria-label="Filter conference"><a class="${!selected?"active":""}" href="#/standings">All</a>${LEAGUE.conferences.map(c=>`<a class="${selected===slug(c.name)?"active":""}" href="#/standings/${slug(c.name)}">${esc(c.name)}</a>`).join("")}</div>
+        ${(conferences.length ? conferences : LEAGUE.conferences).map((c) => `
           <section class="conf-block">
             <h2 class="conf-title">${c.name}</h2>
             ${c.divisions.map((d) => `
@@ -8524,8 +8537,8 @@
       : section === "players" && sub ? () => player(sub, parts[2])
       : ROUTES[section] || notFound;
     app.innerHTML = page();
-    fillAvatars();
-    if (section === "stats") observeStatAvatars();
+    if (section === "stats" && "IntersectionObserver" in window) observeStatAvatars();
+    else { if (statAvatarObserver) statAvatarObserver.disconnect(); fillAvatars(); }
     document.body.classList.toggle("is-home", page === home);
     document.body.classList.toggle("is-shop", section === "shop");
     document.body.classList.toggle("is-playoff", page === playoffPage); // UFB VII is in Shanghai: its skyline behind the bracket
@@ -9318,6 +9331,7 @@
       document.getElementById("statsList").innerHTML = statsTable(
         statsRows.filter((r) => r.player.toLowerCase().includes(q) || (r.team || "").toLowerCase().includes(q))
       );
+      if ("IntersectionObserver" in window) observeStatAvatars(); else fillAvatars();
       return;
     }
     if (e.target.id !== "legacySearch") return;
