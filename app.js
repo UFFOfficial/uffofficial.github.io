@@ -1204,7 +1204,11 @@
     </div>`;
   }
   function home() {
-    const shortcuts=[["teams","teams","Team schedules","Choose your franchise"],["schedule","schedule","League schedule","All series and matchups"],["bowls","bowl","Past champions","United Flag Bowls I–VII"],["scores","scores","Game Center","Scores & box scores"],["stats","stats","Stat Center","Player leaderboards"],["standings","standings","Standings","Conference tables"],["legacy","legacy","Legacy","Career achievements"],["players","user","Players","Find a profile"],["shop","shop","UFF Shop","Official gamepasses"]];
+    const shortcuts = [
+      ["League", [["teams","teams","Teams","Rosters & team pages"],["schedule","schedule","Schedule","Series & matchups"],["scores","scores","Game Center","Scores & box scores"],["standings","standings","Standings","Conference tables"]]],
+      ["Players & stats", [["stats","stats","Stat Center","Leaderboards"],["players","user","Player directory","Find a player"],["compare","compare","Compare players","Head-to-head stats"],["awards","awards","Awards","Season honors"]]],
+      ["More from UFF", [["bowls","bowl","Past champions","United Flag Bowls"],["legacy","legacy","Legacy","Career achievements"],["build","dice","Build a Team","Create your lineup"],["shop","shop","UFF Shop","Official gamepasses"]]]
+    ];
     return `
       <div class="home uff-dashboard"><div class="wrap dashboard-wrap">
         <div class="dashboard-heading">
@@ -1218,13 +1222,13 @@
           <aside class="dashboard-news">${newsPanel()}</aside>
         </div>
         <div class="uff-team-strip"><div class="uff-team-strip-label"><span>THE LEAGUE</span><strong>${TEAMS.length} FRANCHISES</strong></div><div class="uff-team-strip-logos">${TEAMS.map(t=>`<a href="#/teams/${t.slug}" title="${esc(t.name)}" aria-label="${esc(t.name)}">${teamLogo(t,"md")}</a>`).join("")}</div></div>
-        <div class="dash-shortcuts">
-          ${shortcuts.map(([path,ic,label,sub],i)=>`<a href="#/${path}" class="dash-shortcut"><div class="dash-shortcut-icon">${icon(ic)}</div><span><b>${label}</b><small>${sub}</small></span>${icon("arrow","sm")}</a>`).join("")}
-        </div>
-        <div class="dashboard-section-label"><span>01</span><h2>LEAGUE CENTER</h2></div>
+        <section class="uff-quick-directory" aria-label="Explore the league">
+          ${shortcuts.map(([label,links])=>`<div class="uff-quick-group"><h2>${label}</h2><div class="dash-shortcuts">${links.map(([path,ic,title,sub])=>`<a href="#/${path}" class="dash-shortcut"><div class="dash-shortcut-icon">${icon(ic)}</div><span><b>${title}</b><small>${sub}</small></span>${icon("arrow","sm")}</a>`).join("")}</div></div>`).join("")}
+        </section>
+        <div class="dashboard-section-label"><h2>League center</h2></div>
         <div class="dashboard-columns"><div>${gamesPanel()}</div><div>${leadersPanel()}</div><div>${powerRankingsPanel()}</div></div>
-        <div class="dashboard-section-label"><span>02</span><h2>AROUND THE LEAGUE</h2></div>
-        <div class="dashboard-columns dashboard-media"><div>${mediaPanel()}</div><div>${GFX.length ? gfxPanel() : movesPanel()}</div></div>
+        <div class="dashboard-section-label"><h2>Around the league</h2></div>
+        <div class="dashboard-columns dashboard-media"><div>${mediaPanel()}</div><div class="uff-media-side">${movesPanel()}${GFX.length ? gfxPanel() : ""}</div></div>
       </div></div>`;
   }
 
@@ -8436,11 +8440,20 @@
   document.getElementById("seasonYear").textContent = LEAGUE.year;
   document.querySelectorAll(".brand img").forEach((img) => (img.src = LEAGUE.brandLogo));
 
-  // The main pages sit in the top bar; the menu lists every page
-  topnav.innerHTML = NAV.filter((n) => n.top).map((n) => `<a href="#/${n.path}" data-path="${n.path}">${n.label}</a>`).join("");
-  nav.innerHTML = NAV.map(
-    (n) => `<a href="#/${n.path}" data-path="${n.path}">${icon(n.icon)}<span>${n.label}</span></a>`
-  ).join("");
+  // Organized directory: all original routes stay accessible.
+  const primaryPaths = ["", "teams", "schedule", "scores", "standings", "stats"];
+  const menuGroups = [
+    ["League", ["", "teams", "schedule", "scores", "standings", "playoff", "predictions"]],
+    ["Players & stats", ["players", "stats", "compare", "awards", "allflag", "build"]],
+    ["History", ["bowls", "legacy", "records"]],
+    ["News & extras", ["updates", "suspensions", "vods", "gfx", "shop"]]
+  ];
+  const groupedPaths = new Set(menuGroups.flatMap(([,paths]) => paths));
+  const extraPages = NAV.filter(n => !groupedPaths.has(n.path)).map(n => n.path);
+  if (extraPages.length) menuGroups.push(["More", extraPages]);
+  const navItem = n => `<a href="#/${n.path}" data-path="${n.path}">${icon(n.icon)}<span>${n.label}</span></a>`;
+  topnav.innerHTML = primaryPaths.map(path => NAV.find(n => n.path === path)).filter(Boolean).map(n => `<a href="#/${n.path}" data-path="${n.path}">${n.label}</a>`).join("");
+  nav.innerHTML = menuGroups.map(([label,paths]) => `<section class="menu-category"><h2>${label}</h2>${paths.map(path=>NAV.find(n=>n.path===path)).filter(Boolean).map(navItem).join("")}</section>`).join("");
 
   if (SITE_ACCOUNTS) {
     const adminLink = document.getElementById("adminLink");
