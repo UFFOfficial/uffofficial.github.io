@@ -1230,16 +1230,17 @@
     const cards=(items,cls)=>`<div class="${cls}">${items.map(([path,ic,title,sub])=>`<a href="#/${path}"><span class="uff-tool-icon">${icon(ic)}</span><span class="uff-tool-label"><strong>${title}</strong>${sub?`<small>${sub}</small>`:""}</span><span class="uff-tool-arrow" aria-hidden="true">›</span></a>`).join("")}</div>`;
     return `
       <div class="home ref-home uff-front"><div class="wrap dashboard-wrap">
-        <section class="uff-season-header">
-          <div class="uff-season-copy"><span class="uff-kicker">UNITED FLAG FOOTBALL / LEAGUE CENTER</span><h1>Season ${roman(LEAGUE.season)}<span class="uff-title-dot">.</span></h1><h2 class="uff-season-subtitle">Official league hub</h2><p>Follow the schedule, standings, player stats and team rosters throughout the season.</p><div class="uff-season-actions"><a class="uff-season-link" href="#/schedule">View schedule →</a><a class="uff-season-link uff-season-secondary" href="#/teams">Explore teams</a></div></div>
-          <div class="uff-season-side"><img src="${LEAGUE.brandLogo}" alt="UFF league logo" class="uff-season-logo"><strong>SEASON ${roman(LEAGUE.season)}</strong><small>${completed ? "IN SEASON" : "PRESEASON"}</small></div>
-          <div class="uff-season-counts"><span><b>${TEAMS.length}</b><small>Teams</small></span><span><b>${completed}</b><small>Games played</small></span><span><b>${upcoming.length}</b><small>Upcoming</small></span></div>
+        <section class="uff-frontpage" aria-label="League overview">
+          <div class="uff-frontpage-mast"><div><div class="uff-frontpage-edition"><span>UNITED FLAG FOOTBALL</span><span>SEASON ${roman(LEAGUE.season)}</span></div><h1>League Central<span>.</span></h1></div><a class="uff-frontpage-all" href="#/teams"><b>${TEAMS.length}</b><span>FRANCHISES</span><span aria-hidden="true">↗</span></a></div>
+          <nav class="uff-frontpage-nav" aria-label="League shortcuts">
+            ${[["scores","scores","Scores"],["schedule","schedule","Schedule"],["standings","standings","Standings"],["stats","stats","Player stats"]].map(([path,ic,label])=>`<a href="#/${path}"><span class="uff-frontpage-icon">${icon(ic)}</span><strong>${label}</strong><span class="uff-frontpage-arrow" aria-hidden="true">↗</span></a>`).join("")}
+          </nav>
         </section>
         ${scoreTicker()}
         <div class="uff-home-rows">
           <div class="uff-home-pair uff-overview-row">
             <section class="feed-section uff-match-center"><div class="feed-heading"><h2>Match center</h2><a href="#/scores">All scores →</a></div>
-              ${!games.length?`<div class="uff-match-state"><span>PRESEASON</span><b>Season ${roman(LEAGUE.season)}</b><p>Official schedule to be announced.</p><a href="#/schedule">View schedule →</a></div>`:next?`<a class="uff-next-match" href="#/schedule/${next.wk.week}"><small>UPCOMING · WEEK ${next.wk.week}</small><strong>${esc(next.g.teams.join(" vs "))}</strong><span>${esc(next.g.date||next.g.time||"Time not announced")}</span></a>`:`<a class="uff-next-match" href="#/scores"><small>RESULTS</small><strong>Latest games</strong><span>View final scores →</span></a>`}
+              ${!games.length?`<div class="uff-match-state"><b>Match schedule</b><p>No games scheduled yet.</p><a href="#/schedule">View schedule →</a></div>`:next?`<a class="uff-next-match" href="#/schedule/${next.wk.week}"><small>UPCOMING · WEEK ${next.wk.week}</small><strong>${esc(next.g.teams.join(" vs "))}</strong><span>${esc(next.g.date||next.g.time||"Time not announced")}</span></a>`:`<a class="uff-next-match" href="#/scores"><small>RESULTS</small><strong>Latest games</strong><span>View final scores →</span></a>`}
               ${games.length?gamesPanel():""}
             </section>
             <section class="feed-section uff-tool-section"><div class="feed-heading"><h2>Player tools</h2></div>${cards(tools,"uff-tool-list")}</section>
