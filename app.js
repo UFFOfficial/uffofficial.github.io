@@ -454,8 +454,11 @@
     .map((u, i) => ({ ...u, i, t: TEAMS.find((x) => x.name === u.team) }))
     .sort(byTime);
   // What the Updates page and home panels list: transactions plus a "Disbanded" row per disbanded team
-  const FEED = UPDATES.concat(TEAMS.filter((t) => t.disbanded).map((t) =>
+  const ALL_FEED = UPDATES.concat(TEAMS.filter((t) => t.disbanded).map((t) =>
     ({ ...t.disbanded, type: "disband", team: t.name, t, i: Infinity }))).sort(byTime);
+  const isOlderUpdate = u => Number(LEAGUE.season) >= 8 && /^2026-10-(17|18|19)$/.test(u.date || "");
+  const ARCHIVE_FEED = ALL_FEED.filter(isOlderUpdate);
+  const FEED = ALL_FEED.filter(u => !isOlderUpdate(u));
   // Teams listed in home.playoffOut (by name or code) get a "Playoff Ineligible" tag wherever the Disbanded tag can show
   const playoffOut = (t) => !!t && !t.disbanded && ((LEAGUE.home || {}).playoffOut || [])
     .some((n) => [t.name, t.code].some((x) => x && x.toLowerCase() === String(n).toLowerCase()));
@@ -1228,9 +1231,9 @@
     return `
       <div class="home ref-home uff-front"><div class="wrap dashboard-wrap">
         <section class="uff-season-header">
-          <div class="uff-season-copy"><span class="uff-kicker">UNITED FLAG FOOTBALL / LEAGUE CENTER</span><h1>Season ${roman(LEAGUE.season)}</h1><p>${completed?"The season is underway.":"The next chapter starts here."}</p><a class="uff-season-link" href="#/schedule">League schedule →</a></div>
-          <img src="${LEAGUE.brandLogo}" alt="UFF league logo" class="uff-season-logo">
-          <div class="uff-season-counts"><span><b>${TEAMS.length}</b>Teams</span><span><b>${completed}</b>Games played</span><span><b>${upcoming.length}</b>Upcoming</span></div>
+          <div class="uff-season-copy"><span class="uff-kicker">UNITED FLAG FOOTBALL / LEAGUE CENTER</span><h1>Season ${roman(LEAGUE.season)}<span class="uff-title-dot">.</span></h1><h2 class="uff-season-subtitle">Official league hub</h2><p>Follow the schedule, standings, player stats and team rosters throughout the season.</p><div class="uff-season-actions"><a class="uff-season-link" href="#/schedule">View schedule →</a><a class="uff-season-link uff-season-secondary" href="#/teams">Explore teams</a></div></div>
+          <div class="uff-season-side"><img src="${LEAGUE.brandLogo}" alt="UFF league logo" class="uff-season-logo"><strong>SEASON ${roman(LEAGUE.season)}</strong><small>${completed ? "IN SEASON" : "PRESEASON"}</small></div>
+          <div class="uff-season-counts"><span><b>${TEAMS.length}</b><small>Teams</small></span><span><b>${completed}</b><small>Games played</small></span><span><b>${upcoming.length}</b><small>Upcoming</small></span></div>
         </section>
         ${scoreTicker()}
         <div class="uff-home-rows">
@@ -2651,7 +2654,7 @@
     const what = u.type === "promotion"
       ? `${type.verb} to <strong>${u.role || "staff"}</strong> of ${team}`
       : `${type.verb} ${team}`;
-    const meta = [fmtDate(u.date), u.time && fmtTime(u.time), u.by && `Offered by ${u.by}`, u.note]
+    const meta = [u.date && (isOlderUpdate(u) ? `Archived · ${fmtDate(u.date)}` : fmtDate(u.date)), u.time && !(isOlderUpdate(u) && u.time === "23:59") && fmtTime(u.time), isOlderUpdate(u) && u.time === "23:59" && "Time unverified", u.by && `Offered by ${u.by}`, u.note]
       .filter(Boolean).join(" &middot; ");
     return `
       <div class="card update-row">
@@ -2665,17 +2668,18 @@
   }
 
   function updates() {
-    const list = FEED.filter((u) => updatesFilter === "all" || u.type === updatesFilter).reverse();
-    const filters = [["all", "All"], ...Object.entries(UPDATE_TYPES).map(([k, v]) => [k, `${v.label}s`])];
+    const archive = updatesFilter === "archive";
+    const list = (archive ? ARCHIVE_FEED : FEED).filter((u) => archive || updatesFilter === "all" || u.type === updatesFilter).reverse();
+    const filters = [["all", "All"], ...Object.entries(UPDATE_TYPES).map(([k, v]) => [k, `${v.label}s`]), ...(ARCHIVE_FEED.length ? [["archive","Archive"]] : [])];
     return `
       <div class="wrap">
-        ${pageHead("Updates", "Signings, demands, releases and promotions across the league.")}
+        ${pageHead(archive ? "Transaction archive" : "Updates", archive ? "Older imported transactions. Dates are as recorded and have not been independently verified." : `Season ${roman(LEAGUE.season)} signings, demands, releases and promotions.`)}
         <div class="filter-row">
           ${filters.map(([k, label]) => `<a href="#/updates/${k}" class="filter ${k === updatesFilter ? "active" : ""}">${label}</a>`).join("")}
         </div>
         ${list.length
           ? `<div class="update-list">${list.map((u) => updateRow(u)).join("")}</div>`
-          : empty("No updates yet", "Signings and demands will show up here as they happen.")}
+          : empty("No current-season updates yet", "New transactions will appear here when recorded. Older transactions are in the Archive tab.")}
       </div>`;
   }
 
@@ -4238,7 +4242,7 @@
     // "@peachi® lie917 demands release from :NO~1: @New Orleans Raiders"
     ["demand", /^(.*?)\s+demands?\s+(?:a\s+)?(?:release\s+)?from\s+(.+?)[\s!.]*$/i]
   ];
-  const localDay = (d = new Date()) => d.toLocaleDateString("en-CA");
+  const localDay = (d = new Date()) => `${d.getFullYear()}-${String(d.getMonth()+1).padStart(2,"0")}-${String(d.getDate()).padStart(2,"0")}`;
   const to24 = (h, m, ap) => `${String((Number(h) % 12) + (/p/i.test(ap) ? 12 : 0)).padStart(2, "0")}:${m}`;
 
   // "@2 trey (@Aloneinnewyorkcity)®" -> "2 trey", "@desiredsantana®" -> "desiredsantana"
@@ -8504,7 +8508,7 @@
       loadAccount().then(() => { if (location.hash.replace(/^#\/?/, "").split("/")[0] === "admin") render(); });
     }
     lastSection = section;
-    if (section === "updates") updatesFilter = UPDATE_TYPES[sub] ? sub : "all";
+    if (section === "updates") updatesFilter = sub === "archive" || UPDATE_TYPES[sub] ? sub : "all";
     if (section === "stats") {
       statsScope = sub === "season" ? "season" : "alltime";
       const pos = parts[2] && LEAGUE.stats.categories.find((c) => c.key.toLowerCase() === parts[2].toLowerCase());
