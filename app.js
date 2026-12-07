@@ -1204,60 +1204,50 @@
     </div>`;
   }
   function home() {
-    const shortcuts = [
-      ["League", [["teams","teams","Teams","Rosters & team pages"],["schedule","schedule","Schedule","Series & matchups"],["scores","scores","Game Center","Scores & box scores"],["standings","standings","Standings","Conference tables"]]],
-      ["Players & stats", [["stats","stats","Stat Center","Leaderboards"],["players","user","Player directory","Find a player"],["compare","compare","Compare players","Head-to-head stats"],["awards","awards","Awards","Season honors"]]],
-      ["More from UFF", [["bowls","bowl","Past champions","United Flag Bowls"],["legacy","legacy","Legacy","Career achievements"],["build","dice","Build a Team","Create your lineup"],["shop","shop","UFF Shop","Official gamepasses"]]]
-    ];
+    const articles = articleEntries();
+    const scheduleGames = allGames().filter(({g})=>!Array.isArray(g.score));
+    const week = scheduleGames.length ? scheduleGames[0].wk : null;
+    const shortcuts = [["teams","teams","Teams"],["players","user","Players"],["compare","compare","Compare"],["schedule","schedule","Schedule"],["legacy","legacy","Legacy"],["build","dice","Build a Team"]];
+    const feature = (path,title,sub,ic,image) => `<a class="ref-feature" href="#/${path}">${image ? `<img class="ref-feature-img" src="${esc(image)}" alt="">` : ""}<div class="ref-feature-content">${icon(ic)}<h3>${title}</h3><p>${sub}</p><span>Explore →</span></div></a>`;
+    const artwork = GFX.length ? gfxSrc(GFX[0].image) : LEAGUE.brandLogo;
     return `
-      <div class="home uff-dashboard"><div class="wrap dashboard-wrap">
-        <div class="dashboard-heading">
-          <div><span class="league-eyebrow">UNITED FLAG FOOTBALL / THE OFFICIAL LEAGUE SITE</span>
-          <h1>LEAGUE CENTRAL<span class="uff-title-dot">.</span></h1></div>
-          <div class="uff-season-indicator"><span class="uff-season-dot"></span> SEASON VIII <small>PRESEASON</small></div>
-        </div>
+      <div class="home uff-dashboard ref-home"><div class="wrap dashboard-wrap">
         ${scoreTicker()}
-        <div class="dashboard-feature">
-          <div class="dash-hero"><div class="dash-hero-copy"><span class="league-eyebrow">UNITED FLAG FOOTBALL <span class="dash-hero-divider">/</span> 2026</span><h2>SEASON VIII<span class="hero-period">.</span><br><span class="dash-hero-secondary">THE NEXT<br>CHAPTER.</span></h2><p>${TEAMS.length} franchises. ${confCount} conferences. One champion.</p><div class="uff-hero-actions"><a class="btn btn-primary" href="#/schedule">League schedule ${icon("arrowR","sm")}</a><a class="btn btn-ghost" href="#/standings">Standings</a><a class="btn btn-ghost" href="#/bowls">Past champions</a></div></div><div class="dash-hero-art"><span aria-hidden="true" class="hero-viii">VIII</span><img src="${LEAGUE.brandLogo}" alt="UFF"></div></div>
-          <aside class="dashboard-news">${newsPanel()}</aside>
-        </div>
-        <div class="uff-team-strip"><div class="uff-team-strip-label"><span>THE LEAGUE</span><strong>${TEAMS.length} FRANCHISES</strong></div><div class="uff-team-strip-logos">${TEAMS.map(t=>`<a href="#/teams/${t.slug}" title="${esc(t.name)}" aria-label="${esc(t.name)}">${teamLogo(t,"md")}</a>`).join("")}</div></div>
-        <div class="dashboard-section-label"><h2>League center</h2></div>
-        <div class="dashboard-columns"><div>${gamesPanel()}</div><div>${leadersPanel()}</div><div>${powerRankingsPanel()}</div></div>
-        <div class="dashboard-section-label"><h2>Around the league</h2></div>
-        <div class="dashboard-columns dashboard-media"><div>${mediaPanel()}</div><div class="uff-media-side">${movesPanel()}${GFX.length ? gfxPanel() : ""}</div></div>
-        <section class="uff-quick-directory" aria-label="Explore the league">
-          ${shortcuts.map(([label,links])=>`<div class="uff-quick-group"><h2>${label}</h2><div class="dash-shortcuts">${links.map(([path,ic,title,sub])=>`<a href="#/${path}" class="dash-shortcut"><div class="dash-shortcut-icon">${icon(ic)}</div><span><b>${title}</b><small>${sub}</small></span>${icon("arrow","sm")}</a>`).join("")}</div></div>`).join("")}
+        <section class="ref-home-section ref-week">
+          <div class="ref-section-head"><h2>this week in UFF</h2><a href="#/schedule">Schedule →</a></div>
+          <p class="ref-sub">Season ${roman(LEAGUE.season)} · ${week ? `Week ${week.week}` : "Preseason"}</p>
+          ${week ? gamesPanel() : `<div class="ref-week-empty"><span class="ref-status">Preseason</span><div><b>Season ${roman(LEAGUE.season)} schedule</b><p>Official matchups will appear here when announced.</p></div></div>`}
         </section>
+        <section class="ref-home-section ref-around">
+          <div class="ref-section-head"><h2>around the league</h2><a href="#/updates">Updates →</a></div>
+          ${feature("compare","Compare players","See how your stats stack up against another player.","compare",artwork)}
+          ${feature("build","Build a Team","Put together your own UFF lineup.","dice",LEAGUE.brandLogo)}
+          ${feature("bowls","Past champions","Explore United Flag Bowl history and previous winners.","bowl",LEAGUE.brandLogo)}
+          <a class="ref-text-link" href="#/legacy">Career history →</a>
+        </section>
+        <div class="ref-home-grid">
+          <section class="ref-feed-block"><h2>UFF on FOX</h2>${mediaPanel()}</section>
+          <section class="ref-feed-block"><h2>stat leaders</h2>${leadersPanel()}</section>
+          <section class="ref-feed-block"><h2>latest moves</h2>${movesPanel()}</section>
+          <section class="ref-feed-block"><h2>power rankings</h2>${powerRankingsPanel()}</section>
+          ${GFX.length ? `<section class="ref-feed-block"><h2>league graphics</h2>${gfxPanel()}</section>` : ""}
+          <section class="ref-feed-block"><h2>latest videos</h2>${legacyMediaPanel()}</section>
+        </div>
+        <section class="ref-home-section"><div class="ref-section-head"><h2>explore UFF</h2></div><div class="ref-shortcuts">${shortcuts.map(([path,ic,label])=>`<a href="#/${path}">${icon(ic)}<span>${label}</span></a>`).join("")}</div></section>
       </div></div>`;
   }
 
   function teams() {
-    return `
-      <div class="wrap">
-        ${pageHead("Teams", `${TEAMS.length} teams across ${confCount} conferences and ${divCount} divisions. Select a team for its roster, schedule and results.`)}
-        ${rosterStatus()}
-        ${LEAGUE.conferences.map((c) => `
-          <section class="conf-block">
-            <h2 class="conf-title">${c.name}</h2>
-            ${c.divisions.map((d) => `
-              <h3 class="div-title">${d.name}</h3>
-              <div class="team-grid">
-                ${d.teams.map((t) => `
-                  <a class="card team-card" style="--team-accent:${/^#[0-9a-f]{6}$/i.test(t.color || "") ? t.color : "#bb1737"}" href="#/teams/${slug(t.name)}">
-                    ${teamLogo(t, "lg")}
-                    <div>
-                      <div class="team-name">${t.name}${disbandedTag(t)}</div>
-                      <div class="muted small">${t.w}-${t.l}${(() => {
-                        const r = ROSTERS[slug(t.name)];
-                        return r && r.size ? ` &middot; ${r.size} player${r.size === 1 ? "" : "s"}` : "";
-                      })()}</div>
-                      ${t.coach && !t.disbanded ? `<div class="muted small">HC ${(t.coaches || [t.coach]).join(" &amp; ")}</div>` : ""}
-                    </div>
-                  </a>`).join("")}
-              </div>`).join("")}
-          </section>`).join("")}
-      </div>`;
+    return `<div class="wrap ref-teams">
+      ${pageHead("Teams","Select a team to view their schedule and player stats.")}
+      <div class="team-grid">${[...TEAMS].sort((a,b)=>a.name.localeCompare(b.name)).map(t=>{
+        const [city,name]=splitTeamName(t.name);
+        return `<a class="card team-card" style="--team-accent:${/^#[0-9a-f]{6}$/i.test(t.color || "") ? t.color : "#bb1737"}" href="#/teams/${t.slug}" title="${esc(t.name)}">
+          ${teamLogo(t,"lg")}<div class="ref-team-label"><span>${esc(city)}</span><strong>${esc(name)}</strong>${disbandedTag(t)}</div>
+        </a>`;
+      }).join("")}</div>
+      ${rosterStatus()}
+    </div>`;
   }
 
   /* ---------- Players ---------- */
@@ -1813,6 +1803,29 @@
       if (e && e.url && el.isConnected) el.outerHTML = playerArt(el.dataset.avatar); // (the Roblox name; playerArt keeps it)
     });
   }
+  let statAvatarObserver;
+  function observeStatAvatars() {
+    if (statAvatarObserver) statAvatarObserver.disconnect();
+    if (!("IntersectionObserver" in window)) return;
+    let queue = new Set(), timer;
+    statAvatarObserver = new IntersectionObserver(entries=>{
+      for (const e of entries) if(e.isIntersecting){queue.add(e.target);statAvatarObserver.unobserve(e.target);}
+      clearTimeout(timer);
+      timer=setTimeout(async()=>{
+        const spots=[...queue].filter(x=>x.isConnected);queue.clear();
+        const names=[...new Set(spots.map(x=>x.dataset.avatar.toLowerCase()))].filter(n=>!avatarKnown(n));
+        for(let i=0;i<names.length;i+=25){
+          try{
+            const res=await fetch(`https://uff.badermousq.workers.dev/avatars?names=${encodeURIComponent(names.slice(i,i+25).join(","))}`);
+            Object.entries((res.ok && (await res.json()).avatars)||{}).forEach(([n,url])=>{avatarCache[n]={url,at:Date.now()};});
+          }catch(e){}
+        }
+        for(const el of spots){const found=avatarKnown(el.dataset.avatar);if(found&&found.url&&el.isConnected)el.outerHTML=playerArt(el.dataset.avatar);}
+        try{localStorage.setItem(AVATAR_STORE,JSON.stringify(avatarCache));}catch(e){}
+      },100);
+    },{rootMargin:"200px"});
+    document.querySelectorAll("#statsList [data-avatar]").forEach(el=>statAvatarObserver.observe(el));
+  }
   // An avatar that won't load (or a team logo file that's missing) drops out instead of showing a broken picture
   document.addEventListener("error", (e) => {
     const img = e.target, art = img.closest && img.closest(".player-art.has-avatar");
@@ -2352,8 +2365,8 @@
         <div class="table-scroll">
           <table class="standings">
             <thead><tr>
-              <th class="rank">#</th><th class="team-col">Player</th><th class="team-col">Team</th>
-              ${statsCat.columns.map(([k, h]) => {
+              <th class="rank">#</th><th class="ref-stat-team">TM</th><th class="team-col ref-stat-player">PLAYER</th>
+              ${[...statsCat.columns].sort((a,b)=>Number(b[0]===statsCat.sort)-Number(a[0]===statsCat.sort)).map(([k, h]) => {
                 // Click a header to rank by it (most first); click it again for fewest first
                 const on = k === statsCat.sort;
                 const next = on && !statsCat.asc ? `-${k}` : k;
@@ -2364,11 +2377,9 @@
               ${rows.map((r) => `
                 <tr>
                   <td class="rank">${r.rank}</td>
-                  <td class="team-col"><strong class="stat-player">${playerLink(r.player)}</strong>${statsScope === "season" ? suspendedTag(r.player, true) : ""}</td>
-                  <td class="team-col">${r.t
-                    ? `<a href="#/teams/${r.t.slug}" class="team-cell">${teamLogo(r.t)}<span>${r.team}</span></a>`
-                    : `<span class="team-cell"><img class="team-logo" src="${LEAGUE.brandLogo}" alt=""><span>Team unverified</span></span>`}</td>
-                  ${statsCat.columns.map(([k]) => `<td class="${k === statsCat.sort ? "sorted" : ""}">${
+                  <td class="ref-stat-team">${r.t ? `<a href="#/teams/${r.t.slug}" title="${esc(r.team)}" aria-label="${esc(r.team)}">${teamLogo(r.t)}</a>` : "N/A"}</td>
+                  <td class="team-col ref-stat-player"><div class="ref-stat-person">${playerArt(r.player)}<span><strong class="stat-player">${playerLink(r.player)}</strong>${statsScope === "season" ? suspendedTag(r.player, true) : ""}</span></div></td>
+                  ${[...statsCat.columns].sort((a,b)=>Number(b[0]===statsCat.sort)-Number(a[0]===statsCat.sort)).map(([k]) => `<td class="${k === statsCat.sort ? "sorted" : ""}">${
                     r[k] == null ? "&mdash;" : typeof r[k] === "number" ? r[k].toLocaleString() : r[k]}</td>`).join("")}
                 </tr>`).join("")}
             </tbody>
@@ -2420,26 +2431,27 @@
     const posLabels={QB:"Passing",RB:"Rushing",WR:"Receiving",TE:"Tight Ends",Tackles:"Tackles",DE:"Defensive Ends",DB:"Secondary",LB:"Linebackers"};
     return `
       <div class="wrap">
+        <div class="division-tabs stats-position-tabs">
+          ${LEAGUE.stats.categories.map((c) => `<a href="#/stats/${statsScope}/${c.key}" class="${c.key === statsCat.key ? "active" : ""}">${posLabels[c.key] || c.key}</a>`).join("")}
+        </div>
         <div class="page-head page-head--row">
           <div><div class="league-eyebrow">UFF / STAT CENTER</div><h1>${posLabels[statsCat.key] || statsCat.key} Stats</h1><p class="muted">${statsScope === "alltime" ? "All-time career leaderboards" : "Preseason · No official games played"}</p></div>
           <div class="segmented" role="tablist">
             ${scopes.map(([k, label]) => `<a href="#/stats/${k}/${statsCat.key}" class="${k === statsScope ? "active" : ""}">${label}</a>`).join("")}
           </div>
         </div>
+        <label class="search search--wide">
+          ${icon("search")}
+          <input id="statsSearch" type="search" placeholder="Search player or team..." autocomplete="off">
+        </label>
+        <div id="statsList">${statsTable(statsRows)}</div>
         <div class="stat-center-links">
           <a href="#/players"><strong>Find a player</strong><small>Search all player profiles</small></a>
           <a href="#/compare/alltime"><strong>Compare players</strong><small>Career head-to-head</small></a>
           <a href="#/legacy"><strong>Legacy rankings</strong><small>Career honors and points</small></a>
           <a href="#/teams"><strong>Team directory</strong><small>Franchise pages</small></a>
         </div>
-        <label class="search search--wide">
-          ${icon("search")}
-          <input id="statsSearch" type="search" placeholder="Search player or team..." autocomplete="off">
-        </label>
-        <div class="division-tabs stats-position-tabs">
-          ${LEAGUE.stats.categories.map((c) => `<a href="#/stats/${statsScope}/${c.key}" class="${c.key === statsCat.key ? "active" : ""}">${posLabels[c.key] || c.key}</a>`).join("")}
-        </div>
-        <div id="statsList">${statsTable(statsRows)}</div>
+
       </div>`;
   }
 
@@ -2995,7 +3007,7 @@
           <span>
             <span class="game-team-name">${ptSeed(pt, i)}${t.name}</span>
             ${t.slug ? `<span class="muted small">${t.w}-${t.l}</span>` : ""}
-          </span>
+          </span><strong class="ref-side-score">${final ? g.score[i] : "—"}</strong>
         </a>`;
     };
     return `
@@ -3066,7 +3078,7 @@
       <div class="league-eyebrow">SEASON VIII / GAME CENTER</div>
       ${pageHead("Scores",`Season VIII · ${all.length ? "Game results" : "Preseason"}`)}
       <nav class="division-tabs" aria-label="Score series"><a href="#/scores" class="${!picked?"active":""}">All results</a>${series.map(n=>`<a href="#/scores/${n}" class="${n===picked?"active":""}">Series ${roman(n)}</a>`).join("")}<a href="#/playoff">Playoffs</a><a href="#/bowls">Past bowls</a></nav>
-      ${weeks.length?weeks.map(wk=>`<div class="score-week-head"><h2>${wk.series?`Series ${roman(wk.series)} &middot; `:""}Week ${wk.week}</h2><span>${wk.games.length} final</span></div><div class="game-grid game-grid--tight">${wk.games.map(g=>gameCard(g)).join("")}</div>`).join(""):empty("Season VIII has not started","Scores will appear after the first official game. Explore previous championship results under Past Bowls.")}
+      ${weeks.length?weeks.map(wk=>`<section class="ref-week-scores"><div class="score-week-head"><h2>Week ${wk.week}</h2><span>${wk.games.length} final</span></div><div class="game-grid game-grid--tight">${wk.games.map(g=>gameCard(g)).join("")}</div></section>`).join(""):empty("Season VIII has not started","Scores will appear after the first official game. Explore previous championship results under Past Bowls.")}
     </div>`;
   }
 
@@ -8513,6 +8525,7 @@
       : ROUTES[section] || notFound;
     app.innerHTML = page();
     fillAvatars();
+    if (section === "stats") observeStatAvatars();
     document.body.classList.toggle("is-home", page === home);
     document.body.classList.toggle("is-shop", section === "shop");
     document.body.classList.toggle("is-playoff", page === playoffPage); // UFB VII is in Shanghai: its skyline behind the bracket
