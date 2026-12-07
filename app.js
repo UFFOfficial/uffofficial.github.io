@@ -1222,13 +1222,13 @@
           <aside class="dashboard-news">${newsPanel()}</aside>
         </div>
         <div class="uff-team-strip"><div class="uff-team-strip-label"><span>THE LEAGUE</span><strong>${TEAMS.length} FRANCHISES</strong></div><div class="uff-team-strip-logos">${TEAMS.map(t=>`<a href="#/teams/${t.slug}" title="${esc(t.name)}" aria-label="${esc(t.name)}">${teamLogo(t,"md")}</a>`).join("")}</div></div>
-        <section class="uff-quick-directory" aria-label="Explore the league">
-          ${shortcuts.map(([label,links])=>`<div class="uff-quick-group"><h2>${label}</h2><div class="dash-shortcuts">${links.map(([path,ic,title,sub])=>`<a href="#/${path}" class="dash-shortcut"><div class="dash-shortcut-icon">${icon(ic)}</div><span><b>${title}</b><small>${sub}</small></span>${icon("arrow","sm")}</a>`).join("")}</div></div>`).join("")}
-        </section>
         <div class="dashboard-section-label"><h2>League center</h2></div>
         <div class="dashboard-columns"><div>${gamesPanel()}</div><div>${leadersPanel()}</div><div>${powerRankingsPanel()}</div></div>
         <div class="dashboard-section-label"><h2>Around the league</h2></div>
         <div class="dashboard-columns dashboard-media"><div>${mediaPanel()}</div><div class="uff-media-side">${movesPanel()}${GFX.length ? gfxPanel() : ""}</div></div>
+        <section class="uff-quick-directory" aria-label="Explore the league">
+          ${shortcuts.map(([label,links])=>`<div class="uff-quick-group"><h2>${label}</h2><div class="dash-shortcuts">${links.map(([path,ic,title,sub])=>`<a href="#/${path}" class="dash-shortcut"><div class="dash-shortcut-icon">${icon(ic)}</div><span><b>${title}</b><small>${sub}</small></span>${icon("arrow","sm")}</a>`).join("")}</div></div>`).join("")}
+        </section>
       </div></div>`;
   }
 
@@ -1244,7 +1244,7 @@
               <h3 class="div-title">${d.name}</h3>
               <div class="team-grid">
                 ${d.teams.map((t) => `
-                  <a class="card team-card" href="#/teams/${slug(t.name)}">
+                  <a class="card team-card" style="--team-accent:${/^#[0-9a-f]{6}$/i.test(t.color || "") ? t.color : "#bb1737"}" href="#/teams/${slug(t.name)}">
                     ${teamLogo(t, "lg")}
                     <div>
                       <div class="team-name">${t.name}${disbandedTag(t)}</div>
@@ -8435,6 +8435,7 @@
   const topnav = document.getElementById("topnav");
   const menuBtn = document.getElementById("menuBtn");
   const menuPanel = document.getElementById("menuPanel");
+  const bottomNav = document.getElementById("bottomNav");
 
   document.getElementById("seasonNum").textContent = `Season ${LEAGUE.season}`;
   document.getElementById("seasonYear").textContent = LEAGUE.year;
@@ -8454,6 +8455,9 @@
   const navItem = n => `<a href="#/${n.path}" data-path="${n.path}">${icon(n.icon)}<span>${n.label}</span></a>`;
   topnav.innerHTML = primaryPaths.map(path => NAV.find(n => n.path === path)).filter(Boolean).map(n => `<a href="#/${n.path}" data-path="${n.path}">${n.label}</a>`).join("");
   nav.innerHTML = menuGroups.map(([label,paths]) => `<section class="menu-category"><h2>${label}</h2>${paths.map(path=>NAV.find(n=>n.path===path)).filter(Boolean).map(navItem).join("")}</section>`).join("");
+  const mobilePaths = [["","Home","home"],["standings","Standings","scores"],["scores","Scores","schedule"],["stats","Stats","stats"]];
+  bottomNav.innerHTML = mobilePaths.map(([path,label,ic])=>`<a href="#/${path}" data-path="${path}">${icon(ic)}<span>${label}</span></a>`).join("") + '<button id="bottomMore" type="button" aria-expanded="false" aria-controls="menuPanel"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><circle cx="5" cy="12" r="1"/><circle cx="12" cy="12" r="1"/><circle cx="19" cy="12" r="1"/></svg><span>More</span></button>';
+  const bottomMore = document.getElementById("bottomMore");
 
   if (SITE_ACCOUNTS) {
     const adminLink = document.getElementById("adminLink");
@@ -8512,9 +8516,13 @@
     document.body.classList.toggle("is-home", page === home);
     document.body.classList.toggle("is-shop", section === "shop");
     document.body.classList.toggle("is-playoff", page === playoffPage); // UFB VII is in Shanghai: its skyline behind the bracket
-    [nav, topnav].forEach((list) => list.querySelectorAll("a").forEach((a) =>
-      a.classList.toggle("active", a.dataset.path === (section || ""))
-    ));
+    [nav, topnav, bottomNav].forEach((list) => list.querySelectorAll("a").forEach((a) => {
+      const active = a.dataset.path === (section || "");
+      a.classList.toggle("active", active);
+      if (active) a.setAttribute("aria-current","page"); else a.removeAttribute("aria-current");
+    }));
+    bottomMore.classList.toggle("active", !mobilePaths.some(([path])=>path===section));
+    document.body.dataset.page = section || "home";
     const adminLink = document.getElementById("adminLink");
     adminLink.classList.toggle("active", section === "admin");
     adminLink.textContent = "Admin";
@@ -8539,14 +8547,22 @@
   function closeMenu() {
     menuPanel.hidden = true;
     menuBtn.setAttribute("aria-expanded", "false");
+    bottomMore.setAttribute("aria-expanded", "false");
+    document.body.classList.remove("explore-open");
   }
-  menuBtn.addEventListener("click", () => {
-    const open = menuPanel.hidden;
-    menuPanel.hidden = !open;
-    menuBtn.setAttribute("aria-expanded", String(open));
-  });
-  // Clicking outside the menu or pressing Escape closes it
-  document.addEventListener("click", (e) => { if (!menuPanel.hidden && !e.target.closest("#menuPanel, #menuBtn")) closeMenu(); });
+  function toggleMenu() {
+    if (!menuPanel.hidden) return closeMenu();
+    menuPanel.hidden = false;
+    menuBtn.setAttribute("aria-expanded", "true");
+    bottomMore.setAttribute("aria-expanded", "true");
+    document.body.classList.add("explore-open");
+  }
+  menuBtn.addEventListener("click", toggleMenu);
+  bottomMore.addEventListener("click", toggleMenu);
+  document.getElementById("exploreClose").addEventListener("click", closeMenu);
+  nav.addEventListener("click", e => { if (e.target.closest("a")) closeMenu(); });
+  bottomNav.addEventListener("click", e => { if (e.target.closest("a")) closeMenu(); });
+  document.addEventListener("click", (e) => { if (!menuPanel.hidden && !e.target.closest("#menuPanel, #menuBtn, #bottomMore")) closeMenu(); });
 
   // ---- Compare player dropdowns ----
   const comboClose = (box) => {
