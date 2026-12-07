@@ -465,3 +465,27 @@ body[data-page="stats"] #statsList .ref-stat-person .player-art{flex-shrink:0}
  .uff-front .hx-lead-val{font-size:16px}
  body[data-page="stats"] #statsList table.standings .team-col.ref-stat-player{min-width:143px;max-width:160px;width:155px}
 }
+
+
+/* Season VIII hero: clean editorial layout, responsive stat tiles */
+.uff-front .uff-season-header{grid-template-columns:minmax(0,1fr) minmax(140px,27%);gap:24px;padding:clamp(20px,4vw,44px);border-radius:14px;background:radial-gradient(ellipse at 95% 5%,#304b73 0,transparent 55%),linear-gradient(120deg,#0c1527,#182b48);border:1px solid #31435e;border-bottom:3px solid #d72b47;box-shadow:0 12px 30px #12223c1c}
+.uff-front .uff-season-header:before{display:none}
+.uff-front .uff-season-header h1{font-size:clamp(40px,6vw,76px)!important;letter-spacing:-.025em!important;margin:8px 0 4px}
+.uff-season-subtitle{color:#fff!important;font:700 clamp(16px,2.2vw,24px)/1.25 Inter,sans-serif!important;margin:0 0 9px}
+.uff-front .uff-season-header p{font-size:14px;line-height:1.65;max-width:440px;margin:0 0 16px}
+.uff-season-actions{display:flex;flex-wrap:wrap;gap:9px}
+.uff-front .uff-season-link{display:inline-flex;align-items:center;justify-content:center;min-height:44px;padding:10px 15px;border:1px solid #cf2945;background:#b91d39;border-radius:7px;color:white!important;font-size:12px;text-decoration:none}
+.uff-front .uff-season-secondary{border-color:#ffffff40;background:#ffffff0c}
+.uff-front .uff-season-link:hover{filter:brightness(1.15)}
+.uff-season-side{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:7px;min-width:0;padding:18px 10px;background:#ffffff08;border:1px solid #ffffff26;border-radius:12px;text-align:center}
+.uff-front .uff-season-logo{width:clamp(76px,12vw,130px);max-height:130px;filter:drop-shadow(0 8px 12px #0005)}
+.uff-season-side strong{font-size:12px;letter-spacing:.1em;color:#fff}
+.uff-season-side small{font-size:10px;letter-spacing:.12em;color:#c9d3e3}
+.uff-front .uff-season-counts{gap:10px;padding-top:0;border:0}
+.uff-front .uff-season-counts span{background:#ffffff0b;border:1px solid #ffffff1f;border-radius:9px;padding:13px 15px;display:flex;flex-direction:column;align-items:flex-start;gap:5px}
+.uff-front .uff-season-counts b{font-size:29px}
+.uff-front .uff-season-counts small{font-size:10px;letter-spacing:.055em;text-transform:uppercase;color:#c8d4e7}
+body[data-page="updates"] .update-row{border-radius:10px;border-left:3px solid #cbd5e3}
+body[data-page="updates"] .update-main{min-width:0;overflow-wrap:anywhere}
+@media(max-width:600px){.uff-front .uff-season-header{grid-template-columns:minmax(0,1fr) 91px;gap:12px;padding:18px 13px}.uff-front .uff-season-header h1{font-size:clamp(33px,9vw,48px)!important}.uff-front .uff-season-header p{font-size:12px;margin-bottom:12px}.uff-season-side{padding:10px 4px;gap:5px}.uff-front .uff-season-logo{width:66px}.uff-season-side strong{font-size:9px}.uff-season-side small{font-size:8px}.uff-front .uff-season-link{font-size:11px;padding:8px 10px;min-height:40px}.uff-front .uff-season-counts{gap:6px}.uff-front .uff-season-counts span{padding:10px 8px}.uff-front .uff-season-counts b{font-size:24px}.uff-front .uff-season-counts small{font-size:9px}.uff-season-actions{gap:6px}}
+@media(max-width:350px){.uff-front .uff-season-header{grid-template-columns:minmax(0,1fr)}.uff-season-side{display:none}}
