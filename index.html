@@ -9,37 +9,11 @@
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Oswald:wght@500;600;700&display=swap" rel="stylesheet">
   <link rel="stylesheet" href="styles.css?v=redesign-5">
+  <link rel="stylesheet" href="light.css?v=redesign-5">
   <link rel="stylesheet" href="restoration.css?v=14-teams">
   <link rel="stylesheet" href="mobile-layout.css?v=9-transaction-wire">
-<style id="uff-identity">
-:root{color-scheme:dark;--bg:#0c0e12;--surface:#15181e;--cream-2:#1c2028;--line:#2b303a;--ink:#f1f3f7;--heading:#fff;--muted:#a2a9b7;--accent:#b51e32;--accent-2:#d42b40;--edge:#414854;--edge-hover:#747e90;--cream:#f6f7fa;--navy:#161a22;--radius:10px}
-body,body.is-home{background:var(--bg);color:var(--ink)}
-.site-head,body.is-home .site-head{background:#111318;color:#fff;border-bottom:1px solid var(--line);position:relative}
-.site-head-in{border-top:3px solid #c5263b}
-.brand img{object-fit:contain;border-radius:0}.brand-name{letter-spacing:.08em}.brand-sub{color:#b6bdc9}
-.topnav a.active::after{background:#ed4356}.head-login{background:#b51e32;color:white;border-color:#b51e32}
-.home,.team-page{--hx-bg:#0c0e12;--hx-panel:#15181e;--hx-panel-2:#1c2028;--hx-line:#2b303a;--hx-ink:#f1f3f7;--hx-muted:#a2a9b7;--hx-accent:#f05a69}
-.card,.ps-card,.player-section,.table-card{background:var(--surface);border-color:var(--line);box-shadow:none}
-.page-head h1{letter-spacing:.025em}.section-head h2,.home h2{color:var(--heading)}
-.section-head h2{border-left:3px solid #d42b40;padding-left:10px}
-table.standings th{background:#1e222a;color:#c9ced8}table.standings tr:hover td{background:#222630}
-.rank-pill,.honor,.pill,.log-row{background:#1c2028;color:var(--ink);border-color:var(--line)}
-.rank-pill.top,.btn-primary{background:#b51e32;color:#fff}
-.select,input,textarea,select{background:#15181e;color:var(--ink);border-color:var(--edge)}
-.link,.hx-more,.hx-gfx-kicker,.auth-link{color:#ff7887}
-.menu-panel{background:#181c23;color:#fff}.menu-grid a{color:#e3e6ed}.menu-grid a.active{background:#b51e32;color:#fff}
-.conf-title{background:linear-gradient(100deg,#a91d30,#242832);color:#fff}
-.team-card:hover{border-color:#d42b40;box-shadow:0 5px 18px #0004}
-.hx-hero{border-radius:12px;overflow:hidden}.hx-news{border-radius:10px;overflow:hidden}
-.uff-footer,.uff-bottom-nav{background:#111318;color:#e6e9ef;border-color:var(--line)}
-a:focus-visible,button:focus-visible{outline:2px solid #ff7887;outline-offset:3px}
-@media(max-width:700px){.site-head-in{gap:10px}.page-head h1{font-size:34px}.section-head{margin-top:30px}.head-login{padding:8px 12px}.card{border-radius:8px}}
-@media(prefers-reduced-motion:reduce){*,*::before,*::after{scroll-behavior:auto!important;transition:none!important}}
-</style>
-<style>
-.uff-stadium-mast{display:grid;grid-template-columns:1.5fr 1fr;align-items:center;min-height:350px;padding:clamp(24px,5vw,64px);margin:24px 0 0;background:radial-gradient(ellipse at 85% 40%,#7c1428 0,transparent 55%),linear-gradient(115deg,#15171d,#22232a);border:1px solid #45404a;border-top:4px solid #e52e49;border-radius:12px 12px 0 0;color:white;overflow:hidden}
-.uff-mast-kicker{font-size:11px;font-weight:700;letter-spacing:.18em;color:#ff8293}.uff-stadium-mast h1{font-size:clamp(44px,7vw,96px);line-height:.95;color:#fff;margin:20px 0;letter-spacing:-.025em}.uff-stadium-mast h1 em{color:#ff5067;font-style:normal}.uff-mast-copy p{color:#d0d2da}.uff-mast-actions{display:flex;flex-wrap:wrap;gap:10px;margin-top:22px}.uff-mast-actions a{padding:12px 18px;background:#b51e32;color:white;border-radius:5px;font-weight:700}.uff-mast-actions a+a{background:#292c34;border:1px solid #777}.uff-mast-mark{display:grid;justify-items:center;gap:20px;text-align:center}.uff-mast-mark img{width:min(100%,230px);height:230px;object-fit:contain;filter:drop-shadow(0 14px 25px #0008)}.uff-mast-mark span{font-size:11px;letter-spacing:.12em;color:#e7cbd1;font-weight:700}.uff-mast-nav{display:grid;grid-template-columns:repeat(4,1fr);background:#1c2028;border:1px solid #343944;margin-bottom:24px}.uff-mast-nav a{display:flex;justify-content:space-between;padding:16px;color:#fff;font-weight:600;border-right:1px solid #343944}.uff-mast-nav a:hover{background:#a51d32}.uff-mast-nav span{color:#ff7887}@media(max-width:650px){.uff-stadium-mast{grid-template-columns:1fr;min-height:0;gap:18px}.uff-mast-mark{display:none}.uff-mast-nav{grid-template-columns:repeat(2,1fr)}.uff-mast-nav a{padding:12px}}
-</style></head>
+
+</head>
 <body>
   <script src="art-fallback.js?v=5"></script>
   <header class="site-head" id="siteHead">
@@ -81,6 +55,6 @@ a:focus-visible,button:focus-visible{outline:2px solid #ff7887;outline-offset:3p
   <script src="stats-alltime-s6.js?v=redesign-5"></script>
   <script src="stats-alltime-s7.js?v=redesign-5"></script>
   <script src="recap-preview-data.js?v=1"></script>
-  <script src="app.js?v=uff-masthead-2"></script>
+  <script src="app.js?v=stats-first-17"></script>
 </body>
 </html>
