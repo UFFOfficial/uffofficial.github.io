@@ -52,6 +52,22 @@ table.standings tbody td .muted{color:#526177!important}
 .uff-front .uff-editorial-grid .hx-area-rank,.uff-front .uff-editorial-grid .uff-moves-row{order:initial!important}
 .uff-front .uff-editorial-grid .uff-home-news{overflow:hidden!important}
 }
+</style><style id="uff-layout-isolation">
+.uff-front .uff-editorial-grid{display:grid!important;grid-template-columns:minmax(0,1.65fr) minmax(0,1fr)!important;grid-template-areas:none!important;grid-auto-flow:row!important;align-items:start!important}
+.uff-front .uff-editorial-main,.uff-front .uff-editorial-side{display:flex!important;flex-direction:column!important;gap:18px!important;min-width:0!important;grid-area:auto!important}
+.uff-front .uff-editorial-grid section,.uff-front .uff-editorial-grid aside{grid-area:auto!important;min-width:0!important;max-width:100%!important;float:none!important}
+.uff-front .uff-editorial-grid .uff-media-section{display:block!important;width:100%!important;overflow:hidden!important}
+.uff-front .uff-editorial-grid .uff-media-rail{display:grid!important;grid-template-columns:none!important;grid-auto-flow:column!important;grid-auto-columns:minmax(180px,45%)!important;overflow-x:auto!important}
+.uff-front .uff-editorial-grid .uff-media-card{min-width:0!important}
+.uff-front .uff-editorial-grid .uff-wire-head h2,.uff-front .uff-editorial-grid .hx-head h2{overflow-wrap:normal!important;word-break:normal!important}
+@media(max-width:900px){
+.uff-front .uff-editorial-grid{display:block!important}
+.uff-front .uff-editorial-main,.uff-front .uff-editorial-side{display:block!important;width:100%!important}
+.uff-front .uff-editorial-main>*,.uff-front .uff-editorial-side>*{display:block!important;width:100%!important;margin:0 0 18px!important;grid-area:auto!important;position:static!important}
+.uff-front .uff-editorial-grid .uff-media-rail{grid-auto-columns:65%!important}
+.uff-front .uff-editorial-grid .uff-tx-card{grid-template-columns:36px minmax(0,1fr) auto!important}
+.uff-front .uff-editorial-grid .hx-head h2{flex:1 1 160px!important}
+}
 </style></head>
 <body>
   <script src="art-fallback.js?v=5"></script>
@@ -94,6 +110,6 @@ table.standings tbody td .muted{color:#526177!important}
   <script src="stats-alltime-s6.js?v=redesign-5"></script>
   <script src="stats-alltime-s7.js?v=redesign-5"></script>
   <script src="recap-preview-data.js?v=1"></script>
-  <script src="app.js?v=editorial-18"></script>
+  <script src="app.js?v=mobile-final-20"></script>
 </body>
 </html>
