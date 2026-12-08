@@ -711,6 +711,7 @@
   const HOME = LEAGUE.home || {};
   const gfxSrc = (src) => {
     const path = String(src || "");
+    if (/^https:\/\/(cdn\.discordapp\.com|media\.discordapp\.net)\/attachments\//i.test(path)) return path;
     return path + (LEAGUE.logoVersion ? (path.includes("?") ? "&" : "?") + "v=" + encodeURIComponent(LEAGUE.logoVersion) : "");
   };
   const shortDate = (d) => new Date(`${d}T00:00:00`).toLocaleDateString("en-US", { month: "short", day: "numeric" });
@@ -929,18 +930,43 @@
 
   // ---- GFX: league graphics (home.gfx in data.js), the first one is the cover ----
 
-  const GFX = (HOME.gfx || []).filter((g) => g && g.image);
+  // Live Discord artwork; historical metadata remains intact in data.js.
+  const GFX = [];
+  let graphicsLoading = true, graphicsBusy = false, graphicsError = false;
+  async function loadLiveGraphics() {
+    if (graphicsBusy) return;
+    graphicsBusy = true;
+    const before = JSON.stringify(GFX), wasLoading = graphicsLoading, wasError = graphicsError;
+    try {
+      const res = await fetch("https://uff.badermousq.workers.dev/graphics", {signal:AbortSignal.timeout(15000)});
+      if (!res.ok) throw Error("Graphics feed unavailable");
+      const data = await res.json();
+      if (!data.published || !Array.isArray(data.graphics)) throw Error("Invalid graphics feed");
+      const next = data.graphics.filter(g => {
+        try { const u = new URL(g.image); return u.protocol === "https:" && ["cdn.discordapp.com","media.discordapp.net"].includes(u.hostname) && /^\/attachments\/\d+\/\d+\/[^/]+$/.test(u.pathname); } catch { return false; }
+      }).slice(0,80).map(g=>({image:g.image,title:String(g.title||"League graphic").slice(0,100)}));
+      if (!gfxBox) { GFX.splice(0,GFX.length,...next); gfxAt=0; }
+      graphicsError=false;
+    } catch { graphicsError=true; }
+    finally {
+      graphicsLoading=false;graphicsBusy=false;
+      const section=location.hash.replace(/^#\/?/,"").split("/")[0];
+      if (!gfxBox && ["","home","gfx"].includes(section) && (before!==JSON.stringify(GFX)||wasLoading||wasError!==graphicsError)) renderKeepScroll();
+    }
+  }
+  function graphicsStatus() { return graphicsLoading ? "Loading artwork from Discord…" : graphicsError ? "Graphics feed temporarily unavailable. Retrying automatically." : "New artwork from public UFF network channels will appear here."; }
   // The small copy in gfx/thumbs/ (same file name)
   const gfxThumb = (src) => gfxSrc(String(src).replace(/^gfx\//, "gfx/thumbs/"));
   let gfxAt = 0, gfxMoved = 0;
 
   // The bottom-right home panel: the graphics one after another, the whole picture always showing (a blurred copy fills behind it)
   function gfxPanel() {
+    if (!GFX.length) return `<section class="hx-panel">${panelHead("GFX", "#/gfx", "Gallery")}<p class="muted">${esc(graphicsStatus())}</p></section>`;
     gfxAt %= GFX.length;
     gfxMoved = Date.now();
     const slide = (g, i) => {
       const near = i === gfxAt || i === (gfxAt + 1) % GFX.length;
-      const src = (s) => (near ? `src="${s}"` : `data-src="${s}"`); // the rest load when they come up
+      const src = (s) => (near ? `src="${esc(s)}"` : `data-src="${esc(s)}"`); // the rest load when they come up
       return `
         <button type="button" class="hx-gfx-slide ${i === gfxAt ? "on" : ""}" data-gfx-open="${i}" aria-label="View ${esc(g.title || "graphic")}">
           <img class="hx-gfx-blur" ${src(gfxThumb(g.image))} alt="">
@@ -997,9 +1023,9 @@
         ${pageHead("GFX", "Graphics from around the league. Tap one to see it full size.")}
         ${GFX.length ? `<div class="gfx-grid">${GFX.map((g, i) => `
           <button type="button" class="card gfx-card" data-gfx-open="${i}">
-            <img src="${gfxThumb(g.image)}" alt="${esc(g.title || "")}" loading="lazy">
+            <img src="${esc(gfxThumb(g.image))}" alt="${esc(g.title || "")}" loading="lazy">
             <span class="gfx-card-title">${i === 0 ? `<span class="pill">Cover</span> ` : ""}${esc(g.title || "")}</span>
-          </button>`).join("")}</div>` : empty("No graphics yet", "League graphics will show up here.")}
+          </button>`).join("")}</div>` : empty("League graphics", graphicsStatus())}
       </div>`;
   }
 
@@ -1027,7 +1053,7 @@
       <button type="button" class="gfx-box-close" data-gfx-box="close" aria-label="Close">&times;</button>
       ${GFX.length > 1 ? `<button type="button" class="gfx-box-nav gfx-box-nav--prev" data-gfx-box="prev" aria-label="Previous">${icon("arrow")}</button>` : ""}
       <figure class="gfx-box-fig">
-        <img src="${gfxSrc(g.image)}" alt="${esc(g.title || "")}">
+        <img src="${esc(gfxSrc(g.image))}" alt="${esc(g.title || "")}">
         <figcaption>${esc(g.title || "")}<span class="muted small">${at + 1} / ${GFX.length}</span></figcaption>
       </figure>
       ${GFX.length > 1 ? `<button type="button" class="gfx-box-nav gfx-box-nav--next" data-gfx-box="next" aria-label="Next">${icon("arrow")}</button>` : ""}`;
@@ -1228,7 +1254,7 @@
     return `<section class="uff-media-section"><div class="feed-heading"><h2>Highlights & replays</h2><a href="#/vods">View all →</a></div><div class="uff-media-rail">${list.map(mediaTile).join("")}</div></section>`;
   }
   function featuredGraphics() {
-    if (!GFX.length) return "";
+    if (!GFX.length) return `<section class="uff-media-section"><div class="feed-heading"><h2>League graphics</h2><a href="#/gfx">Gallery →</a></div><p class="muted">${esc(graphicsStatus())}</p></section>`;
     return `<section class="uff-media-section"><div class="feed-heading"><h2>League graphics</h2><a href="#/gfx">Gallery →</a></div><div class="uff-media-rail graphics-rail">${GFX.slice(0,5).map((g,i)=>`<button type="button" class="uff-media-card" data-gfx-open="${i}"><div class="uff-graphic-art"><img src="${esc(gfxSrc(g.image))}" alt="${esc(g.title||"League graphic")}" loading="lazy"></div><div class="uff-media-copy"><h3>${esc(g.title||"League graphic")}</h3></div></button>`).join("")}</div></section>`;
   }
 
@@ -9510,6 +9536,8 @@
     liveBusy = false;
   }
 
+  loadLiveGraphics();
+  setInterval(loadLiveGraphics, 60000);
   loadPublicFeeds();
   setInterval(loadPublicFeeds, 120000);
   setInterval(checkForUpdates, LIVE_EVERY);
