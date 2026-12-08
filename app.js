@@ -2437,6 +2437,17 @@ ${legacyMediaPanel()}
       if (r.team) acc.team = r.team;
       addLine(acc, r);
     });
+    // All-time totals typed in on Admin -> Player Stats replace what the sheets and box scores add up to
+    if (scope === "alltime") {
+      Object.entries(((SAVED.allTimeEdits || {})[cat.key]) || {}).forEach(([name, e]) => {
+        if (!e) return;
+        const player = aliasName(name), key = player.toLowerCase();
+        const acc = merged.get(key) || { player };
+        Object.entries(e).forEach(([k, v]) => { if (typeof v === "number") acc[k] = v; });
+        if (cat.fpts) acc.fpts = Object.entries(cat.fpts).reduce((sum, [k, w]) => sum + (acc[k] || 0) * w, 0);
+        merged.set(key, acc);
+      });
+    }
     return [...merged.values()]
       .map((r) => {
         if (typeof r.fpts === "number") r.fpts = Math.round(r.fpts * 10) / 10;
@@ -7564,6 +7575,38 @@ ${legacyMediaPanel()}
       </div>`;
   }
 
+  // All-time career totals, one stat tab at a time (QB, RB, WR, ...). What's saved replaces the player's total in
+  // that tab (old stat sheets + this season's box scores) everywhere: All-Time stats, records, player page.
+  const allTimeEdited = (name, key) => {
+    const list = (SAVED.allTimeEdits || {})[key] || {};
+    const k = Object.keys(list).find((n) => n.toLowerCase() === name.toLowerCase());
+    return k && list[k] ? k : null;
+  };
+  function allTimeSection(name) {
+    const cats = LEAGUE.stats.categories.filter((c) => c.allTime && c.allTime.columns);
+    return `
+      <div class="card admin-card admin-list">
+        <div class="admin-subhead">All-Time Totals<span class="muted small">career, every season</span></div>
+        <p class="muted small admin-note">Fix ${esc(name)}'s career totals in a stat tab. What you save replaces the total from the old stat sheets and this season's box scores on the All-Time stats pages, records and their player page. Fantasy points are worked out from the numbers. Undo goes back to adding them up.</p>
+        ${cats.map((c) => {
+          const row = careerRow(c.key, name) || {};
+          const edited = allTimeEdited(name, c.key);
+          const cols = c.allTime.columns.filter(([k]) => k !== "fpts");
+          return `
+            <form class="alltime-form" data-cat="${esc(c.key)}" autocomplete="off">
+              <div class="admin-subhead admin-subhead--small">${esc(c.key)}${edited ? `<span class="pill">Edited by hand</span>` : ""}${typeof row.fpts === "number" ? `<span class="muted small">${row.fpts} FPTS</span>` : ""}</div>
+              <div class="stat-edit-group">
+                ${cols.map(([k, h]) => `<label class="field"><span>${esc(h)}</span><input name="${esc(k)}" value="${row[k] || 0}" inputmode="decimal"></label>`).join("")}
+              </div>
+              <div class="admin-actions">
+                <button class="btn btn-primary btn-sm" type="submit">Save ${esc(c.key)}</button>
+                ${edited ? `<button type="button" class="btn btn-ghost btn-sm" data-alltime-reset="${esc(c.key)}">Undo</button>` : ""}
+              </div>
+            </form>`;
+        }).join("")}
+      </div>`;
+  }
+
   function playerStatsAdminSection() {
     const name = statsEditName;
     const key = name.toLowerCase();
@@ -7598,6 +7641,7 @@ ${legacyMediaPanel()}
               ${edit ? `<button type="button" class="btn btn-ghost" id="statReset">Undo &mdash; use the box scores</button>` : ""}
             </div>
           </form>
+          ${allTimeSection(name)}
           ${gameLinesSection(name)}` : ""}
         ${editedNames.length ? `
           <div class="card admin-card admin-list">
@@ -7925,7 +7969,7 @@ ${legacyMediaPanel()}
     addSuspension: "Suspensions", serveSuspension: "Suspensions", undoServe: "Suspensions", clearSuspension: "Suspensions", removeSuspension: "Suspensions",
     setRating: "Build a Team", saveFantasy: "Fantasy points", saveAllFlag: "All-Flag", deleteAllFlag: "All-Flag", saveHallOfFame: "Hall of Fame",
     savePowerRankings: "Power rankings", saveRivalries: "Rivalries", backupNow: "Backups", restoreBackup: "Backups", archiveSeason: "Seasons",
-    deleteArchive: "Seasons", saveSettings: "Settings", ptLock: "Primetime"
+    deleteArchive: "Seasons", saveSettings: "Settings", ptLock: "Primetime", setAllTime: "All-time stats"
   };
   function activitySection(limit = 100) {
     return `
@@ -9129,6 +9173,13 @@ ${legacyMediaPanel()}
         () => reloadWithFlash(`Saved ${g.id}: ${g.teams[0]} ${r.score[0]}-${r.score[1]} ${g.teams[1]}. Everyone sees it now.`));
     }
     if (["prForm", "rvForm", "hofForm", "backupForm", "archiveForm", "settingsForm"].includes(id)) { e.preventDefault(); return leagueToolSubmit(e.target); }
+    if (e.target.classList.contains("alltime-form")) {
+      e.preventDefault();
+      const form = new FormData(e.target), cat = e.target.dataset.cat;
+      const stats = Object.fromEntries([...form.entries()].map(([k, v]) => [k, Number(v) || 0]));
+      return adminSave(e.target.querySelector("button[type=submit]"), { action: "setAllTime", name: statsEditName, cat, stats },
+        () => reloadWithFlash(`Saved ${statsEditName}'s all-time ${cat} totals. Everyone sees them now.`));
+    }
     if (!["posForm", "adminLogin", "streamForm", "teamForm", "statPick", "statForm", "vodForm", "playerForm", "awardForm", "recordForm"].includes(id)) return;
     e.preventDefault();
     const form = new FormData(e.target);
@@ -9303,6 +9354,12 @@ ${legacyMediaPanel()}
 
     // Admin: teams, player stats, VODs
     if (t.dataset && t.dataset.lt) return leagueToolClick(t);
+    if (t.dataset && t.dataset.alltimeReset) {
+      const cat = t.dataset.alltimeReset;
+      if (!confirm(`Undo the hand edits to ${statsEditName}'s all-time ${cat} totals and add them up again?`)) return;
+      return adminSave(t, { action: "setAllTime", name: statsEditName, cat, stats: null }, () =>
+        reloadWithFlash(`${statsEditName}'s all-time ${cat} totals are added up from the stats again.`));
+    }
     if (t.id === "teamNew" || t.dataset.teamPick) {
       teamEditKey = t.id === "teamNew" ? "+new" : t.dataset.teamPick;
       teamLogoDraft = null;
