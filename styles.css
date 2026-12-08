@@ -16,7 +16,7 @@
   --edge: #34406a;      /* control outlines */
   --edge-hover: #56649a;
   --radius: 12px;
-  --head: "Oswald", "Arial Narrow", sans-serif;
+  --head: var(--uff-display), "Arial Narrow", sans-serif;
   --body: "Inter", system-ui, -apple-system, "Segoe UI", sans-serif;
 }
 

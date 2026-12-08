@@ -1,0 +1,971 @@
+/* ==========================================================================
+   UFF "Crest" theme — built from the league crest: navy (#283050) and cream (#FFF0D0), stars, laurels and
+   the badge's double rings. Loaded last; rules start with `html body` so they win over the older layers
+   (several of which use !important). The playoff theme (body.is-playoff) is left as it is.
+   ========================================================================== */
+
+:root, html:root {
+  --crest-navy: #283050;      /* the crest's navy */
+  --crest-navy-2: #333c66;    /* raised navy */
+  --crest-deep: #1c2240;      /* page background */
+  --crest-night: #141831;     /* header, footer */
+  --crest-cream: #fff0d0;     /* the crest's cream */
+  --crest-paper: #fffaf0;     /* cards */
+  --crest-paper-2: #fbf2dc;   /* zebra rows, hover */
+  --crest-paper-3: #f4e6c4;   /* card headers, chips */
+  --crest-line: #e6d6b0;      /* lines on paper */
+  --crest-ink: #283050;       /* text on paper */
+  --crest-ink-2: #4b5274;     /* secondary text on paper */
+  --crest-muted: #6c6756;     /* quiet text on paper */
+  --crest-gold: #d8ab4c;      /* laurel gold, on navy */
+  --crest-gold-ink: #8a6417;  /* gold text on paper */
+  --crest-red: #b9443a;
+  --crest-green: #2f7d4f;
+  --crest-cream-70: rgba(255, 240, 208, .72);
+  --crest-cream-45: rgba(255, 240, 208, .45);
+  --crest-cream-18: rgba(255, 240, 208, .18);
+  --crest-cream-08: rgba(255, 240, 208, .08);
+  --crest-ring: 0 0 0 1px rgba(255, 240, 208, .16), 0 0 0 5px rgba(255, 240, 208, .045);
+  --crest-lift: 0 18px 40px rgba(6, 8, 24, .38);
+  --crest-radius: 16px;
+  --crest-star: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Cpath fill='%23000' d='M12 1.5l3.1 6.6 7.2.9-5.3 5 1.4 7.1L12 17.6l-6.4 3.5 1.4-7.1-5.3-5 7.2-.9z'/%3E%3C/svg%3E");
+
+  /* the old layers' variables, pointed at the crest palette */
+  --uff-display: "Big Shoulders Display", "Arial Narrow", "Roboto Condensed", sans-serif;
+  --head: var(--uff-display);
+  --body: "Inter", system-ui, -apple-system, "Segoe UI", sans-serif;
+  --bg: var(--crest-deep);
+  --surface: var(--crest-paper);
+  --cream: var(--crest-cream);
+  --cream-2: var(--crest-paper-2);
+  --line: var(--crest-line);
+  --edge: #d9c69b;
+  --edge-hover: #b7a374;
+  --ink: var(--crest-ink);
+  --heading: var(--crest-ink);
+  --muted: var(--crest-muted);
+  --accent: var(--crest-navy);
+  --accent-2: var(--crest-navy-2);
+  --navy: var(--crest-navy);
+  --navy-2: var(--crest-navy-2);
+  --gold: var(--crest-gold-ink);
+  --gold-soft: rgba(216, 171, 76, .16);
+  --uff-navy: var(--crest-night);
+  --uff-red: var(--crest-gold);
+  --uffx-red: var(--crest-gold);
+  --uffx-panel: var(--crest-night);
+  --uffx-panel-2: var(--crest-navy);
+  --uffx-line: #3a4370;
+  --uffx-ink: var(--crest-cream);
+  --uffx-muted: var(--crest-cream-70);
+  --radius: var(--crest-radius);
+}
+
+/* ---------- Page background: deep navy, a soft cream glow, faint stars and a big crest watermark ---------- */
+html:root {
+  background-color: var(--crest-deep) !important;
+  background-image:
+    radial-gradient(1100px 620px at 88% -8%, rgba(255, 240, 208, .11), transparent 62%),
+    radial-gradient(900px 560px at -12% 12%, rgba(84, 98, 168, .32), transparent 62%),
+    url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='180' height='180' viewBox='0 0 180 180'%3E%3Cg fill='%23fff0d0' fill-opacity='.07'%3E%3Cpath d='M30 20l2 4.3 4.7.6-3.5 3.3.9 4.6-4.1-2.3-4.1 2.3.9-4.6-3.5-3.3 4.7-.6z'/%3E%3Cpath d='M128 96l1.4 3 3.3.4-2.4 2.3.6 3.2-2.9-1.6-2.9 1.6.6-3.2-2.4-2.3 3.3-.4z'/%3E%3Ccircle cx='86' cy='150' r='1.2'/%3E%3Ccircle cx='160' cy='34' r='1'/%3E%3Ccircle cx='58' cy='92' r='.9'/%3E%3C/g%3E%3C/svg%3E") !important;
+  background-attachment: fixed !important;
+}
+html body[data-page]:not(.is-playoff), html body.is-home[data-page], html body[data-page="teams"]:not(.is-playoff), html body:not(.is-playoff) {
+  background: transparent !important;
+  color: var(--crest-ink);
+  font-family: var(--body);
+}
+html body:not(.is-playoff)::before {
+  content: "";
+  position: fixed;
+  right: -14vmax;
+  bottom: -16vmax;
+  width: 62vmax;
+  height: 62vmax;
+  background: url("logo-main.png") center / contain no-repeat;
+  opacity: .035;
+  filter: grayscale(1) brightness(2.2);
+  pointer-events: none;
+  z-index: -1;
+}
+html body ::selection { background: var(--crest-gold); color: var(--crest-night); }
+html body :focus-visible { outline: 2px solid var(--crest-gold) !important; outline-offset: 2px; }
+html { scrollbar-color: #48507c var(--crest-night); }
+
+/* Headings everywhere use the display face */
+html body h1, html body h2, html body h3, html body .hx-title, html body .bracket-round-name {
+  font-family: var(--uff-display) !important;
+  letter-spacing: .01em;
+}
+
+/* ---------- Header ---------- */
+html body .site-head {
+  background: linear-gradient(180deg, #171c38 0%, var(--crest-night) 100%) !important;
+  border-bottom: 0 !important;
+  box-shadow: 0 2px 0 var(--crest-cream), 0 5px 0 var(--crest-night), 0 6px 0 var(--crest-cream-45), 0 14px 28px rgba(5, 7, 20, .35) !important;
+  margin-bottom: 6px;
+}
+html body .site-head .brand { gap: 12px !important; align-items: center !important; }
+html body .site-head .brand img {
+  width: 48px !important; height: 48px !important;
+  border-radius: 50% !important;
+  box-shadow: 0 0 0 2px var(--crest-cream), 0 0 0 4px var(--crest-night), 0 0 0 5px var(--crest-cream-45);
+  transition: transform .5s cubic-bezier(.2, .9, .3, 1.3);
+}
+html body .site-head .brand:hover img { transform: rotate(-12deg) scale(1.06); }
+html body .site-head .brand-name {
+  font: 900 28px/0.9 var(--uff-display) !important;
+  letter-spacing: .04em !important;
+  color: var(--crest-cream) !important;
+}
+html body .site-head .brand-sub {
+  font: 700 10px/1.2 var(--body) !important;
+  letter-spacing: .22em !important;
+  text-transform: uppercase;
+  color: var(--crest-gold) !important;
+}
+html body .site-head .topnav { gap: 4px !important; }
+html body .site-head .topnav a {
+  font: 700 12.5px/1 var(--body) !important;
+  letter-spacing: .08em;
+  text-transform: uppercase;
+  color: var(--crest-cream-70) !important;
+  background: transparent !important;
+  border-radius: 999px !important;
+  padding: 10px 14px !important;
+  transition: color .2s, background .2s;
+}
+html body .site-head .topnav a:hover { color: var(--crest-cream) !important; background: var(--crest-cream-08) !important; }
+html body .site-head .topnav a.active, html body .site-head .topnav a[aria-current="page"] {
+  color: var(--crest-night) !important;
+  background: var(--crest-cream) !important;
+}
+html body .site-head .menu-btn, html body .site-head .uffx-search-btn, html body .site-head .head-actions > button {
+  background: var(--crest-cream-08) !important;
+  border: 1px solid var(--crest-cream-18) !important;
+  color: var(--crest-cream) !important;
+  border-radius: 999px !important;
+}
+html body .site-head .menu-btn:hover, html body .site-head .head-actions > button:hover { border-color: var(--crest-cream-45) !important; background: var(--crest-cream-18) !important; }
+html body .site-head .menu-ico, html body .site-head .head-actions button svg { color: var(--crest-cream) !important; stroke: currentColor; }
+html body .site-head .head-login {
+  background: transparent !important;
+  border: 1.5px solid var(--crest-gold) !important;
+  color: var(--crest-gold) !important;
+  border-radius: 999px !important;
+  font-weight: 800 !important;
+  letter-spacing: .06em;
+  text-transform: uppercase;
+  font-size: 11.5px !important;
+}
+html body .site-head .head-login:hover { background: var(--crest-gold) !important; color: var(--crest-night) !important; }
+
+/* Directory menu */
+html body .menu-panel {
+  background: linear-gradient(180deg, var(--crest-night), #191e3b) !important;
+  border-top: 1px solid var(--crest-cream-18) !important;
+  color: var(--crest-cream) !important;
+  box-shadow: 0 24px 50px rgba(4, 6, 18, .55) !important;
+}
+html body .menu-panel .explore-title h2 { color: var(--crest-cream) !important; font: 900 30px/1 var(--uff-display) !important; text-transform: uppercase; }
+html body .menu-panel .explore-title button { color: var(--crest-cream) !important; background: var(--crest-cream-08) !important; border: 1px solid var(--crest-cream-18) !important; border-radius: 999px !important; }
+html body .menu-panel .menu-grid a {
+  background: var(--crest-cream-08) !important;
+  border: 1px solid var(--crest-cream-18) !important;
+  color: var(--crest-cream) !important;
+  border-radius: 12px !important;
+}
+html body .menu-panel .menu-grid a:hover, html body .menu-panel .menu-grid a.active { background: var(--crest-cream) !important; color: var(--crest-night) !important; border-color: var(--crest-cream) !important; }
+html body .menu-panel .menu-grid a svg, html body .menu-panel .menu-grid a .icon { color: inherit !important; stroke: currentColor; }
+html body .menu-panel .menu-foot { color: var(--crest-cream-70) !important; border-top: 1px solid var(--crest-cream-18) !important; }
+html body .menu-panel .pill { background: var(--crest-gold) !important; color: var(--crest-night) !important; }
+
+/* Phone tab bar */
+html body .uff-bottom-nav {
+  background: rgba(20, 24, 49, .96) !important;
+  backdrop-filter: blur(12px);
+  border-top: 1px solid var(--crest-cream-18) !important;
+  box-shadow: 0 -10px 30px rgba(4, 6, 18, .4) !important;
+}
+html body .uff-bottom-nav a, html body .uff-bottom-nav button { color: var(--crest-cream-70) !important; background: transparent !important; }
+html body .uff-bottom-nav a.active, html body .uff-bottom-nav a[aria-current="page"], html body .uff-bottom-nav button.active, html body .uff-bottom-nav button[aria-expanded="true"] { color: var(--crest-gold) !important; }
+html body .uff-bottom-nav a.active::before, html body .uff-bottom-nav button.active::before { background: var(--crest-gold) !important; }
+html body .uff-bottom-nav svg { stroke: currentColor !important; }
+
+/* ---------- Page titles (on the navy background) ---------- */
+html body .page-head {
+  border-bottom: 1px solid var(--crest-cream-18) !important;
+  padding-bottom: 18px !important;
+  margin-bottom: 24px !important;
+}
+html body .page-head h1, html body[data-page] #app .page-head h1 {
+  font: 900 clamp(40px, 6.4vw, 76px)/.9 var(--uff-display) !important;
+  text-transform: uppercase;
+  letter-spacing: .01em !important;
+  color: var(--crest-cream) !important;
+  text-shadow: 0 3px 0 rgba(10, 12, 30, .35);
+}
+html body .page-head h1::after {
+  content: "";
+  display: block;
+  width: 74px;
+  height: 4px;
+  margin-top: 12px;
+  border-radius: 4px;
+  background: linear-gradient(90deg, var(--crest-gold) 0 62%, transparent 62% 72%, var(--crest-gold) 72% 84%, transparent 84% 90%, var(--crest-gold) 90%);
+}
+/* titles that carry an icon: show the icon in gold and keep the gold bar on its own line */
+html body .page-head h1.title-icon { display: flex !important; flex-wrap: wrap; align-items: center; column-gap: 14px; }
+html body .page-head h1.title-icon > svg.icon {
+  flex: none;
+  width: .56em !important;
+  height: .56em !important;
+  color: var(--crest-gold) !important;
+  stroke: var(--crest-gold) !important;
+  fill: none;
+  opacity: 1 !important;
+}
+html body .page-head h1.title-icon::after { display: block !important; flex: 0 0 100%; background-size: 74px 100% !important; background-repeat: no-repeat !important; border-radius: 0; }
+html body .page-head p, html body .page-head .muted {
+  color: var(--crest-cream-70) !important;
+  font-weight: 600;
+  letter-spacing: .02em;
+}
+html body .page-head p.muted::before { content: "★"; color: var(--crest-gold); margin-right: 8px; font-size: .9em; }
+
+/* ---------- Cards: cream paper with navy ink and a faint ring, like the crest's centre ---------- */
+/* (Team pages keep their own dark, team-coloured panels: see "Team pages" below.) */
+html body:not(.is-playoff) :is(.card, .hx-panel, .feed-section, .uff-wire, .table-card, .list-card, .player-section):not(.team-page *) {
+  background: var(--crest-paper) !important;
+  color: var(--crest-ink) !important;
+  border: 1px solid var(--crest-line) !important;
+  border-radius: var(--crest-radius) !important;
+  box-shadow: var(--crest-ring), var(--crest-lift) !important;
+}
+html body:not(.is-playoff) :is(.card, .hx-panel, .feed-section, .uff-wire, .table-card, .list-card, .player-section):not(.team-page *) :is(h2, h3) {
+  color: var(--crest-ink) !important;
+}
+html body:not(.is-playoff) :is(.hx-head, .feed-heading):not(.team-page *) {
+  border-bottom: 2px solid var(--crest-ink) !important;
+  background: linear-gradient(180deg, var(--crest-paper), var(--crest-paper-2)) !important;
+  border-radius: var(--crest-radius) var(--crest-radius) 0 0;
+  padding: 14px 18px !important;
+}
+/* a section title that isn't inside a card sits on the navy background */
+html body:not(.is-playoff) :is(.uff-league-links, .uff-media-section, .uff-home-news) > .feed-heading {
+  background: transparent !important;
+  border-bottom: 1px solid var(--crest-cream-18) !important;
+  padding: 4px 2px 12px !important;
+}
+html body:not(.is-playoff) :is(.uff-league-links, .uff-media-section, .uff-home-news) > .feed-heading h2 { color: var(--crest-cream) !important; }
+html body:not(.is-playoff) :is(.uff-league-links, .uff-media-section, .uff-home-news) > .feed-heading h2::before { background: var(--crest-gold) !important; }
+html body:not(.is-playoff) :is(.uff-league-links, .uff-media-section, .uff-home-news) > .feed-heading.feed-heading a { color: var(--crest-gold) !important; }
+html body:not(.is-playoff) :is(.uff-league-links, .uff-media-section, .uff-home-news) > .feed-heading.feed-heading a:hover { color: var(--crest-cream) !important; }
+html body:not(.is-playoff) :is(.hx-head, .feed-heading) h2 {
+  font: 900 24px/1.05 var(--uff-display) !important;
+  text-transform: uppercase;
+  letter-spacing: .02em !important;
+  display: flex;
+  align-items: center;
+  gap: 9px;
+}
+html body:not(.is-playoff) :is(.hx-head, .feed-heading) h2::before {
+  content: "";
+  flex: none;
+  width: 15px;
+  height: 15px;
+  background: var(--crest-gold-ink);
+  -webkit-mask: var(--crest-star) center / contain no-repeat;
+  mask: var(--crest-star) center / contain no-repeat;
+}
+html body:not(.is-playoff) .team-page :is(.hx-head, .feed-heading) h2::before { background: var(--team, var(--crest-gold)); }
+html body:not(.is-playoff) :is(.hx-head, .feed-heading):not(.team-page *) a {
+  color: var(--crest-gold-ink) !important;
+  font: 800 11px/1 var(--body) !important;
+  letter-spacing: .12em;
+  text-transform: uppercase;
+}
+html body:not(.is-playoff) :is(.hx-head, .feed-heading):not(.team-page *) a:hover { color: var(--crest-ink) !important; }
+html body:not(.is-playoff) :is(.card, .hx-panel, .feed-section):not(.team-page *) .muted { color: var(--crest-muted) !important; }
+
+/* Text that sits straight on the navy background (titles and labels outside cards) */
+html body:not(.is-playoff) #app :is(h2.conf-title, .wrap > h2, .section-head:not(.card *) h2, .shop-section-head h2) {
+  color: var(--crest-cream) !important;
+  font-family: var(--uff-display) !important;
+  text-transform: uppercase;
+  letter-spacing: .02em !important;
+}
+html body:not(.is-playoff) #app h2.conf-title { font-size: 30px !important; display: flex; align-items: center; gap: 10px; }
+html body:not(.is-playoff) #app h2.conf-title::before { content: "★"; color: var(--crest-gold); font-size: .6em; }
+html body:not(.is-playoff) #app :is(.section-head:not(.card *) .muted, .shop-section-head .muted, .directory-page > div > p.muted, a.link.back, .stat-tools > a) { color: var(--crest-cream-70) !important; }
+html body:not(.is-playoff) #app a.link.back:hover, html body:not(.is-playoff) #app .stat-tools > a:hover { color: var(--crest-cream) !important; }
+html body:not(.is-playoff) #app :is(.wrap > .league-eyebrow, .shop-section-head .league-eyebrow, .cmp-pick .eyebrow, .uff-shop .league-eyebrow) {
+  color: var(--crest-gold) !important;
+  letter-spacing: .18em !important;
+}
+
+/* Remaining red accents from the old theme */
+html body:not(.is-playoff) .hx-rank { color: var(--crest-gold-ink) !important; font-family: var(--uff-display) !important; font-weight: 900 !important; font-size: 20px !important; }
+html body:not(.is-playoff) .hx-tab.on { border-color: var(--crest-navy) !important; background: var(--crest-navy) !important; color: var(--crest-cream) !important; }
+html body:not(.is-playoff) .hx-tab { font-family: var(--body) !important; border-radius: 999px !important; }
+html body:not(.is-playoff) .hx-lead-rank.top { border-color: var(--crest-gold) !important; background: var(--crest-navy) !important; color: var(--crest-cream) !important; }
+html body:not(.is-playoff) .uff-front .uff-next-match, html body:not(.is-playoff) .uff-next-match {
+  background: var(--crest-paper-2) !important;
+  border: 1px solid var(--crest-line) !important;
+  border-left: 4px solid var(--crest-gold) !important;
+  border-radius: 12px !important;
+  color: var(--crest-ink) !important;
+}
+html body:not(.is-playoff) .uff-next-match small { color: var(--crest-gold-ink) !important; letter-spacing: .14em; }
+html body:not(.is-playoff) .uff-next-match strong { color: var(--crest-ink) !important; font: 900 22px/1.05 var(--uff-display) !important; text-transform: uppercase; }
+html body:not(.is-playoff) :is(.uff-wire-head, .uff-wire-foot) a, html body:not(.is-playoff) :is(.uff-wire-head, .uff-wire-foot) a span { color: var(--crest-gold-ink) !important; }
+html body:not(.is-playoff) :is(.uff-tx-release, .nw-kind--release) { color: var(--crest-red) !important; }
+html body:not(.is-playoff) th.sorted, html body[data-page] #app table.standings thead th.sorted, html body[data-page] #app #statsList table.standings th.sorted { background: var(--crest-gold) !important; color: var(--crest-night) !important; }
+html body:not(.is-playoff) :is(.bowl-summary, .bowl-head, .shop-hero) { border-color: var(--crest-gold) !important; }
+html body:not(.is-playoff) .tier--allpro { color: #8a4a12 !important; border-color: #c98a4a !important; background: #fbe9d3 !important; }
+html body:not(.is-playoff) .tier--pro { color: #2d4f8a !important; border-color: #8aa3cf !important; background: #e6edf8 !important; }
+html body:not(.is-playoff) .tier--veteran { color: #3c6b45 !important; border-color: #8fb79a !important; background: #e6f2e8 !important; }
+html body:not(.is-playoff) .tier--specialist { color: #5d4a8a !important; border-color: #ab9bd0 !important; background: #eee8f8 !important; }
+
+/* Tabs and footer links use the body face, not the narrow display face */
+html body:not(.is-playoff) :is(.division-tabs a, .segmented a, .segmented button, .tp-tabs a, .tp-tabs button, .hx-tabs button) { font-family: var(--body) !important; }
+
+/* ---------- Team pages: team-coloured dark panels with the crest's ring ---------- */
+html body:not(.is-playoff) .team-page :is(.hx-panel, .card, .tp-panel) {
+  border-radius: var(--crest-radius) !important;
+  box-shadow: var(--crest-ring), var(--crest-lift) !important;
+}
+html body:not(.is-playoff) .team-page .tp-hero { border-radius: 22px !important; box-shadow: 0 0 0 1px var(--crest-cream-18), 0 0 0 6px rgba(255, 240, 208, .045), var(--crest-lift) !important; }
+
+/* ---------- Teams directory ---------- */
+html body:not(.is-playoff) .franchise-v26 .fv-title {
+  border-radius: 22px !important;
+  border-bottom: 0 !important;
+  background: radial-gradient(420px 260px at 88% 50%, rgba(255, 240, 208, .14), transparent 70%), linear-gradient(135deg, #2e3761, #1a1f3b) !important;
+  box-shadow: 0 0 0 1px var(--crest-cream-18), 0 0 0 6px rgba(255, 240, 208, .045), var(--crest-lift) !important;
+  position: relative;
+  overflow: hidden;
+}
+html body:not(.is-playoff) .franchise-v26 .fv-title::after { content: ""; position: absolute; left: 0; right: 0; top: 0; height: 4px; background: linear-gradient(90deg, transparent, var(--crest-gold) 18%, var(--crest-gold) 82%, transparent); }
+html body:not(.is-playoff) .franchise-v26 .fv-title small { color: var(--crest-gold) !important; letter-spacing: .2em !important; }
+html body:not(.is-playoff) .franchise-v26 .fv-title h1 { color: var(--crest-cream) !important; font-weight: 900 !important; text-transform: uppercase; }
+html body:not(.is-playoff) .franchise-v26 .fv-title p { color: var(--crest-cream-70) !important; }
+html body:not(.is-playoff) .franchise-v26 .fv-title img { border-radius: 50%; box-shadow: 0 0 0 3px var(--crest-cream), 0 0 0 6px #1c2240, 0 0 0 7px var(--crest-cream-45); }
+html body:not(.is-playoff) .franchise-v26 .fv-conf > header {
+  background: transparent !important;
+  border-left: 0 !important;
+  border-bottom: 1px solid var(--crest-cream-18);
+  padding: 8px 2px 12px !important;
+}
+html body:not(.is-playoff) .franchise-v26 .fv-conf h2 { color: var(--crest-cream) !important; font-size: 32px !important; font-weight: 900 !important; text-transform: uppercase; display: flex; align-items: center; gap: 10px; }
+html body:not(.is-playoff) .franchise-v26 .fv-conf h2::before { content: "★"; color: var(--crest-gold); font-size: .55em; }
+html body:not(.is-playoff) .franchise-v26 .fv-conf h3 { color: var(--crest-gold) !important; letter-spacing: .2em !important; }
+html body:not(.is-playoff) .franchise-v26 .fv-card { border-radius: 16px !important; border-color: rgba(255, 240, 208, .16) !important; box-shadow: 0 0 0 4px rgba(255, 240, 208, .03), 0 14px 30px rgba(4, 6, 18, .35); }
+html body:not(.is-playoff) .franchise-v26 .fv-card:hover { box-shadow: 0 0 0 2px var(--club, var(--crest-gold)), 0 20px 40px rgba(4, 6, 18, .45); }
+html body:not(.is-playoff) .franchise-v26 .fv-info { background: linear-gradient(180deg, #1d2343, #151a33); }
+html body:not(.is-playoff) .franchise-v26 .fv-info > b span { color: var(--crest-gold) !important; }
+html body:not(.is-playoff) .franchise-v26 .fv-record { border-radius: 999px; background: rgba(20, 24, 49, .85) !important; border: 1px solid var(--crest-cream-18); color: var(--crest-cream); }
+
+/* Eyebrows / small kickers in gold */
+html body:not(.is-playoff) .eyebrow, html body:not(.is-playoff) .league-eyebrow, html body:not(.is-playoff) .hx-kicker, html body:not(.is-playoff) .uff-wire-kicker, html body:not(.is-playoff) .uff-edition {
+  color: var(--crest-gold-ink) !important;
+  letter-spacing: .16em !important;
+  font-weight: 800 !important;
+}
+
+/* ---------- Tables ---------- */
+html body:not(.is-playoff) table.standings, html body:not(.is-playoff) .tp-table, html body:not(.is-playoff) .ua-table { border-collapse: separate; border-spacing: 0; }
+html body:not(.is-playoff) table.standings:not(.team-page *) thead th, html body:not(.is-playoff) table.standings:not(.team-page *) thead th a {
+  background: var(--crest-navy) !important;
+  color: var(--crest-cream) !important;
+  font: 800 11px/1.2 var(--body) !important;
+  letter-spacing: .1em;
+  text-transform: uppercase;
+  border-bottom: 3px solid var(--crest-gold) !important;
+}
+html body:not(.is-playoff) table.standings:not(.team-page *) tbody td, html body:not(.is-playoff) table.standings:not(.team-page *) tbody td a,
+html body:not(.is-playoff) table.standings:not(.team-page *) tbody td strong, html body:not(.is-playoff) table.standings:not(.team-page *) tbody td span:not(.uffx-bar) {
+  color: var(--crest-ink) !important;
+}
+html body:not(.is-playoff) table.standings:not(.team-page *) tbody td { background: var(--crest-paper) !important; border-bottom: 1px solid var(--crest-line) !important; }
+html body:not(.is-playoff) table.standings:not(.team-page *) tbody tr:nth-child(even) td { background: var(--crest-paper-2) !important; }
+html body:not(.is-playoff) table.standings:not(.team-page *) tbody tr:hover td { background: var(--crest-paper-3) !important; }
+html body:not(.is-playoff) table.standings:not(.team-page *) tbody td.sorted,
+html body[data-page] #app #statsList table.standings tbody td.sorted { background: rgba(216, 171, 76, .22) !important; color: var(--crest-ink) !important; }
+html body:not(.is-playoff) table.standings:not(.team-page *) tbody td .muted { color: var(--crest-muted) !important; }
+html body:not(.is-playoff) .table-scroll { border-radius: var(--crest-radius); }
+
+/* ---------- Buttons, pills, tabs ---------- */
+html body:not(.is-playoff) .btn {
+  border-radius: 999px !important;
+  font-weight: 800 !important;
+  letter-spacing: .04em;
+  transition: transform .15s, background .2s, color .2s, border-color .2s;
+}
+html body:not(.is-playoff) .btn:active { transform: translateY(1px); }
+html body:not(.is-playoff) .btn-primary {
+  background: var(--crest-navy) !important;
+  color: var(--crest-cream) !important;
+  border: 1px solid var(--crest-navy) !important;
+  box-shadow: inset 0 0 0 2px var(--crest-navy), inset 0 0 0 3px var(--crest-cream-45);
+}
+html body:not(.is-playoff) .btn-primary:hover { background: var(--crest-navy-2) !important; }
+html body:not(.is-playoff) .btn-ghost { background: transparent !important; color: var(--crest-ink) !important; border: 1.5px solid var(--edge) !important; }
+html body:not(.is-playoff) .btn-ghost:hover { border-color: var(--crest-ink) !important; background: var(--crest-paper-2) !important; }
+html body:not(.is-playoff) .page-head .btn-ghost { color: var(--crest-cream) !important; border-color: var(--crest-cream-45) !important; }
+html body:not(.is-playoff) .page-head .btn-ghost:hover { background: var(--crest-cream-08) !important; border-color: var(--crest-cream) !important; }
+html body:not(.is-playoff) .pill { border-radius: 999px !important; }
+html body:not(.is-playoff) .pill-navy { background: var(--crest-navy) !important; color: var(--crest-cream) !important; }
+
+html body:not(.is-playoff) .division-tabs, html body:not(.is-playoff) .segmented {
+  background: rgba(10, 12, 32, .35) !important;
+  border: 1px solid var(--crest-cream-18) !important;
+  border-radius: 999px !important;
+  padding: 5px !important;
+  gap: 4px !important;
+  box-shadow: none !important;
+}
+html body:not(.is-playoff) .division-tabs a, html body:not(.is-playoff) .segmented a, html body:not(.is-playoff) .segmented button {
+  color: var(--crest-cream-70) !important;
+  background: transparent !important;
+  border: 0 !important;
+  border-radius: 999px !important;
+  font-weight: 800 !important;
+  letter-spacing: .04em;
+}
+html body:not(.is-playoff) .division-tabs a:hover, html body:not(.is-playoff) .segmented a:hover, html body:not(.is-playoff) .segmented button:hover { color: var(--crest-cream) !important; background: var(--crest-cream-08) !important; }
+html body:not(.is-playoff) .division-tabs a.active, html body:not(.is-playoff) .segmented a.active, html body:not(.is-playoff) .segmented button.active,
+html body:not(.is-playoff) .segmented [aria-pressed="true"], html body:not(.is-playoff) .segmented [aria-selected="true"] {
+  background: var(--crest-cream) !important;
+  color: var(--crest-night) !important;
+}
+/* inside a paper card, tabs are navy-on-cream instead */
+html body:not(.is-playoff) .card .segmented, html body:not(.is-playoff) .card .division-tabs { background: var(--crest-paper-3) !important; border-color: var(--crest-line) !important; }
+html body:not(.is-playoff) .card .segmented a, html body:not(.is-playoff) .card .segmented button, html body:not(.is-playoff) .card .division-tabs a { color: var(--crest-ink-2) !important; }
+html body:not(.is-playoff) .card .segmented .active, html body:not(.is-playoff) .card .division-tabs a.active, html body:not(.is-playoff) .card .segmented [aria-pressed="true"] { background: var(--crest-navy) !important; color: var(--crest-cream) !important; }
+
+/* ---------- Home: the crest banner ---------- */
+html body .crest-hero {
+  position: relative;
+  isolation: isolate;
+  overflow: hidden;
+  display: grid;
+  grid-template-columns: minmax(0, 1.3fr) minmax(0, .7fr);
+  grid-template-areas: "copy badge" "stats stats";
+  align-items: center;
+  gap: 10px 36px;
+  margin: 20px 0 0;
+  padding: clamp(26px, 4.2vw, 54px) clamp(22px, 4.2vw, 56px) 0;
+  border-radius: 26px;
+  color: var(--crest-cream);
+  background:
+    radial-gradient(520px 420px at 80% 42%, rgba(255, 240, 208, .17), transparent 66%),
+    linear-gradient(135deg, #2e3761 0%, #222949 52%, #171c37 100%);
+  border: 1px solid var(--crest-cream-18);
+  box-shadow: 0 0 0 6px rgba(255, 240, 208, .045), 0 30px 70px rgba(4, 6, 18, .5);
+}
+html body .crest-hero::before {
+  /* faint diagonal flag stripes */
+  content: "";
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+  background: repeating-linear-gradient(118deg, transparent 0 46px, rgba(255, 240, 208, .028) 46px 92px);
+}
+html body .crest-hero::after {
+  /* gold star rule along the top edge */
+  content: "";
+  position: absolute;
+  left: 0; right: 0; top: 0;
+  height: 4px;
+  background: linear-gradient(90deg, transparent, var(--crest-gold) 18%, var(--crest-gold) 82%, transparent);
+  opacity: .85;
+}
+html body .crest-hero-copy { grid-area: copy; min-width: 0; animation: crest-rise .7s cubic-bezier(.2, .8, .2, 1) both; }
+html body .crest-eyebrow {
+  display: inline-flex;
+  align-items: center;
+  gap: 10px;
+  font: 800 12px/1 var(--body);
+  letter-spacing: .22em;
+  text-transform: uppercase;
+  color: var(--crest-gold);
+  padding: 9px 14px;
+  border-radius: 999px;
+  border: 1px solid rgba(216, 171, 76, .45);
+  background: rgba(216, 171, 76, .08);
+}
+html body .crest-eyebrow i { font-style: normal; font-size: 11px; }
+html body .crest-hero h1 {
+  margin: 18px 0 14px;
+  font: 900 clamp(52px, 8.4vw, 118px)/.84 var(--uff-display) !important;
+  text-transform: uppercase;
+  letter-spacing: .005em !important;
+  color: var(--crest-cream) !important;
+  text-shadow: 0 4px 0 rgba(8, 10, 26, .35);
+}
+html body .crest-hero h1 span {
+  display: block;
+  color: transparent;
+  -webkit-text-stroke: 2px var(--crest-cream);
+  text-shadow: none;
+}
+html body .crest-hero p {
+  margin: 0 0 22px;
+  max-width: 44ch;
+  font-size: clamp(15px, 1.5vw, 18px);
+  line-height: 1.5;
+  color: var(--crest-cream-70);
+}
+html body .crest-hero-actions { display: flex; flex-wrap: wrap; gap: 10px; }
+html body .crest-btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  padding: 13px 20px;
+  border-radius: 999px;
+  font: 800 13px/1 var(--body);
+  letter-spacing: .08em;
+  text-transform: uppercase;
+  color: var(--crest-cream) !important;
+  border: 1.5px solid var(--crest-cream-45);
+  background: rgba(255, 240, 208, .05);
+  transition: transform .2s, background .2s, border-color .2s, color .2s;
+}
+html body .crest-btn:hover { transform: translateY(-2px); border-color: var(--crest-cream); background: rgba(255, 240, 208, .12); }
+html body .crest-btn--cream {
+  background: var(--crest-cream);
+  color: var(--crest-night) !important;
+  border-color: var(--crest-cream);
+  box-shadow: inset 0 0 0 2px var(--crest-cream), inset 0 0 0 3.5px var(--crest-navy);
+}
+html body .crest-btn--cream:hover { background: #fff7e4; }
+html body .crest-hero-badge {
+  grid-area: badge;
+  position: relative;
+  justify-self: center;
+  width: min(330px, 100%);
+  aspect-ratio: 1;
+  display: grid;
+  place-items: center;
+  animation: crest-drop .9s cubic-bezier(.2, .9, .3, 1.15) .1s both;
+}
+html body .crest-hero-badge img {
+  position: relative;
+  width: 86%;
+  height: 86%;
+  object-fit: contain;
+  filter: drop-shadow(0 18px 28px rgba(4, 6, 18, .55));
+  transition: transform .6s cubic-bezier(.2, .9, .3, 1.2);
+}
+html body .crest-hero:hover .crest-hero-badge img { transform: rotate(-6deg) scale(1.03); }
+html body .crest-hero-ring {
+  position: absolute;
+  inset: 0;
+  border-radius: 50%;
+  border: 2px dashed rgba(255, 240, 208, .3);
+  box-shadow: 0 0 0 10px rgba(255, 240, 208, .035), 0 0 80px rgba(255, 240, 208, .12) inset;
+  animation: crest-spin 70s linear infinite;
+}
+html body .crest-hero-stats {
+  grid-area: stats;
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  margin: 26px calc(-1 * clamp(22px, 4.2vw, 56px)) 0;
+  border-top: 1px solid var(--crest-cream-18);
+  background: rgba(10, 12, 30, .28);
+}
+html body .crest-hero-stats > div {
+  display: flex;
+  flex-direction: column-reverse;
+  gap: 6px;
+  padding: 18px clamp(16px, 3vw, 34px);
+  border-left: 1px solid var(--crest-cream-18);
+}
+html body .crest-hero-stats > div:first-child { border-left: 0; }
+html body .crest-hero-stats dd { margin: 0; font: 900 clamp(30px, 3.6vw, 44px)/.9 var(--uff-display); color: var(--crest-cream); }
+html body .crest-hero-stats dt { font: 800 10.5px/1.2 var(--body); letter-spacing: .16em; text-transform: uppercase; color: var(--crest-gold); }
+@keyframes crest-spin { to { transform: rotate(360deg); } }
+@keyframes crest-rise { from { opacity: 0; transform: translateY(14px); } }
+@keyframes crest-drop { from { opacity: 0; transform: scale(.82) rotate(-14deg); } }
+
+/* Shortcut strip under the banner */
+html body .uff-front .uff-news-nav, html body .uff-news-nav {
+  display: flex !important;
+  gap: 6px !important;
+  margin: 16px 0 18px !important;
+  padding: 6px !important;
+  background: var(--crest-paper) !important;
+  border: 1px solid var(--crest-line) !important;
+  border-radius: 999px !important;
+  box-shadow: var(--crest-ring), 0 10px 26px rgba(6, 8, 24, .3) !important;
+}
+html body .uff-news-nav a {
+  flex: 1;
+  padding: 12px 10px !important;
+  border: 0 !important;
+  border-radius: 999px !important;
+  font: 800 12px/1 var(--body) !important;
+  letter-spacing: .1em;
+  text-transform: uppercase;
+  color: var(--crest-ink) !important;
+  transition: background .2s, color .2s;
+}
+html body .uff-news-nav a:hover { background: var(--crest-navy) !important; color: var(--crest-cream) !important; }
+
+/* Featured artwork card */
+html body:not(.is-playoff) .uff-front .uff-cover-story {
+  background: var(--crest-night) !important;
+  border: 1px solid var(--crest-cream-18) !important;
+  border-radius: var(--crest-radius) !important;
+  box-shadow: var(--crest-ring), var(--crest-lift) !important;
+}
+html body .uff-cover-caption { border-top: 3px solid var(--crest-gold) !important; background: linear-gradient(180deg, #1d2343, var(--crest-night)); }
+html body .uff-cover-caption small { color: var(--crest-gold) !important; letter-spacing: .18em !important; }
+html body .uff-front .uff-cover-caption h2 { font: 900 30px/1 var(--uff-display) !important; text-transform: uppercase; color: var(--crest-cream) !important; }
+html body .uff-cover-caption a { color: var(--crest-cream) !important; font-weight: 800; letter-spacing: .06em; }
+html body .uff-cover-art span { background: rgba(20, 24, 49, .9) !important; color: var(--crest-cream) !important; border: 1px solid var(--crest-cream-18); border-radius: 999px; }
+
+/* ---------- Footer ---------- */
+html body .crest-footer {
+  margin-top: 56px;
+  padding: 0 0 calc(28px + env(safe-area-inset-bottom));
+  background: linear-gradient(180deg, var(--crest-night), #0f1226) !important;
+  border-top: 0 !important;
+  color: var(--crest-cream);
+  box-shadow: 0 -2px 0 var(--crest-cream), 0 -5px 0 var(--crest-night), 0 -6px 0 var(--crest-cream-45);
+}
+html body .crest-rule {
+  display: flex;
+  justify-content: center;
+  gap: 18px;
+  transform: translateY(-50%);
+}
+html body .crest-rule span {
+  display: grid;
+  place-items: center;
+  width: 30px;
+  height: 30px;
+  border-radius: 50%;
+  background: var(--crest-night);
+  border: 1.5px solid var(--crest-cream-45);
+  color: var(--crest-gold);
+  font-size: 13px;
+}
+html body .crest-rule span:nth-child(2) { width: 38px; height: 38px; font-size: 17px; border-color: var(--crest-cream); }
+html body .crest-footer-in {
+  max-width: 1180px;
+  margin: 8px auto 0;
+  padding: 0 24px;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1.4fr);
+  gap: 36px;
+  align-items: start;
+}
+html body .crest-footer-brand { display: flex; align-items: center; gap: 18px; color: var(--crest-cream) !important; text-decoration: none; }
+html body .crest-footer-brand img {
+  width: 96px; height: 96px;
+  border-radius: 50%;
+  box-shadow: 0 0 0 3px var(--crest-cream), 0 0 0 6px var(--crest-night), 0 0 0 7px var(--crest-cream-45), 0 16px 30px rgba(0, 0, 0, .4);
+}
+html body .crest-footer-brand strong { display: block; font: 900 34px/.92 var(--uff-display); text-transform: uppercase; letter-spacing: .02em; }
+html body .crest-footer-brand small { display: block; margin-top: 8px; font: 800 11px/1.2 var(--body); letter-spacing: .2em; text-transform: uppercase; color: var(--crest-gold); }
+html body .crest-footer-nav { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 20px; }
+html body .crest-footer-nav h4 { margin: 0 0 12px; font: 800 11px/1 var(--body); letter-spacing: .2em; text-transform: uppercase; color: var(--crest-gold); }
+html body .crest-footer-nav a { display: block; padding: 6px 0; color: var(--crest-cream-70) !important; font: 600 14px/1.3 var(--body) !important; transition: color .2s, transform .2s; }
+html body .crest-footer-nav a:hover { color: var(--crest-cream) !important; transform: translateX(3px); }
+html body .crest-footer-note {
+  max-width: 1180px;
+  margin: 30px auto 0;
+  padding: 18px 24px 0;
+  border-top: 1px solid var(--crest-cream-18);
+  text-align: center;
+  font: 800 11px/1 var(--body);
+  letter-spacing: .24em;
+  text-transform: uppercase;
+  color: var(--crest-cream-45);
+}
+html body .crest-footer-note span { color: var(--crest-gold); margin: 0 6px; }
+
+/* ---------- Player pages: a navy crest banner with paper stat cards ---------- */
+html body:not(.is-playoff) .player-page .ph {
+  background:
+    radial-gradient(110% 150% at 100% 0%, rgba(216, 171, 76, .13), transparent 55%),
+    linear-gradient(135deg, var(--crest-navy) 0%, var(--crest-night) 100%) !important;
+  border: 1px solid rgba(255, 240, 208, .22) !important;
+  border-radius: 20px !important;
+  box-shadow: var(--crest-ring), var(--crest-lift) !important;
+  color: var(--crest-cream) !important;
+}
+@media (min-width: 1101px) {
+  /* the old columns were wider than the page at laptop sizes, so the stat cards hung off the right edge */
+  html body:not(.is-playoff) .player-page .ph { grid-template-columns: 210px minmax(0, 1fr) auto minmax(250px, 330px); gap: 0 22px; padding-right: 20px; }
+}
+html body:not(.is-playoff) .player-page .ph::after {
+  content: "";
+  position: absolute;
+  inset: 0 0 auto;
+  height: 3px;
+  background: linear-gradient(90deg, transparent, var(--crest-gold) 18%, var(--crest-gold) 82%, transparent);
+  pointer-events: none;
+}
+html body:not(.is-playoff) .player-page .ph-art {
+  background:
+    radial-gradient(circle at 40% 70%, rgba(255, 240, 208, .14), transparent 60%),
+    linear-gradient(135deg, color-mix(in srgb, var(--ph-team) 62%, #141831), color-mix(in srgb, var(--ph-team) 24%, #141831)) !important;
+}
+html body:not(.is-playoff) .player-page .ph-nick { color: var(--crest-gold) !important; font-family: var(--uff-display) !important; font-weight: 800 !important; letter-spacing: .06em !important; }
+html body:not(.is-playoff) .player-page .ph-name {
+  color: var(--crest-cream) !important;
+  font-family: var(--uff-display) !important;
+  font-weight: 900 !important;
+  text-transform: uppercase;
+  letter-spacing: .01em !important;
+}
+html body:not(.is-playoff) .player-page .ph-team, html body:not(.is-playoff) .player-page .ph-team a { color: var(--crest-cream) !important; }
+html body:not(.is-playoff) .player-page :is(.ph-sep, .ph-team .muted) { color: var(--crest-cream-70) !important; }
+html body:not(.is-playoff) .player-page .ph-btn {
+  background: var(--crest-cream) !important;
+  color: var(--crest-navy) !important;
+  box-shadow: 0 0 0 1px var(--crest-cream), 0 0 0 4px rgba(255, 240, 208, .16) !important;
+  font-weight: 800 !important;
+  letter-spacing: .06em;
+  text-transform: uppercase;
+  font-size: 12px !important;
+}
+html body:not(.is-playoff) .player-page .ph-btn:hover { background: var(--crest-gold) !important; box-shadow: 0 0 0 1px var(--crest-gold), 0 0 0 4px rgba(216, 171, 76, .22) !important; }
+html body:not(.is-playoff) .player-page .ph-info { border-color: var(--crest-cream-18) !important; }
+html body:not(.is-playoff) .player-page .ph-info dt { color: var(--crest-gold) !important; font-weight: 800; letter-spacing: .14em !important; }
+html body:not(.is-playoff) .player-page .ph-info dd { color: var(--crest-cream) !important; }
+html body:not(.is-playoff) .player-page .ph-info dd a.plink { color: var(--crest-cream) !important; border-bottom: 1px dashed var(--crest-cream-45); }
+html body:not(.is-playoff) .player-page .ph-info dd a.plink:hover { color: var(--crest-gold) !important; border-color: var(--crest-gold); }
+html body:not(.is-playoff) .player-page .ph-hof-team { background: var(--crest-cream-08) !important; border-color: var(--crest-cream-45) !important; color: var(--crest-gold) !important; }
+html body:not(.is-playoff) .player-page .ph-actions .tier { background: var(--crest-cream-08) !important; border: 1px solid var(--crest-gold) !important; color: var(--crest-gold) !important; }
+/* section headers on the player page */
+html body:not(.is-playoff) .player-page .player-section-head {
+  background: linear-gradient(180deg, var(--crest-paper), var(--crest-paper-3)) !important;
+  border-bottom: 2px solid var(--crest-ink) !important;
+  color: var(--crest-ink) !important;
+  font: 900 18px/1.1 var(--uff-display) !important;
+  letter-spacing: .04em !important;
+  text-transform: uppercase;
+}
+html body:not(.is-playoff) .player-page .player-section-head .icon { color: var(--crest-gold-ink) !important; stroke: currentColor; }
+html body:not(.is-playoff) .player-page .player-section-head .muted { font: 800 11px/1 var(--body) !important; letter-spacing: .14em; text-transform: uppercase; color: var(--crest-gold-ink) !important; }
+html body:not(.is-playoff) .player-page .ph-card {
+  background: var(--crest-paper) !important;
+  border: 1px solid var(--crest-line) !important;
+  border-radius: 14px !important;
+  box-shadow: 0 10px 24px rgba(6, 8, 24, .35) !important;
+}
+html body:not(.is-playoff) .player-page .ph-card-head,
+html body:not(.is-playoff) .player-page .ph-cards .ph-card + .ph-card .ph-card-head {
+  background: linear-gradient(90deg, var(--ph-team) 0 6px, var(--crest-navy) 6px) !important;
+  color: var(--crest-cream) !important;
+  border-bottom: 2px solid var(--crest-gold);
+  font: 800 13px/1.2 var(--uff-display) !important;
+  letter-spacing: .12em;
+  text-transform: uppercase;
+  text-shadow: none !important;
+}
+html body:not(.is-playoff) .player-page .ph-card-head span { color: var(--crest-gold) !important; opacity: 1 !important; }
+html body:not(.is-playoff) .player-page .ph-stat-k { color: var(--crest-gold-ink) !important; font-weight: 800; }
+html body:not(.is-playoff) .player-page .ph-stat-v { color: var(--crest-ink) !important; font-family: var(--uff-display) !important; font-weight: 900 !important; }
+html body:not(.is-playoff) .player-page .ph-stat-r { color: var(--crest-muted) !important; }
+html body:not(.is-playoff) .player-page .ph-ranks { border-color: var(--crest-cream-18) !important; }
+html body:not(.is-playoff) .player-page .alltime-ranks .rank-label { color: var(--crest-gold) !important; letter-spacing: .18em !important; }
+html body:not(.is-playoff) .player-page .ph-ranks .rank-pill {
+  background: var(--crest-cream-08) !important;
+  border: 1px solid var(--crest-cream-45) !important;
+  color: var(--crest-cream) !important;
+  border-radius: 999px !important;
+}
+html body:not(.is-playoff) .player-page .ph-ranks .rank-pill b { color: var(--crest-gold) !important; }
+html body:not(.is-playoff) .player-page .ph-ranks .rank-pill:hover { background: var(--crest-cream) !important; color: var(--crest-navy) !important; }
+html body:not(.is-playoff) .player-page .ph-ranks .rank-pill:hover b { color: var(--crest-gold-ink) !important; }
+html body:not(.is-playoff) .player-page .ph-ranks .rank-pill.top { background: var(--crest-gold) !important; border-color: var(--crest-gold) !important; color: var(--crest-night) !important; }
+html body:not(.is-playoff) .player-page .ph-ranks .rank-pill.top b { color: var(--crest-night) !important; }
+html body:not(.is-playoff) .player-page :is(.season-row > .muted, .player-cards > .muted, .ph-ranks .muted) { color: var(--crest-cream-70) !important; }
+html body:not(.is-playoff) .player-page .season-row > .muted { font-weight: 800; letter-spacing: .14em; text-transform: uppercase; font-size: 11px; }
+html body:not(.is-playoff) .player-page .season-row .select {
+  background-color: var(--crest-paper) !important;
+  color: var(--crest-ink) !important;
+  border: 1px solid var(--crest-line) !important;
+  border-radius: 999px !important;
+  font-weight: 700;
+  padding-left: 14px;
+}
+html body:not(.is-playoff) .player-page .ps-card {
+  background: var(--crest-paper) !important;
+  border: 1px solid var(--crest-line) !important;
+  border-radius: var(--crest-radius) !important;
+  box-shadow: var(--crest-ring), var(--crest-lift) !important;
+  color: var(--crest-ink) !important;
+}
+html body:not(.is-playoff) .player-page .ps-head {
+  background: linear-gradient(90deg, var(--ph-team) 0 6px, var(--crest-navy) 6px) !important;
+  color: var(--crest-cream) !important;
+  border-bottom: 2px solid var(--crest-gold) !important;
+  font-family: var(--uff-display) !important;
+  font-weight: 800 !important;
+  text-shadow: none !important;
+}
+html body:not(.is-playoff) .player-page .ps-head :is(span, small, a) { color: var(--crest-gold) !important; }
+
+/* ---------- Transactions ---------- */
+html body:not(.is-playoff) .uff-transactions .uff-tx-title { padding: 18px 0 20px !important; }
+html body:not(.is-playoff) .uff-transactions .uff-tx-title .uff-wire-kicker { color: var(--crest-gold) !important; letter-spacing: .2em !important; }
+html body:not(.is-playoff) .uff-transactions .uff-tx-title h1 {
+  color: var(--crest-cream) !important;
+  font: 900 clamp(40px, 6.4vw, 76px)/.95 var(--uff-display) !important;
+  letter-spacing: .005em !important;
+}
+html body:not(.is-playoff) .uff-transactions .uff-tx-title p { color: var(--crest-cream-70) !important; font-size: 14px !important; }
+html body:not(.is-playoff) .uff-transactions .uff-tx-total {
+  display: grid;
+  place-items: center;
+  min-width: 92px;
+  padding: 12px 16px;
+  border-radius: 16px;
+  border: 1px solid var(--crest-cream-18);
+  background: rgba(20, 24, 49, .55);
+  box-shadow: var(--crest-ring);
+  color: var(--crest-gold) !important;
+  font-weight: 800;
+  letter-spacing: .16em;
+  text-transform: uppercase;
+}
+html body:not(.is-playoff) .uff-transactions .uff-tx-total b { color: var(--crest-cream) !important; font: 900 38px/1 var(--uff-display) !important; letter-spacing: 0; }
+html body:not(.is-playoff) .uff-transactions .uff-tx-filters {
+  gap: 4px !important;
+  padding: 5px !important;
+  margin-bottom: 22px !important;
+  border: 1px solid var(--crest-cream-18) !important;
+  border-radius: 999px !important;
+  background: rgba(20, 24, 49, .55) !important;
+  width: max-content;
+  max-width: 100%;
+}
+html body:not(.is-playoff) .uff-transactions .uff-tx-filters a {
+  padding: 9px 16px !important;
+  border: 0 !important;
+  border-radius: 999px !important;
+  color: var(--crest-cream-70) !important;
+  font: 700 12px/1 var(--body) !important;
+  letter-spacing: .06em;
+  text-transform: uppercase;
+}
+html body:not(.is-playoff) .uff-transactions .uff-tx-filters a:hover { color: var(--crest-cream) !important; background: var(--crest-cream-08) !important; }
+html body:not(.is-playoff) .uff-transactions .uff-tx-filters a.active { background: var(--crest-cream) !important; color: var(--crest-navy) !important; }
+html body:not(.is-playoff) .uff-tx-group {
+  background: var(--crest-paper) !important;
+  border: 1px solid var(--crest-line) !important;
+  border-radius: var(--crest-radius) !important;
+  box-shadow: var(--crest-ring), var(--crest-lift) !important;
+  color: var(--crest-ink) !important;
+}
+html body:not(.is-playoff) .uff-tx-group > header {
+  background: linear-gradient(180deg, var(--crest-paper), var(--crest-paper-3)) !important;
+  border-bottom: 2px solid var(--crest-ink) !important;
+}
+html body:not(.is-playoff) .uff-tx-group > header h2 { font: 900 18px/1.1 var(--uff-display) !important; letter-spacing: .04em !important; text-transform: uppercase; color: var(--crest-ink) !important; }
+html body:not(.is-playoff) .uff-tx-group > header span { font: 800 11px/1 var(--body); letter-spacing: .14em; text-transform: uppercase; color: var(--crest-gold-ink) !important; }
+html body:not(.is-playoff) .uff-tx-card { border-color: var(--crest-line) !important; color: var(--crest-ink) !important; }
+html body:not(.is-playoff) .uff-tx-card:hover { background: var(--crest-paper-2) !important; }
+html body:not(.is-playoff) .uff-tx-logo { background: var(--crest-paper-2) !important; border: 1px solid var(--crest-line) !important; border-radius: 50% !important; }
+html body:not(.is-playoff) .uff-tx-meta :is(time, small) { color: var(--crest-muted) !important; }
+html body:not(.is-playoff) .uff-tx-sign { background: #e3f1e7 !important; color: var(--crest-green) !important; }
+html body:not(.is-playoff) .uff-tx-demand { background: #f8ecd0 !important; color: var(--crest-gold-ink) !important; }
+html body:not(.is-playoff) .uff-tx-promotion { background: #e6e9f4 !important; color: var(--crest-navy) !important; }
+html body:not(.is-playoff) .uff-tx-release { background: #f6e3df !important; }
+
+/* ---------- Suspensions (and other feed lists) ---------- */
+html body:not(.is-playoff) .uff-feed-list { padding: 0 !important; overflow: hidden; }
+html body:not(.is-playoff) .uff-feed-list > a.uff-feed-link {
+  display: flex !important;
+  align-items: center;
+  justify-content: flex-end;
+  gap: 8px;
+  padding: 14px 18px !important;
+  background: linear-gradient(180deg, var(--crest-paper), var(--crest-paper-3)) !important;
+  border-bottom: 2px solid var(--crest-ink) !important;
+  color: var(--crest-gold-ink) !important;
+  font: 800 11px/1 var(--body) !important;
+  letter-spacing: .14em;
+  text-transform: uppercase;
+}
+html body:not(.is-playoff) .uff-feed-list > a.uff-feed-link:hover { color: var(--crest-ink) !important; }
+html body:not(.is-playoff) .uff-feed-list > a:not(.uff-feed-link) {
+  margin: 0 !important;
+  border: 0 !important;
+  border-bottom: 1px solid var(--crest-line) !important;
+  border-left: 4px solid var(--crest-red) !important;
+  border-radius: 0 !important;
+  background: var(--crest-paper) !important;
+  color: var(--crest-ink) !important;
+  box-shadow: none !important;
+}
+html body:not(.is-playoff) .uff-feed-list > a:not(.uff-feed-link):last-child { border-bottom: 0 !important; }
+html body:not(.is-playoff) .uff-feed-list > a:not(.uff-feed-link):hover { background: var(--crest-paper-2) !important; }
+html body:not(.is-playoff) .uff-feed-list > a:not(.uff-feed-link) > small:first-child { color: var(--crest-muted) !important; font-weight: 700; letter-spacing: .06em; }
+html body:not(.is-playoff) .uff-feed-list > a:not(.uff-feed-link) > span { color: var(--crest-ink) !important; }
+html body:not(.is-playoff) .uff-feed-list > a:not(.uff-feed-link) > small:last-child { color: var(--crest-gold-ink) !important; font-weight: 800; letter-spacing: .1em; text-transform: uppercase; }
+
+/* ---------- Shop banner ---------- */
+html body:not(.is-playoff) .shop-hero {
+  border-radius: 22px !important;
+  border: 1px solid rgba(255, 240, 208, .22) !important;
+  border-bottom: 4px solid var(--crest-gold) !important;
+  background:
+    radial-gradient(ellipse at 80% 50%, rgba(255, 240, 208, .1), transparent 52%),
+    repeating-linear-gradient(125deg, transparent 0 60px, rgba(255, 240, 208, .045) 61px, transparent 62px 120px),
+    linear-gradient(120deg, var(--crest-night), var(--crest-navy) 72%, #3a3550) !important;
+  box-shadow: var(--crest-ring), var(--crest-lift) !important;
+}
+html body:not(.is-playoff) .shop-hero .shop-kicker { color: var(--crest-gold) !important; letter-spacing: .2em !important; }
+html body:not(.is-playoff) .shop-hero h1 { color: var(--crest-cream) !important; font-family: var(--uff-display) !important; font-weight: 900 !important; }
+html body:not(.is-playoff) .shop-hero h1 span { color: var(--crest-gold) !important; }
+html body:not(.is-playoff) .shop-hero p { color: var(--crest-cream-70) !important; }
+html body:not(.is-playoff) .shop-hero .shop-hero-meta, html body:not(.is-playoff) .shop-hero .shop-hero-meta span { color: var(--crest-cream-70) !important; }
+html body:not(.is-playoff) .shop-hero .shop-hero-logo { border-radius: 50%; box-shadow: 0 0 0 3px var(--crest-cream), 0 0 0 7px var(--crest-night), 0 0 0 8px var(--crest-cream-45), 0 22px 40px rgba(0, 0, 0, .45); }
+
+/* Smaller leftovers on the navy background */
+html body:not(.is-playoff) #app .conf-block > h3.div-title:not(.card *) { color: var(--crest-gold) !important; font-weight: 900 !important; font-size: 18px !important; letter-spacing: .08em !important; text-transform: uppercase; }
+html body:not(.is-playoff) #app .wrap > p.muted { color: var(--crest-cream-70) !important; }
+html body:not(.is-playoff) .team-page .tp-next-team .muted { color: inherit !important; opacity: .8; }
+
+/* ---------- Phones ---------- */
+@media (max-width: 860px) {
+  html body .crest-hero {
+    grid-template-columns: minmax(0, 1fr);
+    grid-template-areas: "badge" "copy" "stats";
+    gap: 6px;
+    padding: 24px 20px 0;
+    margin-top: 12px;
+    border-radius: 22px;
+    text-align: center;
+  }
+  html body .crest-hero-badge { width: min(200px, 58vw); }
+  html body .crest-hero p { margin-left: auto; margin-right: auto; }
+  html body .crest-hero-actions { justify-content: center; }
+  html body .crest-hero-stats { grid-template-columns: repeat(2, minmax(0, 1fr)); margin: 22px -20px 0; }
+  html body .crest-hero-stats > div { padding: 14px 16px; align-items: center; }
+  html body .crest-hero-stats > div:nth-child(3) { border-left: 0; }
+  html body .crest-hero-stats > div:nth-child(n+3) { border-top: 1px solid var(--crest-cream-18); }
+  html body .crest-footer-in { grid-template-columns: minmax(0, 1fr); gap: 26px; }
+  html body .crest-footer-brand img { width: 72px; height: 72px; }
+  html body .crest-footer-brand strong { font-size: 28px; }
+  html body .uff-news-nav { border-radius: 16px !important; overflow-x: auto; }
+  html body .uff-news-nav a { padding: 11px 12px !important; flex: 1 0 auto; }
+}
+@media (max-width: 520px) {
+  html body .crest-hero h1 { font-size: clamp(46px, 14vw, 64px) !important; }
+  html body .crest-hero h1 span { -webkit-text-stroke-width: 1.5px; }
+  html body .crest-btn { padding: 12px 16px; font-size: 12px; }
+  html body .crest-footer-nav { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  html body .page-head h1 { font-size: clamp(38px, 12vw, 52px) !important; }
+}
+@media (prefers-reduced-motion: reduce) {
+  html body .crest-hero-copy, html body .crest-hero-badge, html body .crest-hero-ring { animation: none !important; }
+  html body .site-head .brand img, html body .crest-hero-badge img { transition: none !important; }
+}

@@ -37,6 +37,15 @@
       if(step<4){el.dataset.uffArtStep="4";el.src="gfx-unavailable.svg";return;}
       return;
     }
+    if(el.dataset.uffFallback==="1"&&path.startsWith("logos/")){
+      // Neither copy exists any more: bowl logos become the league crest, team logos a crest-style monogram
+      el.dataset.uffFallback="2";
+      if(path.startsWith("logos/bowls/")){el.src="logo-main.png";return;}
+      const slug=path.split("/").pop().replace(/\.[a-z]+$/i,"");
+      const ini=slug.split("-").filter(Boolean).map(w=>w[0]).join("").slice(0,3).toUpperCase()||"UFF";
+      el.src="data:image/svg+xml,"+encodeURIComponent('<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64"><circle cx="32" cy="32" r="30" fill="#283050" stroke="#d8ab4c" stroke-width="3"/><circle cx="32" cy="32" r="24.5" fill="none" stroke="#fff0d0" stroke-opacity=".4"/><text x="32" y="'+(ini.length>2?38:39.5)+'" text-anchor="middle" font-family="Arial Narrow,Arial,sans-serif" font-weight="700" font-size="'+(ini.length>2?17:21)+'" fill="#fff0d0">'+ini+'</text></svg>');
+      return;
+    }
     if(el.dataset.uffFallback)return;
     el.dataset.uffFallback="1";el.src=base+path;
   },true);
