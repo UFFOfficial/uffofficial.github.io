@@ -1235,8 +1235,118 @@
     return `<article class="feed-article"><div class="feed-article-meta"><span>${esc(category)}</span><time>${esc(date)}</time></div><h3>${esc(x.title)}</h3><p>${esc(preview)}${x.body.length>preview.length?"…":""}</p><details><summary>Read article</summary><div class="feed-article-body">${esc(x.body)}</div><a href="${FOX_CHANNEL}/${esc(x.id)}" target="_blank" rel="noopener">Original Discord post →</a></details></article>`;
   }
 
-  function feedCards(items, channel) {
-    return items.filter(x=>/suspend|suspension|inel|cleared/i.test(x.text)).map(x => '<a style="display:grid;gap:7px;padding:15px;margin:8px;border:1px solid #dce2eb;border-left:3px solid #b91c39;border-radius:6px;color:#16253c;background:#fff" href="'+channel+'/'+esc(x.id)+'" target="_blank" rel="noopener"><small style="color:#66758b">'+esc(x.date ? new Date(x.date).toLocaleDateString("en-US") : "UFF")+'</small><span style="white-space:pre-wrap;overflow-wrap:anywhere">'+esc(cleanFeedText(x.text).replace(/@member/g,"[Unresolved player]"))+'</span><small style="color:#a91732;font-weight:700">Original ruling →</small></a>').join("");
+  // ---- Suspension rulings: posts from the official Discord channel read into player / length / reason / bail ----
+  // Handles the bot's "⛔ Suspension / Player: / Length: / Reason:" posts, its Updated and Cleared posts, and
+  // hand-typed lines like "@name - suspended 10 games leaking" or "@x 4 games $10 bail - reason".
+  // Mentions Discord didn't resolve arrive as "@member"; those rulings just go without a name.
+  const RULING_LABEL = { suspend: "Suspended", ban: "Banned", cleared: "Cleared", update: "Updated", notice: "Notice" };
+  const RULING_TITLE = { suspend: "Player suspended", ban: "Player banned", cleared: "Suspension cleared", update: "Suspension updated", notice: "League notice" };
+  let suspFilter = "all";
+  const capFirst = (s) => (s ? s.charAt(0).toUpperCase() + s.slice(1) : "");
+  function rulingName(v) {
+    const s = String(v || "").replace(/^@/, "").replace(/^\[[^\]]*\]\s*/, "").trim();
+    return !s || /^(member|role)$/i.test(s) || !/[a-z0-9]/i.test(s) ? "" : s;
+  }
+  function parseRuling(x) {
+    const raw = String(x.text || "");
+    const text = cleanFeedText(raw).replace(/\*/g, "").trim();
+    const lines = text.split(/\n/).map((l) => l.trim()).filter(Boolean);
+    const f = {};
+    lines.forEach((l) => { const m = l.match(/^(player|length|issued by|reason|edited by|change|cleared by|was|bail)\s*:\s*(.+)$/i); if (m) f[m[1].toLowerCase()] = m[2].trim(); });
+    const r = { id: x.id, date: x.date ? new Date(x.date) : null, kind: "suspend", player: "", length: "", reason: "", bail: "", was: "", change: "", note: "" };
+    if (Object.keys(f).length) {
+      const head = lines[0] || "";
+      r.kind = /updated/i.test(head) ? "update" : /cleared/i.test(head) ? "cleared" : /\bban/i.test(head) ? "ban" : "suspend";
+      r.player = rulingName(f.player);
+      r.length = String(f.length || "").split("→").pop().trim();
+      const old = raw.match(/Length:\s*~~(.+?)~~/i);
+      if (old) r.was = old[1].trim();
+      r.reason = f.reason || "";
+      r.change = f.change || "";
+      r.bail = f.bail || "";
+      if (f.was) { const [len, ...why] = f.was.split(/\s+[—–-]\s+/); r.was = len; r.reason ||= why.join(" - "); }
+      return r;
+    }
+    if (/^\s*@(here|everyone)\b/i.test(raw) || /\?\s*$/.test(text) || text.length > 180) { r.kind = "notice"; r.note = capFirst(text); return r; }
+    let s = text.replace(/\s+/g, " ");
+    const lead = s.match(/^@(.+?)(?:\s+[-–—]\s+|\s+(?=suspended\b|banned\b)|\s+(?=\d+\s*games?\b))/i);
+    if (lead) { r.player = rulingName(lead[1]); s = s.slice(lead[0].length); }
+    else s = s.replace(/^@\S*\s*/, "");
+    if (/\bcleared\b/i.test(s) && !/\bsuspended\b/i.test(s)) { r.kind = "cleared"; r.note = /^cleared\W*$/i.test(s) ? "" : capFirst(s); return r; }
+    if (/\bbann?ed\b/i.test(s)) { r.kind = "ban"; r.reason = s.replace(/^.*?\bbann?ed\b\s*(for\s+)?/i, ""); return r; }
+    const len = s.match(/\b\d+\s*games?(?:\s*(?:and|\+|&)\s*\d+\s*seasons?)?|\bindefinite(?:ly)?\b/i);
+    if (len) { r.length = len[0]; s = s.replace(len[0], " "); }
+    const bail = s.match(/\bbail\s*:?\s*\$?\s*(\d+)\s*\$?|\$\s*(\d+)\s*bail\b|\b(\d+)\s*\$\s*bail\b/i);
+    if (bail) { r.bail = "$" + (bail[1] || bail[2] || bail[3]); s = s.replace(bail[0], " "); }
+    r.reason = s.replace(/\bsuspended\b/i, " ").replace(/\s+[-–—]\s+|,/g, " ").replace(/\s{2,}/g, " ").replace(/^[\s\-–—,.:]+|[\s\-–—,.:]+$/g, "");
+    return r;
+  }
+  const rulingList = () => (publicFeeds.suspensions || []).filter((x) => /suspen|inel|cleared|bann?ed|\bbail\b/i.test(x.text)).map(parseRuling);
+  const rulingAgo = (d) => {
+    const days = Math.round((new Date().setHours(0, 0, 0, 0) - new Date(d).setHours(0, 0, 0, 0)) / 864e5); // calendar days, like the date tile
+    return days <= 0 ? "Today" : days === 1 ? "Yesterday" : days < 7 ? `${days} days ago` : d.toLocaleDateString("en-US", { month: "short", day: "numeric" });
+  };
+  function rulingStamp(r) {
+    const stamp = (big, small) => `<div class="susp-stamp"><strong>${big}</strong>${small ? `<small>${small}</small>` : ""}</div>`;
+    if (r.kind === "notice") return "";
+    if (r.kind === "cleared") return stamp('<svg viewBox="0 0 24 24" aria-hidden="true"><path d="m5 12.5 4.5 4.5L19 7.5"/></svg>', "Cleared");
+    if (r.kind === "ban") return stamp("Ban", "");
+    const g = r.length.match(/(\d+)\s*games?/i), se = r.length.match(/(\d+)\s*seasons?/i);
+    if (g) return stamp(g[1], `game${g[1] === "1" ? "" : "s"}${se ? ` + ${se[1]} season${se[1] === "1" ? "" : "s"}` : ""}`);
+    if (se) return stamp(se[1], `season${se[1] === "1" ? "" : "s"}`);
+    if (/indefinite/i.test(r.length)) return stamp("∞", "Indefinite");
+    return "";
+  }
+  function rulingCard(r) {
+    const d = r.date && !isNaN(r.date) ? r.date : null;
+    const title = r.player ? (verifiedIdentity(r.player) ? playerLink(r.player) : esc(r.player)) : RULING_TITLE[r.kind];
+    const facts = [
+      r.kind === "update" && r.was ? ["Was", `<s>${esc(r.was)}</s>`] : null,
+      r.length ? [r.kind === "update" ? "Now" : "Length", esc(capFirst(r.length))] : null,
+      r.kind !== "update" && r.was ? ["Was", esc(r.was)] : null,
+      r.change ? ["Change", esc(r.change)] : null,
+      r.bail ? ["Bail", esc(r.bail)] : null,
+      r.reason ? ["Reason", esc(capFirst(r.reason))] : null,
+    ].filter(Boolean);
+    return `
+      <article class="susp-ruling susp-ruling--${r.kind}" data-kind="${r.kind === "ban" ? "suspend" : r.kind}">
+        ${d ? `<time class="susp-date" datetime="${d.toISOString()}"><b>${d.toLocaleDateString("en-US", { month: "short" })}</b><strong>${d.getDate()}</strong><small>${d.getFullYear()}</small></time>` : `<span class="susp-date"><b>UFF</b></span>`}
+        <div class="susp-paper">
+          <div class="susp-main">
+            <div class="susp-top"><span class="susp-kind">${RULING_LABEL[r.kind]}</span>${d ? `<span class="susp-ago">${rulingAgo(d)}</span>` : ""}</div>
+            <h3>${title}</h3>
+            ${facts.length ? `<dl class="susp-facts">${facts.map(([k, v]) => `<div${k === "Reason" ? ' class="wide"' : ""}><dt>${k}</dt><dd>${v}</dd></div>`).join("")}</dl>` : ""}
+            ${r.note ? `<p class="susp-note">${esc(r.note)}</p>` : ""}
+            <a class="susp-source" href="${DOJ_CHANNEL}/${esc(r.id)}" target="_blank" rel="noopener">Original ruling →</a>
+          </div>
+          ${rulingStamp(r)}
+        </div>
+      </article>`;
+  }
+  function suspensionBoard() {
+    const list = rulingList();
+    const channelBtn = `<a class="crest-btn crest-btn--cream susp-channel" href="${DOJ_CHANNEL}" target="_blank" rel="noopener">Suspension channel ↗</a>`;
+    if (!list.length) return `<section class="susp-board"><div class="susp-summary susp-summary--empty"><p>Rulings are posted in the official suspension channel on Discord.</p>${channelBtn}</div></section>`;
+    const count = (k) => list.filter((r) => (k === "suspend" ? r.kind === "suspend" || r.kind === "ban" : r.kind === k)).length;
+    const chips = [["all", "All", list.length], ["suspend", "Suspensions", count("suspend")], ["cleared", "Cleared", count("cleared")], ["update", "Updates", count("update")], ["notice", "Notices", count("notice")]]
+      .filter(([k, , n]) => k === "all" || n);
+    if (!chips.some(([k]) => k === suspFilter)) suspFilter = "all";
+    const latest = list.find((r) => r.date && r.kind !== "notice");
+    return `
+      <section class="susp-board">
+        <div class="susp-summary">
+          <dl class="susp-stats">
+            <div><dt>Recent rulings</dt><dd>${list.length - count("notice")}</dd></div>
+            <div class="is-red"><dt>Suspensions &amp; bans</dt><dd>${count("suspend")}</dd></div>
+            <div class="is-green"><dt>Cleared</dt><dd>${count("cleared")}</dd></div>
+            <div><dt>Latest ruling</dt><dd>${latest ? rulingAgo(latest.date) : "—"}</dd></div>
+          </dl>
+          ${channelBtn}
+        </div>
+        <div class="susp-filter" role="group" aria-label="Show rulings">${chips.map(([k, label, n]) => `<button type="button" data-susp-filter="${k}" aria-pressed="${k === suspFilter}">${label}<b>${n}</b></button>`).join("")}</div>
+        <div class="susp-feed" data-filter="${suspFilter}">${list.map(rulingCard).join("")}</div>
+        <p class="susp-footnote">Mirrored from the official suspension channel. Check Discord before treating a player as eligible.</p>
+      </section>`;
   }
   function mediaPanel() {
     const list = articleEntries();
@@ -7844,11 +7954,12 @@ ${legacyMediaPanel()}
     const done = list.filter((s) => !suspActive(s));
     return `
       <div class="wrap">
-        ${pageHead("Suspensions", "Official league disciplinary rulings.")}<div class="card uff-feed-list"><a class="uff-feed-link" href="${DOJ_CHANNEL}" target="_blank" rel="noopener">Official suspension channel →</a>${publicFeeds.suspensions?.length ? feedCards(publicFeeds.suspensions, DOJ_CHANNEL) : "<p class=\"muted\">Check Discord for current rulings.</p>"}</div>
+        ${pageHead("Suspensions", "Official league disciplinary rulings.")}
+        ${suspensionBoard()}
         ${active.length ? `
           <div class="section-head section-head--left"><h2>Suspended (${active.length})</h2>
             <button type="button" class="btn btn-ghost btn-sm" data-susp-copy-all="1">Copy all</button></div>
-          <div class="susp-grid">${active.map((s) => suspCard(s, false)).join("")}</div>` : empty("Suspension records not yet recovered", "Do not treat this archive as an eligibility clearance. Check official Discord rulings.")}
+          <div class="susp-grid">${active.map((s) => suspCard(s, false)).join("")}</div>` : ""}
         ${done.length ? `
           <div class="section-head section-head--left"><h2>Served or cleared</h2></div>
           <div class="susp-grid">${done.map((s) => suspCard(s, false)).join("")}</div>` : ""}
@@ -9299,6 +9410,15 @@ ${legacyMediaPanel()}
 
   app.addEventListener("click", async (e) => {
     const t = e.target.closest("button, [data-pick]") || e.target;
+
+    // Suspensions: the filter buttons just show or hide cards, so the page doesn't redraw or jump
+    if (t.dataset && t.dataset.suspFilter) {
+      suspFilter = t.dataset.suspFilter;
+      const feed = app.querySelector(".susp-feed");
+      if (feed) feed.dataset.filter = suspFilter;
+      app.querySelectorAll("[data-susp-filter]").forEach((b) => b.setAttribute("aria-pressed", String(b === t)));
+      return;
+    }
 
     // Home: banner arrows / dots and the Stat Leaders tabs
     if (t.dataset && t.dataset.hero) {
