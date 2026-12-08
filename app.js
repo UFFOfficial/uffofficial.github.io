@@ -687,7 +687,7 @@
   const teamLogo = (t, size = "") => {
     const logo = t.logo || pastLogo(t.name);
     return logo
-      ? `<img class="team-logo custom ${size}" src="${logo}${LEAGUE.logoVersion ? `?v=${LEAGUE.logoVersion}` : ""}" alt="${t.name} logo">`
+      ? `<img class="team-logo custom ${size}" src="${esc(/^https:\/\/cdn\.discordapp\.com\/emojis\//i.test(logo) ? logo.split("?")[0]+"?size=256&quality=lossless" : logo+(LEAGUE.logoVersion ? (logo.includes("?")?"&":"?")+"v="+LEAGUE.logoVersion : ""))}" alt="${esc(t.name)} logo" onerror="this.onerror=null;this.src=\'logo.png\';">`
       : `<img class="team-logo ${size}" src="logo.png" alt="">`;
   };
 
@@ -1302,14 +1302,10 @@
   }
 
   function teams() {
-    return `<div class="wrap ref-teams">
-      ${pageHead("Teams","Select a team to view their schedule and player stats.")}
-      <div class="team-grid">${[...TEAMS].sort((a,b)=>a.name.localeCompare(b.name)).map(t=>{
-        const [city,name]=splitTeamName(t.name);
-        return `<a class="card team-card" style="--team-accent:${/^#[0-9a-f]{6}$/i.test(t.color || "") ? t.color : "#bb1737"}" href="#/teams/${t.slug}" title="${esc(t.name)}">
-          ${teamLogo(t,"lg")}<div class="ref-team-label"><span>${esc(city)}</span><strong>${esc(name)}</strong>${disbandedTag(t)}</div>
-        </a>`;
-      }).join("")}</div>
+    const groups = [...new Set(TEAMS.map(t=>t.conference))];
+    return `<div class="wrap ref-teams uff-team-directory">
+      ${pageHead("Teams", "Season " + LEAGUE.season + " · " + TEAMS.length + " franchises · " + groups.length + " conferences")}
+      ${groups.map(conf=>`<section class="uff-conf"><h2>${esc(conf)}</h2>${[...new Set(TEAMS.filter(t=>t.conference===conf).map(t=>t.division))].map(div=>`<h3>${esc(div)}</h3><div class="team-grid uff-team-grid">${TEAMS.filter(t=>t.conference===conf&&t.division===div).sort((a,b)=>a.name.localeCompare(b.name)).map(t=>`<a class="card team-card uff-team-card" style="--team-accent:${/^#[0-9a-f]{6}$/i.test(t.color||"")?t.color:"#bb1737"}" href="#/teams/${t.slug}"><span class="uff-team-code">${esc(t.code||"")}</span><span class="uff-logo-stage">${teamLogo(t,"lg")}</span><strong>${esc(t.name)}</strong><span class="uff-team-meta">${t.w}-${t.l} · ${verifiedRoster ? (ROSTERS[t.slug]?.size||0)+" players" : "View roster"}</span>${disbandedTag(t)}<span class="uff-team-link">Team profile &rarr;</span></a>`).join("")}</div>`).join("")}</section>`).join("")}
       ${rosterStatus()}
     </div>`;
   }
