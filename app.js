@@ -102,12 +102,15 @@
 
   // Game results, transactions and position changes entered on the Admin page live on the server
   // (worker/src/index.js, a Cloudflare Worker) and are mixed into data.js when the page loads.
-  const API = "./recovered-live-data.json"; // Public, local restoration snapshot only.
+  // The league server (uff Worker, src/league.js): public data here, staff saves at ADMIN_API
+  const LEAGUE_SERVER = "https://uff.badermousq.workers.dev/league";
+  const API = `${LEAGUE_SERVER}/data`;
+  const ADMIN_API = `${LEAGUE_SERVER}/admin`;
   const updateKey = (u) => [u.date, u.time, u.type, u.player, u.team].join("|").toLowerCase();
   let SAVED = { results: [], updates: [], positions: {}, streams: [], playoffs: null, bowls: {}, teams: {}, statEdits: {}, vods: [], allFlag: {}, schedule: [] };
   let savedText = ""; // what the server sent, to tell when something changes (see Live updates)
   try {
-    const res = await fetch(API, { cache: "no-store" });
+    const res = await fetch(API, { cache: "no-store", signal: AbortSignal.timeout(6000) });
     if (res.ok) {
       savedText = await res.text();
       SAVED = { ...SAVED, ...JSON.parse(savedText) };
@@ -222,6 +225,12 @@
 
   // Fantasy points set on Admin -> Fantasy Points replace the defaults in data.js
   if (SAVED.fantasy) LEAGUE.fantasy = SAVED.fantasy;
+  // Power rankings and Hall of Fame set on Admin -> Rankings, Rivalries & HOF
+  if ((SAVED.powerRankings || []).length) LEAGUE.home = { ...(LEAGUE.home || {}), powerRankings: SAVED.powerRankings.map((x) => x.team || x) };
+  if ((SAVED.hallOfFame || []).length && LEAGUE.legacy) {
+    const hof = LEAGUE.legacy.hallOfFame = LEAGUE.legacy.hallOfFame || [];
+    SAVED.hallOfFame.forEach((h) => { if (h.player && !hof.some((n) => n.toLowerCase() === h.player.toLowerCase())) hof.push(h.player); });
+  }
 
   (function mergeSaved() {
     // Position changes replace whatever data.js lists for that player
@@ -3444,16 +3453,35 @@ ${legacyMediaPanel()}
   };
   const setAdmin = (v) => { try { v ? sessionStorage.setItem(ADMIN_KEY, JSON.stringify(v)) : sessionStorage.removeItem(ADMIN_KEY); } catch (e) {} };
   let adminError = "";
+  // Back from "Sign in with Discord": the server puts the login (or why it failed) after the #
+  let loginProblem = "";
+  (function discordLoginReturn() {
+    const m = location.hash.match(/^#uffLogin(Error)?=([^&]*)/);
+    if (!m) return;
+    if (m[1]) {
+      loginProblem = { denied: "That Discord account doesn't have a UFF staff role.", cancelled: "Discord sign-in was cancelled.", discord: "Discord didn't answer. Try again." }[m[2]] || "Sign-in failed. Try again.";
+    } else {
+      try {
+        const bytes = Uint8Array.from(atob(m[2].replace(/-/g, "+").replace(/_/g, "/")), (c) => c.charCodeAt(0));
+        const s = JSON.parse(new TextDecoder().decode(bytes));
+        if (s && s.user && /^\d{13}\.[0-9a-f]{64}$/.test(s.token)) setAdmin({ user: s.user, token: s.token, role: s.role });
+      } catch (e) { loginProblem = "Sign-in failed. Try again."; }
+    }
+    history.replaceState(null, "", `${location.pathname}${location.search}#/admin`);
+  })();
+  const adminRole = () => (getAdmin() || {}).role || "admin";
+  // Tabs each staff role can use (owner and admin: all of them)
+  const STATS_TABS = ["overview", "stats", "pictures", "scores", "playerstats", "positions", "streams", "vods"];
+  const tabAllowed = (k) => (adminRole() === "stats" ? STATS_TABS.includes(k) : k === "staff" ? adminRole() === "owner" : true);
   let adminFlash = "";
   // League auto-login for staff site accounts: off = they pressed Log out, so don't sign them straight back in
   const leagueAuto = { busy: false, error: "", off: false };
 
   async function adminCall(body) {
-    throw new Error("Staff writes are disabled during restoration. A new authenticated UFF backend is required.");
     const offline = "Couldn't reach the admin server. Check your internet and try again.";
     let res;
     try {
-      res = await fetch(API, {
+      res = await fetch(ADMIN_API, {
         method: "POST",
         headers: { "content-type": "application/json" },
         body: JSON.stringify({ ...body, token: (getAdmin() || {}).token })
@@ -4609,7 +4637,10 @@ ${legacyMediaPanel()}
     ["allflag", "All-Flag", "star", () => allFlagAdminSection()],
     ["positions", "Positions", "compare", () => positionsSection()],
     ["fantasy", "Fantasy Points", "trend", () => fantasyAdminSection()],
-    ["buildteam", "Build a Team", "star", () => btAdminSection()]
+    ["buildteam", "Build a Team", "star", () => btAdminSection()],
+    ["lists", "Rankings, Rivalries & HOF", "awards", () => listsAdminSection()],
+    ["backups", "Backups & Seasons", "shield", () => backupsAdminSection()],
+    ["staff", "Staff & Settings", "shield", () => staffAdminSection()]
   ];
   let adminTab = "overview";
 
@@ -4640,17 +4671,16 @@ ${legacyMediaPanel()}
   }
 
   function admin() {
-    return `<div class="wrap admin-page"><div class="page-head"><h1>League Administration</h1><p class="muted">Authorized UFF staff only</p></div><section class="card" style="padding:24px"><h2>Staff administration</h2><p>Sign in with Discord to access the secure league administration dashboard. Access is restricted to authorized staff roles and verified by the server.</p><a class="btn btn-primary" href="https://uff.badermousq.workers.dev/admin">Sign in with Discord</a></section></div>`;
     const session = getAdmin();
     const user = session && session.user;
     if (user) {
-      const tab = ADMIN_TABS.find(([k]) => k === adminTab) || ADMIN_TABS[0];
+      const tab = ADMIN_TABS.find(([k]) => k === adminTab && tabAllowed(k)) || ADMIN_TABS[0];
       return `
         <div class="wrap admin-page">
           <div class="page-head page-head--row">
             <div>
               <h1>Admin</h1>
-              <p class="muted">Logged in as <strong>${esc(user)}</strong></p>
+              <p class="muted">Logged in as <strong>${esc(user)}</strong> &middot; ${esc({ owner: "Owner", admin: "Admin", stats: "Stats staff" }[adminRole()] || "Staff")}</p>
             </div>
             <button class="btn btn-ghost" id="adminLogout">Log out</button>
           </div>
@@ -4670,23 +4700,17 @@ ${legacyMediaPanel()}
       }
       return `<div class="wrap"><div class="card pm-state league-auto"><span class="pm-spin"></span>Signing ${esc(ACCT.user.username)} in to the League Admin&hellip;</div></div>`;
     }
+    const back = `${location.origin}${location.pathname}#/admin`;
     return `
       <div class="wrap">
         <div class="login-wrap">
-          <form class="card login-card" id="adminLogin" autocomplete="on">
-            ${leagueAuto.error ? `<p class="login-notice">Automatic sign-in: ${esc(leagueAuto.error)}</p>` : ""}
+          <div class="card login-card">
             <img src="${LEAGUE.brandLogo}" alt="" class="login-logo">
             <h1>Admin Login</h1>
-            <p class="muted">League staff only.</p>
-            ${SITE_ACCOUNTS ? `<p class="muted small">The league staff login, not your site username and PIN.</p>` : ""}
-            <label class="field"><span>Username</span><input name="username" autocomplete="section-league username" required></label>
-            <label class="field"><span>Password</span><input name="password" type="password" autocomplete="section-league current-password" required></label>
-            ${LOCAL_SITE && ACCT.user && ACCT.user.isAdmin ? `
-            <label class="ua-check login-save"><input type="checkbox" name="saveAuto" checked> Save for automatic sign-in on this computer (staff and admin site accounts skip this form)</label>`
-            : `<label class="field"><span>Your name <span class="muted">(shows in the activity log)</span></span><input name="name" autocomplete="nickname" maxlength="30" required></label>`}
-            ${adminError ? `<p class="login-error">${adminError}</p>` : ""}
-            <button class="btn btn-primary login-btn" type="submit">Log in</button>
-          </form>
+            <p class="muted">League staff only. Sign in with the Discord account that has your UFF staff role.</p>
+            ${loginProblem || adminError ? `<p class="login-error">${esc(loginProblem || adminError)}</p>` : ""}
+            <a class="btn btn-primary login-btn" href="${LEAGUE_SERVER}/auth/start?return=${encodeURIComponent(back)}">Sign in with Discord</a>
+          </div>
         </div>
       </div>`;
   }
@@ -6493,7 +6517,7 @@ ${legacyMediaPanel()}
   // active = "league:<tab>" or "uff:<tab>"
   function adminTabRow(active) {
     const session = getAdmin();
-    const league = session && session.user ? ADMIN_TABS.map(([k, label, ic]) => [`#/admin/${k}`, label, ic, `league:${k}`]) : [];
+    const league = session && session.user ? ADMIN_TABS.filter(([k]) => tabAllowed(k)).map(([k, label, ic]) => [`#/admin/${k}`, label, ic, `league:${k}`]) : [];
     const uff = SITE_ACCOUNTS && ACCT.user && ACCT.user.isStaff
       ? UA_TABS.filter(([, , p]) => can_(p)).map(([k, label]) => [`#/uff-admin/${k}`, k === "overview" ? "Predictions Overview" : label, UA_ICONS[k], `uff:${k}`]) : [];
     const link = ([href, label, ic, key]) => `<a href="${href}" class="admin-tab ${key === active ? "active" : ""}" ${key === active ? 'aria-current="page"' : ""}>${icon(ic, "sm")}${label}</a>`;
@@ -7898,7 +7922,10 @@ ${legacyMediaPanel()}
     deadlines: "Deadlines", setDeadline: "Deadlines", recalcDeadlines: "Deadlines", resetDeadline: "Deadlines",
     primetime: "Primetime", ptSettings: "Primetime", ptStar: "Primetime", ptLabel: "Primetime", ptReset: "Primetime",
     saveTeam: "Teams", removeTeam: "Teams", setStats: "Player stats", editGameLine: "Player stats", addVod: "VODs", removeVod: "VODs",
-    addSuspension: "Suspensions", serveSuspension: "Suspensions", undoServe: "Suspensions", clearSuspension: "Suspensions", removeSuspension: "Suspensions"
+    addSuspension: "Suspensions", serveSuspension: "Suspensions", undoServe: "Suspensions", clearSuspension: "Suspensions", removeSuspension: "Suspensions",
+    setRating: "Build a Team", saveFantasy: "Fantasy points", saveAllFlag: "All-Flag", deleteAllFlag: "All-Flag", saveHallOfFame: "Hall of Fame",
+    savePowerRankings: "Power rankings", saveRivalries: "Rivalries", backupNow: "Backups", restoreBackup: "Backups", archiveSeason: "Seasons",
+    deleteArchive: "Seasons", saveSettings: "Settings", ptLock: "Primetime"
   };
   function activitySection(limit = 100) {
     return `
@@ -7926,6 +7953,198 @@ ${legacyMediaPanel()}
     } catch (err) {
       box.innerHTML = `<p class="login-error admin-pad">${esc(err.message)}</p>`;
     }
+  }
+
+  // ---- Admin: power rankings, rivalries, Hall of Fame (one per line, parts split by |) ----
+  const lines = (text) => String(text || "").split("\n").map((l) => l.trim()).filter(Boolean);
+  const parts = (l) => l.split("|").map((x) => x.trim());
+  function listsAdminSection() {
+    const pr = (SAVED.powerRankings || []).map((x) => (x.note ? `${x.team} | ${x.note}` : x.team)).join("\n");
+    const rv = (SAVED.rivalries || []).map((r) => [`${r.teams[0]} vs ${r.teams[1]}`, r.name, r.note].filter(Boolean).join(" | ")).join("\n");
+    const hof = (SAVED.hallOfFame || []).map((h) => [h.player, h.season || "", h.note || ""].join(" | ").replace(/(\s\|\s)+$/, "")).join("\n");
+    const box = (id, title, note, value, rows, ph) => `
+      <form class="card admin-card" id="${id}" autocomplete="off">
+        <div class="admin-subhead">${title}</div>
+        <p class="muted small admin-note">${note}</p>
+        <label class="field"><textarea name="text" rows="${rows}" spellcheck="false" placeholder="${esc(ph)}">${esc(value)}</textarea></label>
+        <div class="admin-actions"><button class="btn btn-primary" type="submit">Save</button></div>
+      </form>`;
+    return `
+      <section>
+        <div class="section-head section-head--left"><h2>Rankings, Rivalries &amp; Hall of Fame</h2></div>
+        ${box("prForm", "Power Rankings", "One team per line, #1 first. Add a note after a | if you want. Leave it empty to rank teams by record. The home page uses this order.", pr, 10, "Kansas City Jazz | Still unbeaten")}
+        ${box("rvForm", "Rivalries", "One per line: Team vs Team, then a | and the rivalry's name, then a | and a note (both optional).", rv, 6, "Kansas City Jazz vs Lua Lions | The Border War")}
+        ${box("hofForm", "Hall of Fame", "One player per line: name | season inducted | note (season and note optional).", hof, 8, "PlayerName | 5 | Three-time MVP")}
+      </section>`;
+  }
+
+  // ---- Admin: backups, restore, seasons ----
+  const kb = (n) => (n > 1048576 ? `${(n / 1048576).toFixed(1)} MB` : `${Math.max(1, Math.round(n / 1024))} KB`);
+  function downloadJson(name, data) {
+    const a = document.createElement("a");
+    a.href = URL.createObjectURL(new Blob([JSON.stringify(data, null, 1)], { type: "application/json" }));
+    a.download = name;
+    document.body.appendChild(a); a.click(); a.remove();
+    setTimeout(() => URL.revokeObjectURL(a.href), 5000);
+  }
+  function backupsAdminSection() {
+    const owner = adminRole() === "owner";
+    const seasons = Object.keys(SAVED.archive || {}).sort((a, b) => b - a);
+    return `
+      <section>
+        <div class="section-head section-head--left"><h2>Backups</h2></div>
+        <form class="card admin-card" id="backupForm" autocomplete="off">
+          <p class="muted small admin-note">A backup is a copy of everything saved from this Admin page. One is made every day by itself, and before every restore or season archive. The newest 40 are kept.${owner ? " Restoring puts the site back to how it was in that backup (a backup of right now is made first, so a restore can be undone too)." : " Only an owner can restore one."}</p>
+          <div class="admin-fields">
+            <label class="field admin-grow"><span>Note (optional)</span><input name="note" maxlength="120" placeholder="Before week 4 scores"></label>
+            <button class="btn btn-primary" type="submit">Make a backup now</button>
+            <button class="btn btn-ghost" type="button" data-lt="downloadNow">Download everything (JSON)</button>
+          </div>
+          ${owner ? `<div class="admin-fields"><label class="btn btn-ghost btn-sm">Restore from a downloaded file<input type="file" id="restoreFile" accept="application/json,.json" hidden></label></div>` : ""}
+        </form>
+        <div class="card list-card" id="backupList"><p class="muted admin-pad">Loading...</p></div>
+      </section>
+      <section>
+        <div class="section-head section-head--left"><h2>Seasons</h2></div>
+        ${owner ? `
+        <form class="card admin-card" id="archiveForm" autocomplete="off">
+          <p class="muted small admin-note">Archiving saves a season's results, schedule, stat fixes, transactions, playoffs and deadlines in the season archive. Tick <strong>Start a new season</strong> to also clear them off the current pages (a backup is made first).</p>
+          <div class="admin-fields">
+            <label class="field"><span>Season</span><input name="season" type="number" min="1" max="99" value="${esc(LEAGUE.season)}" required></label>
+            <label class="ua-check"><input type="checkbox" name="clear"> Start a new season (clear the current one)</label>
+            <button class="btn btn-primary" type="submit">Archive season</button>
+          </div>
+        </form>` : ""}
+        <div class="card list-card">
+          ${seasons.length ? seasons.map((s) => `
+            <div class="list-row">
+              <div><strong>Season ${esc(s)}</strong><div class="muted small">${(SAVED.archive[s].results || []).length} results &middot; archived ${esc(new Date(SAVED.archive[s].at).toLocaleDateString())}</div></div>
+              <span>
+                <button type="button" class="btn btn-ghost btn-sm" data-lt="archiveDownload" data-season="${esc(s)}">Download</button>
+                ${owner ? `<button type="button" class="btn btn-ghost btn-sm" data-lt="archiveDelete" data-season="${esc(s)}">Delete</button>` : ""}
+              </span>
+            </div>`).join("") : `<p class="muted admin-pad">No archived seasons yet.</p>`}
+        </div>
+      </section>`;
+  }
+  async function loadBackups() {
+    const box = document.getElementById("backupList");
+    if (!box) return;
+    try {
+      const { backups } = await adminCall({ action: "listBackups" });
+      if (!document.body.contains(box)) return;
+      const owner = adminRole() === "owner";
+      box.innerHTML = backups.length ? backups.map((b) => `
+        <div class="list-row">
+          <div><strong>${esc(new Date(b.at).toLocaleString())}</strong><div class="muted small">${esc(b.note)} &middot; by ${esc(b.by)} &middot; ${kb(b.size)}</div></div>
+          <span>
+            <button type="button" class="btn btn-ghost btn-sm" data-lt="backupDownload" data-id="${esc(b.id)}">Download</button>
+            ${owner ? `<button type="button" class="btn btn-ghost btn-sm" data-lt="backupRestore" data-id="${esc(b.id)}" data-when="${esc(new Date(b.at).toLocaleString())}">Restore</button>` : ""}
+          </span>
+        </div>`).join("") : `<p class="muted admin-pad">No backups yet. The first daily one is made after the first save.</p>`;
+    } catch (err) {
+      box.innerHTML = `<p class="login-error admin-pad">${esc(err.message)}</p>`;
+    }
+  }
+
+  // ---- Admin: staff roles and settings (owners) ----
+  function staffAdminSection() {
+    return `
+      <section>
+        <div class="section-head section-head--left"><h2>Staff &amp; Settings</h2></div>
+        <form class="card admin-card" id="settingsForm" autocomplete="off">
+          <p class="muted small admin-note">Who can sign in here is decided by Discord roles in the UFF server. <strong>Owners</strong> (the roles set on the server: Founder, Co-Founder, Board) can do everything. <strong>Admins</strong> can change everything except restoring backups, archiving seasons and these settings. <strong>Stats staff</strong> can only add scores, box scores, stat fixes, positions, streams and VODs. Paste Discord role IDs, separated by commas. Someone who loses the role is signed out within 10 minutes.</p>
+          <div class="admin-fields">
+            <label class="field admin-grow"><span>Admin role IDs</span><input name="admin" id="setAdminRoles" placeholder="Loading..."></label>
+          </div>
+          <div class="admin-fields">
+            <label class="field admin-grow"><span>Stats staff role IDs</span><input name="stats" id="setStatsRoles" placeholder="Loading..."></label>
+          </div>
+          <div class="admin-actions"><button class="btn btn-primary" type="submit">Save settings</button></div>
+        </form>
+      </section>
+      ${activitySection(300)}`;
+  }
+  async function loadStaffSettings() {
+    const a = document.getElementById("setAdminRoles");
+    if (!a) return;
+    try {
+      const { settings } = await adminCall({ action: "whoami" });
+      const roles = (settings && settings.roles) || {};
+      a.value = (roles.admin || []).join(", "); a.placeholder = "";
+      const s = document.getElementById("setStatsRoles"); s.value = (roles.stats || []).join(", "); s.placeholder = "";
+    } catch (err) { adminError = err.message; }
+  }
+
+  async function leagueToolSubmit(form) {
+    const f = new FormData(form), id = form.id, btn = form.querySelector("button[type=submit]");
+    if (id === "prForm") {
+      const list = lines(f.get("text")).map((l) => { const [team, note] = parts(l); return { team, note: note || "" }; });
+      return adminSave(btn, { action: "savePowerRankings", list }, () => reloadWithFlash("Saved the power rankings. Everyone sees them now."));
+    }
+    if (id === "rvForm") {
+      try {
+        const list = lines(f.get("text")).map((l) => {
+          const [pair, name, note] = parts(l), teams = pair.split(/\s+vs\.?\s+/i).map((x) => x.trim());
+          if (teams.length !== 2) throw new Error(`"${l}" needs two teams with "vs" between them.`);
+          return { teams, name: name || "", note: note || "" };
+        });
+        return adminSave(btn, { action: "saveRivalries", list }, () => reloadWithFlash("Saved the rivalries."));
+      } catch (err) { adminError = err.message; return renderKeepScroll(); }
+    }
+    if (id === "hofForm") {
+      const list = lines(f.get("text")).map((l) => { const [player, season, note] = parts(l); return { player, season: season ? Number(season) : undefined, note: note || "" }; });
+      return adminSave(btn, { action: "saveHallOfFame", list }, () => reloadWithFlash("Saved the Hall of Fame."));
+    }
+    if (id === "backupForm") {
+      return adminSave(btn, { action: "backupNow", note: String(f.get("note") || "").trim() || undefined }, () => { adminFlash = "Made a backup."; });
+    }
+    if (id === "archiveForm") {
+      const season = Number(f.get("season")), clear = !!f.get("clear");
+      let confirm = "";
+      if (clear) {
+        confirm = prompt(`This archives Season ${season} and CLEARS its results, schedule, stat fixes, transactions, playoffs and deadlines from the site so a new season can start.\n\nA backup is made first. Type ARCHIVE to go ahead.`) || "";
+        if (confirm !== "ARCHIVE") return;
+      } else if (!window.confirm(`Save a copy of Season ${season} in the archive? Nothing is cleared.`)) return;
+      return adminSave(btn, { action: "archiveSeason", season, clear, confirm }, () => reloadWithFlash(`Archived Season ${season}.${clear ? " The current season is cleared." : ""}`));
+    }
+    if (id === "settingsForm") {
+      const ids = (v) => String(v || "").split(/[\s,]+/).filter(Boolean);
+      const bad = [...ids(f.get("admin")), ...ids(f.get("stats"))].filter((x) => !/^\d{17,20}$/.test(x));
+      if (bad.length) { adminError = `These aren't Discord role IDs: ${esc(bad.join(", "))}`; return renderKeepScroll(); }
+      return adminSave(btn, { action: "saveSettings", settings: { roles: { admin: ids(f.get("admin")), stats: ids(f.get("stats")) } } }, () => { adminFlash = "Saved the staff roles."; });
+    }
+  }
+  async function leagueToolClick(t) {
+    const d = t.dataset;
+    try {
+      if (d.lt === "downloadNow" || d.lt === "backupDownload") {
+        t.disabled = true;
+        const { backup } = await adminCall({ action: "getBackup", ...(d.id ? { id: d.id } : {}) });
+        downloadJson(`uff-backup-${(backup.at || "").slice(0, 10) || "now"}.json`, backup);
+        t.disabled = false;
+        return;
+      }
+      if (d.lt === "archiveDownload") return downloadJson(`uff-season-${d.season}.json`, SAVED.archive[d.season]);
+      if (d.lt === "backupRestore") {
+        if (prompt(`Put the whole league back to the backup from ${d.when}? Everything saved after it is replaced (a backup of right now is made first).\n\nType RESTORE to go ahead.`) !== "RESTORE") return;
+        return adminSave(t, { action: "restoreBackup", id: d.id, confirm: "RESTORE" }, (res) => reloadWithFlash(`Restored the backup from ${d.when}. To undo it, restore the "right before a restore" backup.`));
+      }
+      if (d.lt === "archiveDelete") {
+        if (prompt(`Delete the Season ${d.season} archive? A backup is made first. Type DELETE to go ahead.`) !== "DELETE") return;
+        return adminSave(t, { action: "deleteArchive", season: Number(d.season), confirm: "DELETE" }, () => reloadWithFlash(`Deleted the Season ${d.season} archive.`));
+      }
+    } catch (err) {
+      t.disabled = false;
+      adminError = err.message;
+      renderKeepScroll();
+    }
+  }
+  async function restoreFromFile(file) {
+    let backup;
+    try { backup = JSON.parse(await file.text()); } catch (e) { adminError = "That file isn't a backup."; return renderKeepScroll(); }
+    if (prompt(`Replace the whole league with ${file.name}${backup.at ? ` (from ${new Date(backup.at).toLocaleString()})` : ""}? A backup of right now is made first.\n\nType RESTORE to go ahead.`) !== "RESTORE") return;
+    return adminSave(null, { action: "restoreBackup", backup, confirm: "RESTORE" }, () => reloadWithFlash(`Restored ${file.name}.`));
   }
 
   // Shrink an uploaded logo so it stays small enough to save
@@ -8638,7 +8857,7 @@ ${legacyMediaPanel()}
     if (!sameStats && (!teamOpen || teamOpen !== lastTeamOpen)) window.scrollTo(0, 0);
     lastTeamOpen = teamOpen;
     lastStatsView = statsView;
-    if (section === "admin" && getAdmin()) loadActivity();
+    if (section === "admin" && getAdmin()) { loadActivity(); loadBackups(); loadStaffSettings(); }
     if (section === "admin" && adminTab === "honors") recordPicked();
   }
 
@@ -8909,6 +9128,7 @@ ${legacyMediaPanel()}
       return adminSave(e.target.querySelector("button[type=submit]"), { action: "saveResult", result: r, label: `${resultLabel(g, r.score)} (Score Editor)` },
         () => reloadWithFlash(`Saved ${g.id}: ${g.teams[0]} ${r.score[0]}-${r.score[1]} ${g.teams[1]}. Everyone sees it now.`));
     }
+    if (["prForm", "rvForm", "hofForm", "backupForm", "archiveForm", "settingsForm"].includes(id)) { e.preventDefault(); return leagueToolSubmit(e.target); }
     if (!["posForm", "adminLogin", "streamForm", "teamForm", "statPick", "statForm", "vodForm", "playerForm", "awardForm", "recordForm"].includes(id)) return;
     e.preventDefault();
     const form = new FormData(e.target);
@@ -9082,6 +9302,7 @@ ${legacyMediaPanel()}
     }
 
     // Admin: teams, player stats, VODs
+    if (t.dataset && t.dataset.lt) return leagueToolClick(t);
     if (t.id === "teamNew" || t.dataset.teamPick) {
       teamEditKey = t.id === "teamNew" ? "+new" : t.dataset.teamPick;
       teamLogoDraft = null;
@@ -9341,6 +9562,7 @@ ${legacyMediaPanel()}
       return;
     }
     if (t.id !== "adminLogout") return;
+    adminCall({ action: "logout" }).catch(() => {});
     setAdmin(null);
     leagueAuto.off = true;
     render();
@@ -9433,6 +9655,7 @@ ${legacyMediaPanel()}
       showPoEditor();
       return;
     }
+    if (el.id === "restoreFile" && el.files && el.files[0]) { const f = el.files[0]; el.value = ""; return restoreFromFile(f); }
     if (el.id === "teamLogoFile" && el.files && el.files[0]) {
       try {
         const res = await adminCall({ action: "uploadImage", image: await shrinkImage(el.files[0]) });
@@ -9512,6 +9735,13 @@ ${legacyMediaPanel()}
       if((league&&JSON.stringify(league)!==JSON.stringify(novaLeagueData))||(legacy&&JSON.stringify(legacy)!==JSON.stringify(novaLegacyData))){
         updateWaiting=true;showUpdateButton();
       }
+      // Something saved on the Admin page (by anyone) shows the update button too
+      if(!updateWaiting){
+        const res=await fetch(API,{cache:"no-store",signal:AbortSignal.timeout(6000)});
+        const text=res.ok?await res.text():"";
+        if(text&&savedText&&text!==savedText){updateWaiting=true;showUpdateButton();}
+      }
+    }catch(e){
     }finally{liveBusy=false;}
     return; // Original archive endpoint is not a live feed.
     if (document.hidden || liveBusy) return;
