@@ -1326,12 +1326,9 @@ ${legacyMediaPanel()}
   }
 
   function teams() {
-    const groups = [...new Set(TEAMS.map(t=>t.conference))];
-    return `<div class="wrap ref-teams uff-team-directory">
-      ${pageHead("Teams", "Season " + LEAGUE.season + " · " + TEAMS.length + " franchises · " + groups.length + " conferences")}
-      ${groups.map(conf=>`<section class="uff-conf"><h2>${esc(conf)}</h2>${[...new Set(TEAMS.filter(t=>t.conference===conf).map(t=>t.division))].map(div=>`<h3>${esc(div)}</h3><div class="team-grid uff-team-grid">${TEAMS.filter(t=>t.conference===conf&&t.division===div).sort((a,b)=>a.name.localeCompare(b.name)).map(t=>`<a class="card team-card uff-team-card" style="--team-accent:${/^#[0-9a-f]{6}$/i.test(t.color||"")?t.color:"#bb1737"}" href="#/teams/${t.slug}"><span class="uff-team-code">${esc(t.code||"")}</span><span class="uff-logo-stage">${teamLogo(t,"lg")}</span><strong>${esc(t.name)}</strong><span class="uff-team-meta">${t.w}-${t.l} · ${verifiedRoster ? (ROSTERS[t.slug]?.size||0)+" players" : "View roster"}</span>${disbandedTag(t)}<span class="uff-team-link">Team profile &rarr;</span></a>`).join("")}</div>`).join("")}</section>`).join("")}
-      ${rosterStatus()}
-    </div>`;
+    const groups=[...new Set(TEAMS.map(t=>t.conference))];
+    return `<div class="wrap franchise-v26"><header class="fv-title"><div><small>UNITED FLAG FOOTBALL / SEASON ${roman(LEAGUE.season)}</small><h1>THE FRANCHISES</h1><p>${TEAMS.length} teams · ${groups.length} conferences</p></div><img src="logo-main.png" alt="UFF"></header>
+    ${groups.map(conf=>`<section class="fv-conf"><header><h2>${esc(conf)}</h2><span>${TEAMS.filter(t=>t.conference===conf).length} TEAMS</span></header>${[...new Set(TEAMS.filter(t=>t.conference===conf).map(t=>t.division))].map(div=>`<h3>${esc(div)}</h3><div class="fv-grid">${TEAMS.filter(t=>t.conference===conf&&t.division===div).sort((a,b)=>a.name.localeCompare(b.name)).map(t=>`<a class="fv-card" style="--club:${/^#[0-9a-f]{6}$/i.test(t.color||"")?t.color:"#bb1737"}" href="#/teams/${t.slug}"><div class="fv-art"><span class="fv-watermark" aria-hidden="true">${esc(t.code||"")}</span>${teamLogo(t,"lg")}<span class="fv-record">${t.w}–${t.l}</span></div><div class="fv-info"><strong>${esc(t.name)}</strong><span>${verifiedRoster?(ROSTERS[t.slug]?.size||0)+" players":"View roster"} ${disbandedTag(t)}</span><b>FRANCHISE PROFILE <span>↗</span></b></div></a>`).join("")}</div>`).join("")}</section>`).join("")}${rosterStatus()}</div>`;
   }
 
   /* ---------- Players ---------- */
