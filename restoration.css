@@ -343,3 +343,20 @@ body,body.is-home{background:#f0f2f6}
 @media(max-width:800px){.dashboard-feature,.dashboard-media{grid-template-columns:minmax(0,1fr)}.dashboard-news .hx-panel{min-height:200px}.uff-quick-directory{grid-template-columns:1fr;gap:10px}.uff-quick-group .dash-shortcuts{grid-template-columns:repeat(2,minmax(0,1fr))}.menu-grid{grid-template-columns:repeat(2,minmax(0,1fr))}.menu-panel{padding:12px;max-height:calc(100dvh - 80px)}}
 @media(max-width:550px){.dashboard-wrap{padding-top:16px}.dash-hero{min-height:270px;padding:22px 16px}.dash-hero h2{font-size:clamp(38px,10vw,52px)!important}.dashboard-columns:not(.dashboard-media){grid-template-columns:1fr}.uff-quick-group{padding:10px}.uff-quick-group .dash-shortcut{gap:7px;padding:7px}.uff-quick-group .dash-shortcut>svg:last-child{display:none}.uff-quick-group .dash-shortcut small{overflow-wrap:anywhere}.menu-category a{font-size:12px;padding:8px 5px}.menu-grid{gap:9px}}
 @media(prefers-reduced-motion:reduce){.uff-quick-group .dash-shortcut{transition:none}}
+
+/* Season VIII team directory */
+.uff-team-directory .uff-conf{margin:24px 0 32px}
+.uff-team-directory .uff-conf h2{font:600 25px Oswald,sans-serif;color:#17263e;border-bottom:2px solid #bd1935;padding-bottom:9px;margin:0 0 16px}
+.uff-team-directory .uff-conf h3{font:600 14px Inter,sans-serif;text-transform:uppercase;letter-spacing:.09em;color:#586981;margin:20px 0 10px}
+.uff-team-directory .uff-team-grid{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:12px}
+.uff-team-directory .uff-team-card{position:relative;display:flex;flex-direction:column;align-items:center;justify-content:flex-start;gap:8px;min-width:0;min-height:220px;padding:14px 10px 12px;background:#fff;color:#17263e;border:1px solid #d6dfe9;border-top:4px solid var(--team-accent);border-radius:10px;text-align:center;text-decoration:none;overflow:hidden;transition:box-shadow .18s,transform .18s}
+.uff-team-directory .uff-team-card:hover{transform:translateY(-3px);box-shadow:0 8px 20px #17263e20}
+.uff-team-directory .uff-team-code{align-self:flex-start;font-size:11px;font-weight:700;letter-spacing:.08em;color:#64748b}
+.uff-team-directory .uff-logo-stage{display:grid;place-items:center;width:100%;height:88px;background:radial-gradient(ellipse,color-mix(in srgb,var(--team-accent) 12%,white),white 75%)}
+.uff-team-directory .uff-logo-stage img.team-logo{width:82px!important;height:82px!important;max-width:100%;object-fit:contain!important;object-position:center;filter:none;transform:none;margin:0}
+.uff-team-directory .uff-team-card strong{font:600 18px/1.2 Oswald,sans-serif;color:#17263e}
+.uff-team-directory .uff-team-meta{font-size:12px;color:#586981}
+.uff-team-directory .uff-team-link{margin-top:auto;font-size:12px;font-weight:600;color:#243956}
+@media(max-width:1100px){.uff-team-directory .uff-team-grid{grid-template-columns:repeat(3,minmax(0,1fr))}}
+@media(max-width:600px){.uff-team-directory .uff-team-grid{grid-template-columns:repeat(2,minmax(0,1fr));gap:9px}.uff-team-directory .uff-team-card{min-height:190px;padding:10px 6px}.uff-team-directory .uff-logo-stage{height:72px}.uff-team-directory .uff-logo-stage img.team-logo{width:68px!important;height:68px!important}}
+@media(prefers-reduced-motion:reduce){.uff-team-directory .uff-team-card{transition:none}}
