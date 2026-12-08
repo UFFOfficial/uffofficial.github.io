@@ -6503,7 +6503,7 @@
         <div><h1>Admin</h1><p class="muted">League tools and UFF Predictions in one place. The server checks every action and records it in the audit log.</p></div>
         ${u && u.isStaff ? `<div class="pm-account"><span class="pill">${esc(u.username)} &middot; ${ROLE_NAMES[u.role]}</span></div>` : ""}
       </div>`;
-    if (!SITE_ACCOUNTS) return `<div class="wrap">${head}${empty("Not available here", "UFF Admin is being tested and isn't on the live site yet.")}</div>`;
+    if (!SITE_ACCOUNTS) return `<div class="wrap"><div class="page-head"><h1>Admin</h1><p class="muted">Authorized UFF staff only</p></div><section class="card" style="padding:24px"><h2>League administration</h2><p>Sign in with Discord to open the secure staff dashboard.</p><a class="btn btn-primary" href="https://uff.badermousq.workers.dev/admin">Sign in with Discord</a></section></div>`;
     if (ACCT.error) return `<div class="wrap">${head}${authUnavailable()}</div>`;
     if (!ACCT.ready) return `<div class="wrap">${head}<div class="card pm-state"><span class="pm-spin"></span>Loading&hellip;</div></div>`;
     if (!u) return `<div class="wrap">${head}${signInPrompt("Sign in to open Admin", "#/uff-admin", "Only accounts with a staff or admin role can use it.")}</div>`;
