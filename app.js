@@ -1308,10 +1308,12 @@
     const cards=(items,cls)=>`<div class="${cls}">${items.map(([path,ic,title,sub])=>`<a href="#/${path}"><span class="uff-tool-icon">${icon(ic)}</span><span class="uff-tool-label"><strong>${title}</strong>${sub?`<small>${sub}</small>`:""}</span><span class="uff-tool-arrow" aria-hidden="true">›</span></a>`).join("")}</div>`;
     return `
       <div class="home ref-home uff-front"><div class="wrap dashboard-wrap">
-        <section class="uff-stadium-mast"><div class="uff-mast-copy"><div class="uff-mast-kicker">UNITED FLAG FOOTBALL / SEASON ${roman(LEAGUE.season)}</div><h1>THE HOME<br>OF <em>UFF.</em></h1><p>Every game. Every player. Every moment.</p><div class="uff-mast-actions"><a href="#/scores">Match center ↗</a><a href="#/stats">Player stats ↗</a></div></div><div class="uff-mast-mark"><img src="logo-main.png" alt="UFF"><span>${TEAMS.length} FRANCHISES · ONE LEAGUE</span></div></section>
-<nav class="uff-mast-nav" aria-label="League shortcuts">${[["schedule","Schedule"],["standings","Standings"],["teams","Franchises"],["gfx","Graphics"]].map(([path,label])=>`<a href="#/${path}">${label}<span>↗</span></a>`).join("")}</nav>
+        <section class="uff-frontpage"><div class="uff-frontpage-mast"><div><div class="uff-frontpage-edition">UNITED FLAG FOOTBALL · SEASON ${roman(LEAGUE.season)}</div><h1>League Central</h1></div><a class="uff-frontpage-all" href="#/teams"><b>${TEAMS.length}</b><span>FRANCHISES</span></a></div><nav class="uff-frontpage-nav">${[["scores","scores","Scores"],["schedule","schedule","Schedule"],["standings","standings","Standings"],["stats","stats","Player stats"]].map(([path,ic,label])=>`<a href="#/${path}"><span class="uff-frontpage-icon">${icon(ic)}</span><strong>${label}</strong></a>`).join("")}</nav></section>
 ${scoreTicker()}
-        <div class="uff-home-rows">
+        <div class="uff-home-rows"><div class="uff-home-pair uff-stat-row">
+            <section class="hx-area-lead">${leadersPanel()}</section>
+            <section class="hx-area-rank">${powerRankingsPanel()}</section>
+          </div>
           <div class="uff-home-pair uff-overview-row">
             <section class="feed-section uff-match-center"><div class="feed-heading"><h2>Match center</h2><a href="#/scores">All scores →</a></div>
               ${!games.length?`<div class="uff-match-state"><b>Match schedule</b><p>No games scheduled yet.</p><a href="#/schedule">View schedule →</a></div>`:next?`<a class="uff-next-match" href="#/schedule/${next.wk.week}"><small>UPCOMING · WEEK ${next.wk.week}</small><strong>${esc(next.g.teams.join(" vs "))}</strong><span>${esc(next.g.date||next.g.time||"Time not announced")}</span></a>`:`<a class="uff-next-match" href="#/scores"><small>RESULTS</small><strong>Latest games</strong><span>View final scores →</span></a>`}
@@ -1321,10 +1323,7 @@ ${scoreTicker()}
           </div>
           <section class="uff-home-news">${mediaPanel()}</section>
           ${legacyMediaPanel()}
-          <div class="uff-home-pair uff-stat-row">
-            <section class="hx-area-lead">${leadersPanel()}</section>
-            <section class="hx-area-rank">${powerRankingsPanel()}</section>
-          </div>
+          
           ${featuredGraphics()}
           <section class="uff-moves-row">${movesPanel()}</section>
         </div>
