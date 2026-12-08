@@ -20,7 +20,10 @@
       if(step<2&&known.has(path)){
         el.dataset.uffArtStep="2";el.src=base+path.replace("gfx/thumbs/","gfx/");return;
       }
-      if(step<3){el.dataset.uffArtStep="3";el.src="gfx-unavailable.svg";return;}
+      if(step<3&&known.has(path)){
+        el.dataset.uffArtStep="3";el.src="https://cdn.jsdelivr.net/gh/uffleague/uffleague@9e8905f24b908c93baeca8aa804f32ede827bf41/"+path.replace("gfx/thumbs/","gfx/");return;
+      }
+      if(step<4){el.dataset.uffArtStep="4";el.src="gfx-unavailable.svg";return;}
       return;
     }
     if(el.dataset.uffFallback)return;
