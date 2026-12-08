@@ -138,18 +138,20 @@
   let verifiedNames = new Map();
   let verifiedCanonical = new Map();
   const expectedRosterTeams = LEAGUE.conferences.flatMap(c=>c.divisions.flatMap(d=>d.teams.map(t=>t.name)));
+  const retiredRosterTeams = new Set(LEAGUE.retiredSeason8Teams || []);
   function validateRosterSnapshot(data) {
-    if(data?.published!==true||!Number.isSafeInteger(data.totalPlayers)||data.totalPlayers<1||!data.teams||Object.keys(data.teams).length!==expectedRosterTeams.length)throw Error("Invalid roster snapshot");
-    const names=new Map();
-    for(const team of expectedRosterTeams){
-      const list=data.teams[team];
-      if(!Array.isArray(list))throw Error("Missing team roster");
+    if(data?.published!==true||!Number.isSafeInteger(data.totalPlayers)||data.totalPlayers<1||!data.teams||typeof data.teams!=="object"||Array.isArray(data.teams))throw Error("Invalid roster snapshot");
+    const active=new Set(expectedRosterTeams), names=new Map(), allNames=new Set();
+    if(expectedRosterTeams.some(team=>!Array.isArray(data.teams[team])))throw Error("Missing team roster");
+    for(const [team,list] of Object.entries(data.teams)){
+      if((!active.has(team)&&!retiredRosterTeams.has(team))||!Array.isArray(list))throw Error("Unknown team roster");
       for(const name of list){
-        if(typeof name!=="string"||!/^(?:[A-Za-z0-9_]{3,20}|roblox_user_\d{1,20})$/i.test(name)||names.has(name.toLowerCase()))throw Error("Invalid or duplicate roster name");
-        names.set(name.toLowerCase(),{name,team});
+        if(typeof name!=="string"||!/^(?:[A-Za-z0-9_]{3,20}|roblox_user_\d{1,20})$/i.test(name)||allNames.has(name.toLowerCase()))throw Error("Invalid or duplicate roster name");
+        allNames.add(name.toLowerCase());
+        if(active.has(team))names.set(name.toLowerCase(),{name,team});
       }
     }
-    if(names.size!==data.totalPlayers)throw Error("Roster count mismatch");
+    if(allNames.size!==data.totalPlayers)throw Error("Roster count mismatch");
     return names;
   }
   try {
@@ -160,7 +162,7 @@
       if(!res.ok)throw Error("Roster endpoint unavailable");
       const data=await res.json();
       verifiedNames=validateRosterSnapshot(data);
-      verifiedRoster=data;
+      verifiedRoster={...data,totalPlayers:verifiedNames.size,teams:Object.fromEntries(expectedRosterTeams.map(team=>[team,data.teams[team]]))};
     }finally{clearTimeout(timeout);}
   }catch(e){console.warn("Verified roster unavailable",e.message);}
   function verifiedIdentity(name){
@@ -306,6 +308,10 @@
         }
       }
     }
+    // Retired franchises must not appear in upcoming fixtures. Keep completed results for historical statistics.
+    const retiredTeams = new Set(LEAGUE.retiredSeason8Teams || []);
+    LEAGUE.schedule = LEAGUE.schedule.map(w=>({...w,games:w.games.filter(g=>Array.isArray(g.score)||!g.teams.some(t=>retiredTeams.has(t)))}));
+    games.splice(0,games.length,...LEAGUE.schedule.flatMap(w=>w.games));
     // Past seasons the server archived ({ 7: { results, schedule, statEdits } }): their weeks with scores and box scores,
     // for the Season picker on player pages. Their games get the same name fixes as this season's (below).
     LEAGUE.pastSeasons = {};
