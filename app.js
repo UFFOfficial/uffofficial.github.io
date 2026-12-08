@@ -1880,7 +1880,7 @@ ${legacyMediaPanel()}
     return `<div class="player-art"${wait}><img class="team-logo xl" src="logo.png" alt=""></div>`;
   }
   async function fillAvatars() {
-    const spots = [...document.querySelectorAll("#app [data-avatar]")];
+    const spots = [...document.querySelectorAll("#app [data-avatar], .uffx-pop [data-avatar]")];
     const ask = [...new Set(spots.map((el) => el.dataset.avatar.toLowerCase()))].filter((n) => !avatarKnown(n));
     if (!ask.length) return;
     try {
@@ -9748,8 +9748,39 @@ ${legacyMediaPanel()}
     if (e.target.id === "cmpScope") location.hash = `#/compare/${e.target.value}/${encodeURIComponent(cmp.a)}/${encodeURIComponent(cmp.b)}`;
   });
 
+  // For interact.js (quick search + player previews): read-only views of the league data
+  window.UFFSite = {
+    find(q) {
+      q = String(q || "").trim().toLowerCase();
+      if (!q) return [];
+      const pages = NAV.filter((n) => n.label.toLowerCase().includes(q)).map((n) => ({ kind: "Page", label: n.label, href: `#/${n.path}`, icon: icon(n.icon) }));
+      const teams = TEAMS.filter((t) => t.name.toLowerCase().includes(q) || String(t.code || "").toLowerCase() === q)
+        .map((t) => ({ kind: "Team", label: t.name, sub: `${t.w}–${t.l} · ${t.division || t.conference || ""}`, href: `#/teams/${t.slug}`, icon: teamLogo(t) }));
+      const players = directoryMatches(q).filter((p) => p.name.toLowerCase().includes(q))
+        .map((p) => ({ ...p, starts: p.name.toLowerCase().startsWith(q), played: compareTabs("alltime").some((c) => c.rows.has(p.name.toLowerCase())) }))
+        .sort((a, b) => (b.starts - a.starts) || (b.played - a.played) || a.name.localeCompare(b.name, undefined, { sensitivity: "base" }))
+        .slice(0, 8).map((p) => ({ kind: "Player", label: p.name, sub: p.t ? p.t.name : "", href: `#/players/${encodeURIComponent(p.name)}`, icon: playerArt(p.name) }));
+      return [...players, ...teams.slice(0, 5), ...pages.slice(0, 4)];
+    },
+    peek(name) {
+      const v = verifiedIdentity(name), n = v ? v.name : aliasName(name), low = n.toLowerCase();
+      const t = currentTeam(n), pos = listedPositions(n);
+      // Their three best tabs (by fantasy points)
+      const lines = compareTabs("alltime").map(({ key, rows }) => ({ key, r: rows.get(low), cat: allTimeCat(key) }))
+        .filter((x) => x.r && x.cat).sort((a, b) => (Number(b.r.fpts) || 0) - (Number(a.r.fpts) || 0)).slice(0, 3)
+        .map(({ key, r, cat }) => {
+          const cols = cat.columns.filter(([k]) => k !== "gp" && r[k] != null).slice(0, 3);
+          return `<div class="peek-line"><b>${esc(key)}</b>${cols.map(([k, h]) => `<span><em>${typeof r[k] === "number" ? r[k].toLocaleString() : esc(r[k])}</em>${esc(h)}</span>`).join("")}</div>`;
+        });
+      return `<div class="peek-top">${playerArt(n)}<div><strong>${esc(n)}</strong><small>${t ? esc(t.name) : "Free agent / archive"}${pos.length ? ` · ${esc(pos.join(", "))}` : ""}</small></div>${t ? teamLogo(t) : ""}</div>
+        ${lines.length ? `<div class="peek-label">All-time</div>${lines.join("")}` : '<p class="peek-none">No career stats yet</p>'}`;
+    },
+    fillAvatars: () => fillAvatars()
+  };
+
   window.addEventListener("hashchange", render);
   render();
+  window.dispatchEvent(new Event("uffsite-ready")); // interact.js starts now (after the first page is drawn)
   loadAccount().then(() => { if (/^#\/(sign-in|create-account|account|admin|uff-admin|rewards|uff-predictions)/.test(location.hash)) render(); });
 
   /* ---------- Live updates ---------- */
