@@ -1879,20 +1879,34 @@ ${legacyMediaPanel()}
     const wait = known ? "" : ` data-avatar="${esc(name)}"`;
     return `<div class="player-art"${wait}><img class="team-logo xl" src="logo.png" alt=""></div>`;
   }
+  // The Worker looks each new Roblox name up once (a minute or so for a big batch) and says which are still
+  // "pending": those are asked for again a little later, once per page
+  let avatarRetry = 0, avatarRetryPage = "";
   async function fillAvatars() {
     const spots = [...document.querySelectorAll("#app [data-avatar], .uffx-pop [data-avatar]")];
     const ask = [...new Set(spots.map((el) => el.dataset.avatar.toLowerCase()))].filter((n) => !avatarKnown(n));
     if (!ask.length) return;
-    try {
-      const res = await fetch(`https://uff.badermousq.workers.dev/avatars?names=${encodeURIComponent(ask.slice(0,25).join(","))}`);
-      // A name the Worker leaves out couldn't be checked right now, so it's asked again next time
-      Object.entries((res.ok && (await res.json()).avatars) || {}).forEach(([n, url]) => { avatarCache[n] = { url, at: Date.now() }; });
-      try { localStorage.setItem(AVATAR_STORE, JSON.stringify(avatarCache)); } catch (e) {}
-    } catch (e) {}
+    let pending = 0;
+    for (let i = 0; i < ask.length; i += 25) {
+      try {
+        const res = await fetch(`https://uff.badermousq.workers.dev/avatars?names=${encodeURIComponent(ask.slice(i, i + 25).join(","))}`);
+        const body = res.ok ? await res.json() : {};
+        // A name the Worker leaves out has no picture yet, so it's asked again next time
+        Object.entries(body.avatars || {}).forEach(([n, url]) => { avatarCache[n] = { url, at: Date.now() }; });
+        pending += (body.pending || []).length;
+      } catch (e) {}
+    }
+    try { localStorage.setItem(AVATAR_STORE, JSON.stringify(avatarCache)); } catch (e) {}
     spots.forEach((el) => {
       const e = avatarKnown(el.dataset.avatar);
       if (e && e.url && el.isConnected) el.outerHTML = playerArt(el.dataset.avatar); // (the Roblox name; playerArt keeps it)
     });
+    const page = location.hash;
+    if (pending && avatarRetryPage !== page) {
+      avatarRetryPage = page;
+      clearTimeout(avatarRetry);
+      avatarRetry = setTimeout(() => { if (location.hash === page) fillAvatars(); }, 45000);
+    }
   }
   let statAvatarObserver;
   function observeStatAvatars() {
@@ -1905,14 +1919,19 @@ ${legacyMediaPanel()}
       timer=setTimeout(async()=>{
         const spots=[...queue].filter(x=>x.isConnected);queue.clear();
         const names=[...new Set(spots.map(x=>x.dataset.avatar.toLowerCase()))].filter(n=>!avatarKnown(n));
+        let pending=0;
         for(let i=0;i<names.length;i+=25){
           try{
             const res=await fetch(`https://uff.badermousq.workers.dev/avatars?names=${encodeURIComponent(names.slice(i,i+25).join(","))}`);
-            Object.entries((res.ok && (await res.json()).avatars)||{}).forEach(([n,url])=>{avatarCache[n]={url,at:Date.now()};});
+            const body=res.ok?await res.json():{};
+            Object.entries(body.avatars||{}).forEach(([n,url])=>{avatarCache[n]={url,at:Date.now()};});
+            pending+=(body.pending||[]).length;
           }catch(e){}
         }
         for(const el of spots){const found=avatarKnown(el.dataset.avatar);if(found&&found.url&&el.isConnected)el.outerHTML=playerArt(el.dataset.avatar);}
         try{localStorage.setItem(AVATAR_STORE,JSON.stringify(avatarCache));}catch(e){}
+        // Names the Worker is still looking up: check the ones still on screen again in a bit
+        if(pending){const page=location.hash;setTimeout(()=>{if(location.hash===page)document.querySelectorAll("#statsList [data-avatar]").forEach(el=>statAvatarObserver&&statAvatarObserver.observe(el));},45000);}
       },100);
     },{rootMargin:"200px"});
     document.querySelectorAll("#statsList [data-avatar]").forEach(el=>statAvatarObserver.observe(el));
