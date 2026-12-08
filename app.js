@@ -4622,7 +4622,7 @@
   }
 
   function admin() {
-    return `<div class="wrap admin-page"><div class="page-head"><h1>League Administration</h1><p class="muted">Restoration mode</p></div><section class="card" style="padding:24px"><h2>Admin services are offline</h2><p>The original admin and Discord integrations are not connected. Staff access, stat imports, roster synchronization, discipline updates and award editing require the new secure backend.</p><p>No changes can be made to league records from this public archive.</p><a class="btn btn-primary" href="#/stats/alltime/QB">View recovered statistics</a></section></div>`;
+    return `<div class="wrap admin-page"><div class="page-head"><h1>League Administration</h1><p class="muted">Authorized UFF staff only</p></div><section class="card" style="padding:24px"><h2>Staff administration</h2><p>Sign in with Discord to access the secure league administration dashboard. Access is restricted to authorized staff roles and verified by the server.</p><a class="btn btn-primary" href="https://uff.badermousq.workers.dev/admin">Sign in with Discord</a></section></div>`;
     const session = getAdmin();
     const user = session && session.user;
     if (user) {
