@@ -626,6 +626,196 @@ html body .uff-front .uff-cover-caption h2 { font: 900 30px/1 var(--uff-display)
 html body .uff-cover-caption a { color: var(--crest-cream) !important; font-weight: 800; letter-spacing: .06em; }
 html body .uff-cover-art span { background: rgba(20, 24, 49, .9) !important; color: var(--crest-cream) !important; border: 1px solid var(--crest-cream-18); border-radius: 999px; }
 
+/* ---------- Home: graphics and highlight cards ---------- */
+html body .uff-front .uff-editorial-grid .uff-media-rail {
+  grid-auto-columns: calc((100% - 28px) / 3) !important;
+  gap: 14px !important;
+  /* room around the cards so their shadows and hover lift aren't cut off by the scrolling strip */
+  padding: 10px 10px 26px !important;
+  margin: -6px -10px -10px;
+  scroll-snap-type: x mandatory;
+  scroll-padding-inline: 10px;
+  scrollbar-width: thin;
+  scrollbar-color: var(--crest-gold) rgba(255, 240, 208, .08);
+}
+html body .uff-media-rail::-webkit-scrollbar { height: 6px; }
+html body .uff-media-rail::-webkit-scrollbar-track { background: rgba(255, 240, 208, .08); border-radius: 6px; }
+html body .uff-media-rail::-webkit-scrollbar-thumb { background: var(--crest-gold); border-radius: 6px; }
+html body .uff-media-card {
+  background: var(--crest-paper) !important;
+  border: 1px solid var(--crest-line) !important;
+  border-radius: 14px !important;
+  box-shadow: 0 0 0 1px rgba(255, 240, 208, .12), 0 8px 14px rgba(6, 8, 24, .3) !important;
+  color: var(--crest-ink) !important;
+  transition: transform .25s ease, box-shadow .25s ease;
+}
+html body .uff-media-card:hover, html body .uff-media-card:focus-visible {
+  transform: translateY(-4px);
+  box-shadow: 0 0 0 2px var(--crest-gold), 0 12px 18px rgba(6, 8, 24, .4) !important;
+}
+html body .uff-media-card > :is(.uff-graphic-art, .uff-media-art, .vod-thumb) { border-bottom: 2px solid var(--crest-gold); }
+html body .uff-graphic-art {
+  aspect-ratio: 16 / 10 !important;
+  background: radial-gradient(circle at 50% 40%, var(--crest-navy-2), var(--crest-night) 80%) !important;
+  isolation: isolate;
+}
+/* the graphic itself, blurred, fills the space around it */
+html body .uff-graphic-art::before {
+  content: "";
+  position: absolute;
+  inset: -16px;
+  z-index: -1;
+  background: var(--art, none) center / cover no-repeat;
+  filter: blur(16px) saturate(1.15) brightness(.7);
+  opacity: .8;
+}
+html body .uff-graphic-art img { position: relative; transition: transform .4s ease; }
+html body .uff-media-card:hover .uff-graphic-art img { transform: scale(1.05); }
+html body .uff-media-art.media-channel { background: radial-gradient(circle at 50% 45%, var(--crest-navy-2), var(--crest-night) 78%) !important; }
+html body .uff-media-art.media-clips { background: radial-gradient(circle at 50% 45%, #4a4566, var(--crest-night) 78%) !important; }
+html body .uff-media-art img {
+  width: 34% !important;
+  border-radius: 50%;
+  opacity: 1 !important;
+  box-shadow: 0 0 0 3px var(--crest-cream), 0 0 0 6px var(--crest-night), 0 0 0 7px var(--crest-cream-45), 0 14px 26px rgba(0, 0, 0, .45);
+  transition: transform .4s ease;
+}
+html body .uff-media-card:hover .uff-media-art img { transform: rotate(-8deg) scale(1.05); }
+html body .uff-media-art .media-play, html body .uff-media-card .vod-play {
+  background: var(--crest-gold) !important;
+  color: var(--crest-night) !important;
+  box-shadow: 0 0 0 3px rgba(20, 24, 49, .55) !important;
+}
+html body .uff-media-art .media-play svg { stroke: var(--crest-night) !important; }
+html body .uff-media-copy { padding: 12px 14px 14px !important; gap: 4px !important; }
+html body .uff-media-copy .uff-media-type { color: var(--crest-gold-ink) !important; font: 800 10px/1.2 var(--body) !important; letter-spacing: .14em !important; text-transform: uppercase; }
+html body .uff-media-copy h3 { color: var(--crest-ink) !important; font: 900 17px/1.08 var(--uff-display) !important; text-transform: uppercase; letter-spacing: .02em; }
+html body .uff-media-copy span { color: var(--crest-muted) !important; font: 600 11px/1.4 var(--body) !important; }
+
+/* ---------- Home: Explore the league ---------- */
+html body .uff-league-links .uff-quick-grid { grid-template-columns: repeat(3, minmax(0, 1fr)) !important; gap: 14px !important; }
+html body .uff-quick-grid > a {
+  position: relative;
+  overflow: hidden;
+  isolation: isolate;
+  display: grid !important;
+  grid-template-columns: 54px minmax(0, 1fr) auto;
+  align-items: center;
+  gap: 16px !important;
+  min-height: 96px;
+  padding: 18px 20px !important;
+  background:
+    radial-gradient(120% 150% at 100% 0%, rgba(216, 171, 76, .14), transparent 55%),
+    linear-gradient(135deg, var(--crest-navy), var(--crest-night)) !important;
+  border: 1px solid rgba(255, 240, 208, .2) !important;
+  border-radius: 16px !important;
+  box-shadow: var(--crest-ring), 0 12px 26px rgba(6, 8, 24, .35) !important;
+  color: var(--crest-cream) !important;
+  text-decoration: none;
+  transition: transform .25s ease, box-shadow .25s ease, border-color .25s ease;
+}
+/* a big faint star in the corner of each tile */
+html body .uff-quick-grid > a::after {
+  content: "";
+  position: absolute;
+  z-index: -1;
+  right: -22px;
+  bottom: -30px;
+  width: 118px;
+  height: 118px;
+  background: var(--crest-cream);
+  opacity: .05;
+  -webkit-mask: var(--crest-star) center / contain no-repeat;
+  mask: var(--crest-star) center / contain no-repeat;
+  transition: transform .45s ease, opacity .3s ease;
+}
+html body .uff-quick-grid > a:hover, html body .uff-quick-grid > a:focus-visible {
+  transform: translateY(-4px);
+  border-color: var(--crest-gold) !important;
+  box-shadow: 0 0 0 1px var(--crest-gold), 0 0 0 6px rgba(216, 171, 76, .12), 0 20px 36px rgba(6, 8, 24, .5) !important;
+}
+html body .uff-quick-grid > a:hover::after { transform: rotate(22deg) scale(1.12); opacity: .1; }
+html body .uff-quick-grid .uff-tool-icon {
+  width: 54px !important;
+  height: 54px !important;
+  flex-basis: 54px !important;
+  border-radius: 50% !important;
+  background: var(--crest-night) !important;
+  color: var(--crest-gold) !important;
+  box-shadow: 0 0 0 2px var(--crest-gold), 0 0 0 5px var(--crest-night), 0 0 0 6px var(--crest-cream-45);
+  transition: background .25s ease, color .25s ease;
+}
+html body .uff-quick-grid .uff-tool-icon .icon { width: 24px !important; height: 24px !important; }
+html body .uff-quick-grid > a:hover .uff-tool-icon { background: var(--crest-gold) !important; color: var(--crest-night) !important; }
+html body .uff-quick-grid .uff-tool-label strong { font: 900 23px/1 var(--uff-display) !important; text-transform: uppercase; letter-spacing: .02em; color: var(--crest-cream) !important; }
+html body .uff-quick-grid .uff-tool-label small { display: block; margin-top: 6px !important; color: var(--crest-cream-70) !important; font: 600 12px/1.3 var(--body) !important; letter-spacing: .02em; }
+html body .uff-quick-grid .uff-tool-arrow { color: var(--crest-gold) !important; font-size: 28px !important; line-height: 1; transition: transform .25s ease; }
+html body .uff-quick-grid > a:hover .uff-tool-arrow { transform: translateX(5px); }
+
+/* ---------- Home: Player tools (inside a paper card) ---------- */
+html body .uff-tool-list > a {
+  background: var(--crest-paper) !important;
+  border: 1px solid var(--crest-line) !important;
+  border-radius: 12px !important;
+  color: var(--crest-ink) !important;
+  transition: transform .2s ease, border-color .2s ease, background .2s ease;
+}
+html body .uff-tool-list > a:hover { transform: translateY(-2px); background: var(--crest-paper-2) !important; border-color: var(--crest-gold) !important; }
+html body .uff-tool-list .uff-tool-icon {
+  border-radius: 50% !important;
+  background: var(--crest-navy) !important;
+  color: var(--crest-gold) !important;
+  box-shadow: 0 0 0 2px var(--crest-paper), 0 0 0 3px var(--crest-line);
+}
+html body .uff-tool-list .uff-tool-label strong { color: var(--crest-ink) !important; font-weight: 800 !important; }
+html body .uff-tool-list .uff-tool-label small { color: var(--crest-muted) !important; }
+html body .uff-tool-list .uff-tool-arrow { color: var(--crest-gold-ink) !important; }
+
+/* ---------- Home: Latest moves ---------- */
+html body .uff-wire-head {
+  background: linear-gradient(180deg, var(--crest-paper), var(--crest-paper-2)) !important;
+  border-bottom: 2px solid var(--crest-ink) !important;
+}
+html body .uff-wire-head .uff-wire-kicker { color: var(--crest-gold-ink) !important; letter-spacing: .18em !important; }
+html body .uff-wire-head h2 {
+  display: flex;
+  align-items: center;
+  gap: 9px;
+  margin-top: 4px !important;
+  color: var(--crest-ink) !important;
+  font: 900 24px/1.05 var(--uff-display) !important;
+  text-transform: uppercase;
+  letter-spacing: .02em !important;
+}
+html body .uff-wire-head h2::before {
+  content: "";
+  flex: none;
+  width: 15px;
+  height: 15px;
+  background: var(--crest-gold-ink);
+  -webkit-mask: var(--crest-star) center / contain no-repeat;
+  mask: var(--crest-star) center / contain no-repeat;
+}
+html body :is(.uff-wire-head, .uff-wire-foot) a { font: 800 11px/1 var(--body) !important; letter-spacing: .12em; text-transform: uppercase; }
+html body .uff-wire-foot { background: var(--crest-paper-3) !important; border-top: 1px solid var(--crest-line) !important; }
+html body .uff-wire .uff-tx-card { transition: background .2s ease; }
+
+/* ---------- "New updates" pill ---------- */
+html body .live-update {
+  background: var(--crest-night) !important;
+  color: var(--crest-cream) !important;
+  border: 1px solid var(--crest-gold) !important;
+  border-radius: 999px !important;
+  padding: 12px 20px !important;
+  box-shadow: 0 0 0 4px rgba(20, 24, 49, .55), 0 16px 32px rgba(0, 0, 0, .45) !important;
+  font: 800 12px/1 var(--body) !important;
+  letter-spacing: .1em;
+  text-transform: uppercase;
+}
+html body .live-update:hover { background: var(--crest-navy) !important; filter: none !important; }
+html body .live-update .live-dot { background: var(--crest-gold) !important; box-shadow: 0 0 0 3px rgba(216, 171, 76, .3) !important; animation: crest-pulse 1.6s ease-in-out infinite; }
+@keyframes crest-pulse { 50% { box-shadow: 0 0 0 7px rgba(216, 171, 76, 0); } }
+
 /* ---------- Footer ---------- */
 html body .crest-footer {
   margin-top: 56px;
@@ -956,6 +1146,8 @@ html body:not(.is-playoff) .team-page .tp-next-team .muted { color: inherit !imp
   html body .crest-footer-brand img { width: 72px; height: 72px; }
   html body .crest-footer-brand strong { font-size: 28px; }
   html body .uff-news-nav { border-radius: 16px !important; overflow-x: auto; }
+  html body .uff-front .uff-editorial-grid .uff-media-rail { grid-auto-columns: calc((100% - 14px) / 2) !important; }
+  html body .uff-league-links .uff-quick-grid { grid-template-columns: repeat(2, minmax(0, 1fr)) !important; }
   html body .uff-news-nav a { padding: 11px 12px !important; flex: 1 0 auto; }
 }
 @media (max-width: 520px) {
@@ -964,8 +1156,17 @@ html body:not(.is-playoff) .team-page .tp-next-team .muted { color: inherit !imp
   html body .crest-btn { padding: 12px 16px; font-size: 12px; }
   html body .crest-footer-nav { grid-template-columns: repeat(2, minmax(0, 1fr)); }
   html body .page-head h1 { font-size: clamp(38px, 12vw, 52px) !important; }
+  html body .uff-front .uff-editorial-grid .uff-media-rail { grid-auto-columns: 74% !important; }
+  html body .uff-league-links .uff-quick-grid { gap: 10px !important; }
+  html body .uff-quick-grid > a { grid-template-columns: minmax(0, 1fr); gap: 12px !important; min-height: 0; padding: 16px 14px !important; align-content: start; }
+  html body .uff-quick-grid .uff-tool-icon { width: 44px !important; height: 44px !important; flex-basis: 44px !important; }
+  html body .uff-quick-grid .uff-tool-icon .icon { width: 20px !important; height: 20px !important; }
+  html body .uff-quick-grid .uff-tool-label strong { font-size: 19px !important; }
+  html body .uff-quick-grid .uff-tool-label small { font-size: 11px !important; }
+  html body .uff-quick-grid .uff-tool-arrow { position: absolute; top: 14px; right: 14px; font-size: 24px !important; }
 }
 @media (prefers-reduced-motion: reduce) {
-  html body .crest-hero-copy, html body .crest-hero-badge, html body .crest-hero-ring { animation: none !important; }
+  html body .crest-hero-copy, html body .crest-hero-badge, html body .crest-hero-ring, html body .live-update .live-dot { animation: none !important; }
+  html body :is(.uff-media-card, .uff-quick-grid > a, .uff-tool-list > a), html body :is(.uff-media-card, .uff-quick-grid > a, .uff-tool-list > a) * { transition: none !important; }
   html body .site-head .brand img, html body .crest-hero-badge img { transition: none !important; }
 }

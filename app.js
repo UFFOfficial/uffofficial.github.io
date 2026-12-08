@@ -1270,7 +1270,9 @@
   }
   function featuredGraphics() {
     if (!GFX.length) return `<section class="uff-media-section"><div class="feed-heading"><h2>League graphics</h2><a href="#/gfx">Gallery →</a></div><p class="muted">${esc(graphicsStatus())}</p></section>`;
-    return `<section class="uff-media-section"><div class="feed-heading"><h2>League graphics</h2><a href="#/gfx">Gallery →</a></div><div class="uff-media-rail graphics-rail">${GFX.slice(0,5).map((g,i)=>`<button type="button" class="uff-media-card" data-gfx-open="${i}"><div class="uff-graphic-art"><img src="${esc(gfxSrc(g.image))}" alt="${esc(g.title||"League graphic")}" loading="lazy"></div><div class="uff-media-copy"><h3>${esc(g.title||"League graphic")}</h3></div></button>`).join("")}</div></section>`;
+    // The first graphic is already the featured artwork above, so the rail starts with the next ones
+    const rail=GFX.map((g,i)=>[g,i]).slice(GFX.length>1?1:0,7);
+    return `<section class="uff-media-section"><div class="feed-heading"><h2>League graphics</h2><a href="#/gfx">Gallery →</a></div><div class="uff-media-rail graphics-rail">${rail.map(([g,i])=>`<button type="button" class="uff-media-card" data-gfx-open="${i}"><div class="uff-graphic-art" style="--art:url(&quot;${esc(gfxSrc(g.image))}&quot;)"><img src="${esc(gfxSrc(g.image))}" alt="${esc(g.title||"League graphic")}" loading="lazy"></div><div class="uff-media-copy"><small class="uff-media-type">UFF graphics · No. ${String(i+1).padStart(2,"0")}</small><h3>${esc(g.title||"League graphic")}</h3></div></button>`).join("")}</div></section>`;
   }
 
   const SOCIAL_ICONS = {
@@ -1312,8 +1314,8 @@
     const upcoming=games.filter(({g})=>!Array.isArray(g.score));
     const completed=games.length-upcoming.length;
     const next=upcoming[0];
-    const tools=[["compare","compare","Player comparison","Compare two careers"],["build","teams","Build a Team","Create your lineup"],["legacy","bowl","Legacy rankings","Career achievements"],["predictions","predict","Predictions","Make your picks"]];
-    const quick=[["teams","teams","Teams"],["players","user","Players"],["standings","scores","Standings"],["awards","bowl","Awards"],["bowls","bowl","Past bowls"],["shop","shop","Shop"]];
+    const tools=[["compare","compare","Player comparison","Compare two careers"],["build","football","Build a Team","Create your lineup"],["legacy","legacy","Legacy rankings","Career achievements"],["predictions","predict","Predictions","Make your picks"]];
+    const quick=[["teams","teams","Teams",`All ${TEAMS.length} franchises`],["players","user","Players","Profiles and careers"],["standings","standings","Standings","Conference races"],["awards","awards","Awards","Season honors"],["bowls","scores","Past bowls","Every champion"],["shop","shop","Shop","Official gamepasses"]];
     const cards=(items,cls)=>`<div class="${cls}">${items.map(([path,ic,title,sub])=>`<a href="#/${path}"><span class="uff-tool-icon">${icon(ic)}</span><span class="uff-tool-label"><strong>${title}</strong>${sub?`<small>${sub}</small>`:""}</span><span class="uff-tool-arrow" aria-hidden="true">›</span></a>`).join("")}</div>`;
     return `
       <div class="home ref-home uff-front"><div class="wrap dashboard-wrap">

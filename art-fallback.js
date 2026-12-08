@@ -37,9 +37,10 @@
       if(step<4){el.dataset.uffArtStep="4";el.src="gfx-unavailable.svg";return;}
       return;
     }
-    if(el.dataset.uffFallback==="1"&&path.startsWith("logos/")){
-      // Neither copy exists any more: bowl logos become the league crest, team logos a crest-style monogram
-      el.dataset.uffFallback="2";
+    if(path.startsWith("logos/")&&el.dataset.uffFallback!=="2"){
+      // These files are gone from both this repo and the old uffleague repo: bowl logos become the league
+      // crest, team logos a crest-style monogram. Clear any inline onerror so it can't swap in the plain crest.
+      el.dataset.uffFallback="2";el.onerror=null;
       if(path.startsWith("logos/bowls/")){el.src="logo-main.png";return;}
       const slug=path.split("/").pop().replace(/\.[a-z]+$/i,"");
       const ini=slug.split("-").filter(Boolean).map(w=>w[0]).join("").slice(0,3).toUpperCase()||"UFF";
