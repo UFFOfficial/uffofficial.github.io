@@ -1308,26 +1308,20 @@
     const cards=(items,cls)=>`<div class="${cls}">${items.map(([path,ic,title,sub])=>`<a href="#/${path}"><span class="uff-tool-icon">${icon(ic)}</span><span class="uff-tool-label"><strong>${title}</strong>${sub?`<small>${sub}</small>`:""}</span><span class="uff-tool-arrow" aria-hidden="true">›</span></a>`).join("")}</div>`;
     return `
       <div class="home ref-home uff-front"><div class="wrap dashboard-wrap">
-        <section class="uff-frontpage"><div class="uff-frontpage-mast"><div><div class="uff-frontpage-edition">UNITED FLAG FOOTBALL · SEASON ${roman(LEAGUE.season)}</div><h1>League Central</h1></div><a class="uff-frontpage-all" href="#/teams"><b>${TEAMS.length}</b><span>FRANCHISES</span></a></div><nav class="uff-frontpage-nav">${[["scores","scores","Scores"],["schedule","schedule","Schedule"],["standings","standings","Standings"],["stats","stats","Player stats"]].map(([path,ic,label])=>`<a href="#/${path}"><span class="uff-frontpage-icon">${icon(ic)}</span><strong>${label}</strong></a>`).join("")}</nav></section>
+        <header class="uff-editorial-head"><div><div class="uff-edition">UFF / SEASON ${roman(LEAGUE.season)}</div><h1>League dashboard</h1><p>Scores, standings and the latest around the league.</p></div><a href="#/teams" class="uff-edition-count"><b>${TEAMS.length}</b> active teams ↗</a></header>
+<nav class="uff-editorial-nav" aria-label="League shortcuts">${[["scores","Scores"],["schedule","Schedule"],["standings","Standings"],["stats","Player stats"],["teams","Teams"],["gfx","Graphics"]].map(([path,label])=>`<a href="#/${path}">${label} <span>↗</span></a>`).join("")}</nav>
 ${scoreTicker()}
-        <div class="uff-home-rows"><div class="uff-home-pair uff-stat-row">
-            <section class="hx-area-lead">${leadersPanel()}</section>
-            <section class="hx-area-rank">${powerRankingsPanel()}</section>
-          </div>
-          <div class="uff-home-pair uff-overview-row">
-            <section class="feed-section uff-match-center"><div class="feed-heading"><h2>Match center</h2><a href="#/scores">All scores →</a></div>
+<div class="uff-editorial-grid"><div class="uff-editorial-main">
+<section class="feed-section uff-match-center"><div class="feed-heading"><h2>Match center</h2><a href="#/scores">All scores →</a></div>
               ${!games.length?`<div class="uff-match-state"><b>Match schedule</b><p>No games scheduled yet.</p><a href="#/schedule">View schedule →</a></div>`:next?`<a class="uff-next-match" href="#/schedule/${next.wk.week}"><small>UPCOMING · WEEK ${next.wk.week}</small><strong>${esc(next.g.teams.join(" vs "))}</strong><span>${esc(next.g.date||next.g.time||"Time not announced")}</span></a>`:`<a class="uff-next-match" href="#/scores"><small>RESULTS</small><strong>Latest games</strong><span>View final scores →</span></a>`}
               ${games.length?gamesPanel():""}
             </section>
-            <section class="feed-section uff-tool-section"><div class="feed-heading"><h2>Player tools</h2></div>${cards(tools,"uff-tool-list")}</section>
-          </div>
-          <section class="uff-home-news">${mediaPanel()}</section>
-          ${legacyMediaPanel()}
-          
-          ${featuredGraphics()}
-          <section class="uff-moves-row">${movesPanel()}</section>
-        </div>
-        <section class="uff-tool-section uff-league-links"><div class="feed-heading"><h2>Explore the league</h2></div>${cards(quick,"uff-quick-grid")}</section>
+            <section class="uff-home-news">${mediaPanel()}</section>
+<section class="hx-area-lead">${leadersPanel()}</section>
+${featuredGraphics()}
+${legacyMediaPanel()}
+</div><aside class="uff-editorial-side"><section class="hx-area-rank">${powerRankingsPanel()}</section><section class="uff-moves-row">${movesPanel()}</section><section class="feed-section uff-tool-section"><div class="feed-heading"><h2>Player tools</h2></div>${cards(tools,"uff-tool-list")}</section></aside></div>
+<section class="uff-tool-section uff-league-links"><div class="feed-heading"><h2>Explore the league</h2></div>${cards(quick,"uff-quick-grid")}</section>
       </div></div>`;
   }
 
