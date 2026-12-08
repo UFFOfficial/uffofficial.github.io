@@ -1308,16 +1308,16 @@
     const cards=(items,cls)=>`<div class="${cls}">${items.map(([path,ic,title,sub])=>`<a href="#/${path}"><span class="uff-tool-icon">${icon(ic)}</span><span class="uff-tool-label"><strong>${title}</strong>${sub?`<small>${sub}</small>`:""}</span><span class="uff-tool-arrow" aria-hidden="true">›</span></a>`).join("")}</div>`;
     return `
       <div class="home ref-home uff-front"><div class="wrap dashboard-wrap">
-        <header class="uff-editorial-head"><div><div class="uff-edition">UFF / SEASON ${roman(LEAGUE.season)}</div><h1>League dashboard</h1><p>Scores, standings and the latest around the league.</p></div><a href="#/teams" class="uff-edition-count"><b>${TEAMS.length}</b> active teams ↗</a></header>
-<nav class="uff-editorial-nav" aria-label="League shortcuts">${[["scores","Scores"],["schedule","Schedule"],["standings","Standings"],["stats","Player stats"],["teams","Teams"],["gfx","Graphics"]].map(([path,label])=>`<a href="#/${path}">${label} <span>↗</span></a>`).join("")}</nav>
+        <header class="uff-news-mast"><span>UNITED FLAG FOOTBALL / SEASON ${roman(LEAGUE.season)}</span><h1>Inside UFF</h1><a href="#/teams">${TEAMS.length} teams · Explore league ↗</a></header>
+<nav class="uff-news-nav" aria-label="League shortcuts">${[["scores","Scores"],["schedule","Schedule"],["standings","Standings"],["stats","Stats"],["gfx","Gallery"]].map(([path,label])=>`<a href="#/${path}">${label}</a>`).join("")}</nav>
 ${scoreTicker()}
-<div class="uff-editorial-grid"><div class="uff-editorial-main">
+<div class="uff-editorial-grid"><div class="uff-editorial-main"><section class="uff-cover-story">${GFX.length?`<button type="button" data-gfx-open="0" class="uff-cover-art"><img src="${esc(gfxSrc(GFX[0].image))}" alt="Featured league artwork"><span>UFF NETWORK / FEATURED ARTWORK</span></button>`:""}<div class="uff-cover-caption"><div><small>THE LEAGUE WIRE</small><h2>Latest from UFF</h2></div><a href="#/gfx">Gallery ↗</a></div></section>
+<section class="hx-area-lead">${leadersPanel()}</section>
 <section class="feed-section uff-match-center"><div class="feed-heading"><h2>Match center</h2><a href="#/scores">All scores →</a></div>
               ${!games.length?`<div class="uff-match-state"><b>Match schedule</b><p>No games scheduled yet.</p><a href="#/schedule">View schedule →</a></div>`:next?`<a class="uff-next-match" href="#/schedule/${next.wk.week}"><small>UPCOMING · WEEK ${next.wk.week}</small><strong>${esc(next.g.teams.join(" vs "))}</strong><span>${esc(next.g.date||next.g.time||"Time not announced")}</span></a>`:`<a class="uff-next-match" href="#/scores"><small>RESULTS</small><strong>Latest games</strong><span>View final scores →</span></a>`}
               ${games.length?gamesPanel():""}
             </section>
             <section class="uff-home-news">${mediaPanel()}</section>
-<section class="hx-area-lead">${leadersPanel()}</section>
 ${featuredGraphics()}
 ${legacyMediaPanel()}
 </div><aside class="uff-editorial-side"><section class="hx-area-rank">${powerRankingsPanel()}</section><section class="uff-moves-row">${movesPanel()}</section><section class="feed-section uff-tool-section"><div class="feed-heading"><h2>Player tools</h2></div>${cards(tools,"uff-tool-list")}</section></aside></div>
