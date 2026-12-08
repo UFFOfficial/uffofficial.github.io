@@ -1308,13 +1308,9 @@
     const cards=(items,cls)=>`<div class="${cls}">${items.map(([path,ic,title,sub])=>`<a href="#/${path}"><span class="uff-tool-icon">${icon(ic)}</span><span class="uff-tool-label"><strong>${title}</strong>${sub?`<small>${sub}</small>`:""}</span><span class="uff-tool-arrow" aria-hidden="true">›</span></a>`).join("")}</div>`;
     return `
       <div class="home ref-home uff-front"><div class="wrap dashboard-wrap">
-        <section class="uff-frontpage" aria-label="League overview">
-          <div class="uff-frontpage-mast"><div><div class="uff-frontpage-edition"><span>UNITED FLAG FOOTBALL</span><span>SEASON ${roman(LEAGUE.season)}</span></div><h1>League Central<span>.</span></h1></div><a class="uff-frontpage-all" href="#/teams"><b>${TEAMS.length}</b><span>FRANCHISES</span><span aria-hidden="true">↗</span></a></div>
-          <nav class="uff-frontpage-nav" aria-label="League shortcuts">
-            ${[["scores","scores","Scores"],["schedule","schedule","Schedule"],["standings","standings","Standings"],["stats","stats","Player stats"]].map(([path,ic,label])=>`<a href="#/${path}"><span class="uff-frontpage-icon">${icon(ic)}</span><strong>${label}</strong><span class="uff-frontpage-arrow" aria-hidden="true">↗</span></a>`).join("")}
-          </nav>
-        </section>
-        ${scoreTicker()}
+        <section class="uff-stadium-mast"><div class="uff-mast-copy"><div class="uff-mast-kicker">UNITED FLAG FOOTBALL / SEASON ${roman(LEAGUE.season)}</div><h1>THE HOME<br>OF <em>UFF.</em></h1><p>Every game. Every player. Every moment.</p><div class="uff-mast-actions"><a href="#/scores">Match center ↗</a><a href="#/stats">Player stats ↗</a></div></div><div class="uff-mast-mark"><img src="logo-main.png" alt="UFF"><span>${TEAMS.length} FRANCHISES · ONE LEAGUE</span></div></section>
+<nav class="uff-mast-nav" aria-label="League shortcuts">${[["schedule","Schedule"],["standings","Standings"],["teams","Franchises"],["gfx","Graphics"]].map(([path,label])=>`<a href="#/${path}">${label}<span>↗</span></a>`).join("")}</nav>
+${scoreTicker()}
         <div class="uff-home-rows">
           <div class="uff-home-pair uff-overview-row">
             <section class="feed-section uff-match-center"><div class="feed-heading"><h2>Match center</h2><a href="#/scores">All scores →</a></div>
