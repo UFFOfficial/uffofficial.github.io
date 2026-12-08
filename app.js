@@ -145,7 +145,7 @@
       const list=data.teams[team];
       if(!Array.isArray(list))throw Error("Missing team roster");
       for(const name of list){
-        if(typeof name!=="string"||!/^[A-Za-z0-9_]{3,20}$/.test(name)||names.has(name.toLowerCase()))throw Error("Invalid or duplicate roster name");
+        if(typeof name!=="string"||!/^(?:[A-Za-z0-9_]{3,20}|roblox_user_\d{1,20})$/i.test(name)||names.has(name.toLowerCase()))throw Error("Invalid or duplicate roster name");
         names.set(name.toLowerCase(),{name,team});
       }
     }
@@ -171,7 +171,7 @@
     return matches.length===1?matches[0]:null;
   }
   function rosterStatus(){
-    return verifiedRoster?`<div class="roster-sync-status"><strong>VERIFIED ROSTER SNAPSHOT</strong><span>${verifiedRoster.totalPlayers} linked Roblox accounts across ${expectedRosterTeams.length} teams. Some accounts still require review; signings and releases are not yet refreshed automatically.</span></div>`:`<div class="roster-sync-status roster-sync-warning"><strong>ROSTER UNAVAILABLE</strong><span>The verified snapshot could not be loaded. Team assignments may be incomplete.</span></div>`;
+    return verifiedRoster?`<div class="roster-sync-status"><strong>VERIFIED ROSTER SNAPSHOT</strong><span>${verifiedRoster.totalPlayers} linked Roblox accounts across ${expectedRosterTeams.length} teams. ${verifiedRoster.source === "Nova" ? "Automatically synchronized from Nova." : "Some accounts still require review; this is the fallback snapshot."}</span></div>`:`<div class="roster-sync-status roster-sync-warning"><strong>ROSTER UNAVAILABLE</strong><span>The verified snapshot could not be loaded. Team assignments may be incomplete.</span></div>`;
   }
   // Old name -> the name a player goes by now (lowercase keys): the aliases in data.js, then the Discord bot's renames
   // (Discord name -> Roblox username), in the order they came in. rawAlias() follows these.
