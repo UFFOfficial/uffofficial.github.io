@@ -64,7 +64,7 @@ body.uffx-search-open { overflow: hidden; }
 .peek-top .player-art img { width: 100% !important; height: 100% !important; object-fit: cover; }
 .peek-top > .team-logo, .peek-top > img { width: 34px !important; height: 34px !important; flex: none; object-fit: contain; }
 .peek-label { font: 700 10px/1 var(--head, Oswald, sans-serif); letter-spacing: .16em; color: #ff8da0; margin: 12px 0 6px; }
-.peek-line { display: grid; grid-template-columns: 52px repeat(3, 1fr); align-items: center; gap: 6px; padding: 6px 0; border-top: 1px solid var(--uffx-line); }
+.peek-line { display: grid; grid-template-columns: 62px repeat(3, 1fr); align-items: center; gap: 6px; padding: 6px 0; border-top: 1px solid var(--uffx-line); }
 .peek-line b { font: 700 12px var(--head, Oswald, sans-serif); letter-spacing: .06em; color: #fff; }
 .peek-line span { display: grid; font-size: 10px; color: var(--uffx-muted); text-transform: uppercase; letter-spacing: .05em; }
 .peek-line em { font: 700 15px/1.15 var(--head, Oswald, sans-serif); font-style: normal; color: #fff; letter-spacing: 0; }
@@ -95,7 +95,164 @@ a.directory-card:hover { transform: translateY(-2px); border-color: var(--uffx-r
 .uffx-top svg { width: 20px; height: 20px; fill: none; stroke: currentColor; stroke-width: 2.4; stroke-linecap: round; stroke-linejoin: round; }
 @media (max-width: 760px) { .uffx-top { bottom: 84px; right: 12px; width: 40px; height: 40px; } }
 
+/* Preview card actions + the phone version (a sheet along the bottom) */
+.peek-actions { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; margin-top: 10px; }
+.peek-actions a { display: grid; place-items: center; min-height: 34px; border-radius: 7px; font: 700 12px var(--body, Inter, sans-serif); letter-spacing: .04em;
+  text-transform: uppercase; text-decoration: none !important; color: #fff !important; border: 1px solid var(--uffx-line); background: var(--uffx-panel-2); transition: background .12s, border-color .12s; }
+.peek-actions a:first-child { background: var(--uffx-red); border-color: var(--uffx-red); }
+.peek-actions a:hover { border-color: #fff6; }
+.uffx-peek.uffx-peek--sheet { position: fixed; left: 10px !important; right: 10px; bottom: 74px; top: auto !important; width: auto; max-width: 520px; margin: 0 auto;
+  padding: 14px; transform: translateY(24px); box-shadow: 0 -10px 40px rgba(0, 0, 0, .55); }
+.uffx-peek.uffx-peek--sheet.open { transform: none; }
+.uffx-peek--sheet .peek-actions a { min-height: 42px; font-size: 13px; }
+@media (hover: none) { #app a[href^="#/players/"] { -webkit-touch-callout: none; } }
+
+/* Random player (search box, before you type) */
+.uffx-random { display: flex; align-items: center; gap: 12px; width: 100%; margin-top: 4px; padding: 9px 10px; border: 1px dashed var(--uffx-line); border-radius: 8px;
+  background: none; color: var(--uffx-ink); text-align: left; cursor: pointer; font: inherit; transition: border-color .12s, background .12s; }
+.uffx-random:hover, .uffx-random:focus-visible { border-color: var(--uffx-red); background: var(--uffx-panel-2); outline: 0; }
+.uffx-random svg { width: 36px; height: 36px; padding: 7px; flex: none; border-radius: 8px; background: #1a2744; fill: none; stroke: #ff8da0; stroke-width: 1.8; transition: transform .35s cubic-bezier(.3, 1.6, .5, 1); }
+.uffx-random:hover svg { transform: rotate(-20deg) scale(1.06); }
+.uffx-random span { display: grid; }
+.uffx-random small { color: var(--uffx-muted); font-size: 12px; }
+
+/* Ranked column: slim bar sized against the leader */
+#app td.uffx-bar { position: relative; }
+#app td.uffx-bar::after { content: ""; position: absolute; left: 10%; bottom: 7px; height: 3px; width: calc(var(--uffx-bar) * .8); border-radius: 2px;
+  background: var(--uffx-red); opacity: .85; transform-origin: left center; animation: uffx-bar .7s cubic-bezier(.2, .8, .3, 1) both; pointer-events: none; }
+@keyframes uffx-bar { from { transform: scaleX(0); } }
+
+/* Share buttons */
+.uffx-share { display: inline-flex; align-items: center; gap: 6px; cursor: pointer; font: inherit; }
+.uffx-share svg { width: 15px; height: 15px; fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
+.ph-btn.uffx-share { border: 0; }
+.tp-share.uffx-share { margin-top: 12px; padding: 7px 13px; border-radius: 999px; border: 1px solid #ffffff55; background: #0b142599; color: #fff;
+  font: 700 12px var(--body, Inter, sans-serif); letter-spacing: .04em; text-transform: uppercase; backdrop-filter: blur(4px); transition: background .15s, border-color .15s; }
+.tp-share.uffx-share:hover { background: var(--uffx-red); border-color: var(--uffx-red); }
+
+/* Toasts */
+.uffx-toasts { position: fixed; left: 50%; bottom: 26px; z-index: 1100; display: grid; gap: 8px; transform: translateX(-50%); pointer-events: none; }
+.uffx-toast { padding: 10px 16px; border-radius: 8px; background: var(--uffx-panel); color: #fff; border: 1px solid var(--uffx-line); border-left: 4px solid var(--uffx-red);
+  font: 600 13px var(--body, Inter, sans-serif); box-shadow: 0 10px 30px rgba(0, 0, 0, .45); opacity: 0; transform: translateY(10px); transition: opacity .2s, transform .2s; }
+.uffx-toast.show { opacity: 1; transform: none; }
+@media (max-width: 760px) { .uffx-toasts { bottom: 86px; } }
+
+/* Team cards: tilt + a light sheen that follows the mouse */
+.fv-card { position: relative; will-change: transform; }
+.fv-card.uffx-tilting { transition: transform .08s linear, border-color .2s; }
+.fv-card::after { content: ""; position: absolute; inset: 0; pointer-events: none; opacity: 0; transition: opacity .2s;
+  background: radial-gradient(circle at var(--uffx-gx, 50%) var(--uffx-gy, 50%), rgba(255, 255, 255, .16), transparent 55%); }
+.fv-card.uffx-tilting::after { opacity: 1; }
+
+/* Keyboard shortcuts list */
+.uffx-help .uffx-search-panel { width: min(460px, 100%); padding: 0 0 8px; }
+.uffx-help-head { display: flex; justify-content: space-between; align-items: center; padding: 14px 16px; border-bottom: 1px solid var(--uffx-line);
+  font: 700 18px var(--head, Oswald, sans-serif); text-transform: uppercase; letter-spacing: .03em; }
+.uffx-help-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 2px 14px; padding: 10px 16px; }
+.uffx-help-grid div { display: flex; justify-content: space-between; align-items: center; gap: 8px; padding: 7px 0; border-bottom: 1px solid #ffffff0d; font-size: 13px; color: var(--uffx-ink); }
+.uffx-help-grid span { display: flex; gap: 3px; align-items: center; color: var(--uffx-muted); font-size: 11px; }
+
+/* ===== Team pages (accents use the team's own colors: --team / --glow from the page) ===== */
+
+/* Header: logo leans toward the mouse, the faded logo drifts the other way; tiles lift */
+.team-page .tp-hero img.tp-logo { translate: calc(var(--uffx-px, 0) * 16px) calc(var(--uffx-py, 0) * 12px); transition: translate .25s ease-out; cursor: pointer; }
+.team-page .tp-hero .tp-ghost { translate: calc(var(--uffx-px, 0) * -26px) calc(var(--uffx-py, 0) * -18px); transition: translate .4s ease-out; }
+.team-page .tp-hero .tp-photo { scale: 1.04; translate: calc(var(--uffx-px, 0) * -14px) calc(var(--uffx-py, 0) * -10px); transition: translate .5s ease-out; }
+.team-page img.tp-logo.uffx-bounce { animation: uffx-logo-pop .6s cubic-bezier(.3, 1.6, .5, 1); }
+@keyframes uffx-logo-pop { 0% { scale: 1; rotate: 0deg; } 30% { scale: .86; rotate: -6deg; } 70% { scale: 1.1; rotate: 4deg; } 100% { scale: 1; rotate: 0deg; } }
+.uffx-spark { position: fixed; z-index: 1200; border-radius: 50%; pointer-events: none; box-shadow: 0 0 8px currentColor; }
+.team-page .tp-tile { transition: transform .18s ease, border-color .18s ease, box-shadow .18s ease; }
+.team-page .tp-tile:hover { transform: translateY(-3px); border-color: color-mix(in srgb, var(--glow) 70%, transparent); box-shadow: 0 10px 26px rgba(0, 0, 0, .35), 0 0 0 1px color-mix(in srgb, var(--glow) 25%, transparent); }
+.team-page .tp-tile:hover .tp-tile-ico { animation: uffx-wiggle .5s ease; }
+@keyframes uffx-wiggle { 30% { rotate: -12deg; } 60% { rotate: 8deg; } }
+
+/* Tabs: the new tab slides in from the side it sits on */
+.uffx-tab-next { animation: uffx-from-right .32s cubic-bezier(.2, .8, .3, 1) both; }
+.uffx-tab-prev { animation: uffx-from-left .32s cubic-bezier(.2, .8, .3, 1) both; }
+@keyframes uffx-from-right { from { opacity: 0; translate: 26px 0; } }
+@keyframes uffx-from-left { from { opacity: 0; translate: -26px 0; } }
+
+/* Roster filter bar */
+.uffx-roster-tools { display: flex; flex-wrap: wrap; align-items: center; gap: 10px 14px; padding: 12px 18px; border-top: 1px solid var(--line); }
+.uffx-chips { display: flex; gap: 6px; overflow-x: auto; scrollbar-width: none; max-width: 100%; }
+.uffx-chips button { flex: none; padding: 6px 12px; border-radius: 999px; border: 1px solid var(--edge, #d6c89f); background: transparent; color: var(--ink);
+  font: 600 12px var(--body, Inter, sans-serif); letter-spacing: .04em; cursor: pointer; transition: background .15s, color .15s, border-color .15s, transform .15s; }
+.uffx-chips button:hover { border-color: var(--team); }
+.uffx-chips button.on { background: var(--team); border-color: var(--team); color: var(--team-ink, #fff); box-shadow: 0 4px 14px color-mix(in srgb, var(--team) 40%, transparent); }
+.uffx-roster-find { display: flex; align-items: center; gap: 7px; flex: 1 1 170px; max-width: 260px; padding: 6px 11px; border: 1px solid var(--edge, #d6c89f); border-radius: 999px; }
+.uffx-roster-find:focus-within { border-color: var(--team); box-shadow: 0 0 0 3px color-mix(in srgb, var(--team) 22%, transparent); }
+.uffx-roster-find svg { width: 15px; height: 15px; flex: none; fill: none; stroke: var(--muted); stroke-width: 2; stroke-linecap: round; }
+.uffx-roster-find input { flex: 1; min-width: 0; border: 0; outline: 0; background: none; color: var(--ink); font: 500 13px var(--body, Inter, sans-serif); }
+.uffx-roster-count { margin-left: auto; font: 600 11px var(--body, Inter, sans-serif); letter-spacing: .1em; text-transform: uppercase; color: var(--muted); }
+.uffx-filtered { display: none !important; }
+.uffx-pop-in { animation: uffx-pop-in .3s cubic-bezier(.2, .8, .3, 1.2) both; }
+@keyframes uffx-pop-in { from { opacity: 0; scale: .92; } }
+.uffx-roster-none { margin: 0; padding: 26px 18px; text-align: center; color: var(--muted); }
+@media (max-width: 760px) { .uffx-roster-tools { padding: 10px 12px; } .uffx-roster-find { max-width: none; } .uffx-roster-count { margin-left: 0; } }
+
+/* Roster cards: corner button flips the card for career stats */
+.uffx-flip-btn { position: absolute; z-index: 3; right: 7px; top: 7px; width: 30px; height: 30px; display: grid; place-items: center; padding: 0; border-radius: 50%;
+  border: 1px solid #ffffff55; background: #0b1425b3; color: #fff; cursor: pointer; backdrop-filter: blur(4px); opacity: .85;
+  transition: opacity .15s, transform .3s cubic-bezier(.3, 1.5, .5, 1), background .15s; }
+.uffx-flip-btn svg { width: 15px; height: 15px; fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
+.rc:hover .uffx-flip-btn, .uffx-flip-btn:focus-visible { opacity: 1; }
+.uffx-flip-btn:hover { background: var(--team); border-color: var(--team); transform: rotate(180deg); }
+.rc.uffx-flipped .uffx-flip-btn { background: var(--team); border-color: var(--team); color: var(--team-ink, #fff); }
+.rc { transition: box-shadow .15s, transform .15s, rotate .15s ease-in; }
+.rc.uffx-flipping { transform: perspective(700px) rotateY(88deg) !important; transition: transform .15s ease-in; }
+.rc-back > * { flex-shrink: 0; }
+.rc-back { position: absolute; inset: 0; z-index: 2; display: none; flex-direction: column; gap: 3px; padding: 11px 11px 9px; overflow: hidden;
+  background: linear-gradient(160deg, color-mix(in srgb, var(--rc, #2f3f96) 55%, #0a0e1c), #0a0e1c 75%); color: #fff; border-top: 3px solid var(--rc, #2f3f96); }
+.rc.uffx-flipped .rc-back { display: flex; animation: uffx-unflip .18s ease-out; }
+@keyframes uffx-unflip { from { transform: perspective(700px) rotateY(-70deg); } }
+.rc-back > strong { font: 700 16px/1.1 var(--head, Oswald, sans-serif); text-transform: uppercase; padding-right: 34px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.rc-back-label { font: 700 9px var(--head, Oswald, sans-serif); letter-spacing: .16em; text-transform: uppercase; color: #ffffffa0; margin-top: 2px; }
+.rc-back .peek-line { grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 0 4px; padding: 3px 0; border-top-color: #ffffff22; }
+.rc-back .peek-line span { min-width: 0; overflow: hidden; }
+.rc-back .peek-line b { grid-column: 1 / -1; font-size: 10px; color: #ffffffb0; }
+.rc-back .peek-line span { font-size: 8.5px; color: #ffffffa0; }
+.rc-back .peek-line em { font-size: 14px; }
+.rc-back .peek-none { color: #ffffffb0; font-size: 12px; }
+.rc-back .peek-actions { margin-top: auto; gap: 6px; }
+.rc-back .peek-actions a { min-height: 28px; font-size: 10.5px; background: #ffffff14; border-color: #ffffff30; }
+.rc-back .peek-actions a:first-child { background: var(--team); border-color: var(--team); color: var(--team-ink, #fff) !important; }
+
+/* Team tables: sortable headers */
+.team-page table.uffx-sortable thead th { cursor: pointer; user-select: none; transition: color .12s; }
+.team-page table.uffx-sortable thead th:hover { color: var(--glow); }
+.team-page table.uffx-sortable thead th.uffx-sort-asc::after { content: " ▲"; font-size: .75em; color: var(--glow); }
+.team-page table.uffx-sortable thead th.uffx-sort-desc::after { content: " ▼"; font-size: .75em; color: var(--glow); }
+.team-page tr.uffx-row:hover > td { background-color: color-mix(in srgb, var(--team) 9%, transparent); }
+.team-page tr.uffx-row:hover > td:first-child { box-shadow: inset 3px 0 0 var(--team); }
+
+/* Division list + results rows react to hover */
+.team-page .st-row, .team-page .tp-res, .team-page .nw-row { transition: background-color .15s, padding-left .15s; }
+.team-page .st-row:not(.me):hover, .team-page .tp-res:hover, .team-page .nw-row:hover { background-color: color-mix(in srgb, var(--team) 8%, transparent); padding-left: 22px; }
+
+/* Next Game: live kickoff countdown */
+.uffx-countdown { margin: 4px 18px 18px; padding: 12px; border-radius: 10px; text-align: center; color: #fff;
+  background: linear-gradient(135deg, color-mix(in srgb, var(--team) 70%, #0a0e1c), #0a0e1c); }
+.uffx-cd-label { display: block; font: 700 11px var(--head, Oswald, sans-serif); letter-spacing: .2em; text-transform: uppercase; color: #ffffffc0; margin-bottom: 6px; }
+.uffx-cd-units { display: grid; grid-template-columns: repeat(4, 1fr); gap: 6px; }
+.uffx-cd-units span { display: grid; padding: 6px 0; border-radius: 7px; background: #ffffff14; }
+.uffx-cd-units b { font: 700 24px/1 var(--head, Oswald, sans-serif); font-variant-numeric: tabular-nums; }
+.uffx-cd-units small { font-size: 9px; letter-spacing: .12em; text-transform: uppercase; color: #ffffffa0; margin-top: 3px; }
+.uffx-countdown.live { animation: uffx-pulse 1.4s ease-in-out infinite; }
+@keyframes uffx-pulse { 50% { box-shadow: 0 0 0 6px color-mix(in srgb, var(--team) 30%, transparent); } }
+
+/* Phones: a press shows it was pressed */
+@media (hover: none) {
+  .fv-card, a.directory-card, .box-toggle, .hx-tab, .hx-scope button, .division-tabs a, .tp-tab, .ph-btn, .peek-actions a, .uffx-hit, .game-team, .stat-tools a { transition: transform .12s ease; }
+  .fv-card:active, a.directory-card:active, .box-toggle:active, .hx-tab:active, .hx-scope button:active, .division-tabs a:active, .tp-tab:active, .ph-btn:active,
+  .peek-actions a:active, .uffx-hit:active, .game-team:active, .stat-tools a:active { transform: scale(.96); }
+  tr.uffx-row:active > td { background-color: rgba(210, 31, 60, .12); }
+}
+
 @media (prefers-reduced-motion: reduce) {
+  #app td.uffx-bar::after { animation: none; }
+  .uffx-tab-next, .uffx-tab-prev, .uffx-pop-in, .rc.uffx-flipped .rc-back, .uffx-countdown.live { animation: none; }
+  .team-page .tp-hero img.tp-logo, .team-page .tp-hero .tp-ghost, .team-page .tp-hero .tp-photo { translate: none; }
+  .uffx-toast, .uffx-random svg { transition: none; }
   .uffx-reveal { opacity: 1; translate: none; transition: none; }
   .uffx-search, .uffx-search-panel, .uffx-peek, .uffx-top { transition: none; }
 }

@@ -23,6 +23,17 @@
       if(step<3&&known.has(path)){
         el.dataset.uffArtStep="3";el.src="https://cdn.jsdelivr.net/gh/uffleague/uffleague@9e8905f24b908c93baeca8aa804f32ede827bf41/"+path.replace("gfx/thumbs/","gfx/");return;
       }
+      // A team page's stadium photo that can't be found anywhere: drop it and show the plain header
+      // (with the big faded logo) instead of the "graphic unavailable" card over the team name
+      if(el.classList.contains("tp-photo")){
+        const hero=el.closest(".tp-hero");
+        if(hero){
+          hero.classList.remove("tp-hero--photo");hero.style.removeProperty("--glow");
+          const logo=hero.querySelector("img.tp-logo, .tp-logo img");
+          if(logo&&!hero.querySelector(".tp-ghost")){const g=document.createElement("img");g.className="tp-ghost";g.alt="";g.src=logo.src;hero.prepend(g);}
+        }
+        el.remove();return;
+      }
       if(step<4){el.dataset.uffArtStep="4";el.src="gfx-unavailable.svg";return;}
       return;
     }

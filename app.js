@@ -9765,15 +9765,34 @@ ${legacyMediaPanel()}
     peek(name) {
       const v = verifiedIdentity(name), n = v ? v.name : aliasName(name), low = n.toLowerCase();
       const t = currentTeam(n), pos = listedPositions(n);
-      // Their three best tabs (by fantasy points)
-      const lines = compareTabs("alltime").map(({ key, rows }) => ({ key, r: rows.get(low), cat: allTimeCat(key) }))
-        .filter((x) => x.r && x.cat).sort((a, b) => (Number(b.r.fpts) || 0) - (Number(a.r.fpts) || 0)).slice(0, 3)
-        .map(({ key, r, cat }) => {
-          const cols = cat.columns.filter(([k]) => k !== "gp" && r[k] != null).slice(0, 3);
-          return `<div class="peek-line"><b>${esc(key)}</b>${cols.map(([k, h]) => `<span><em>${typeof r[k] === "number" ? r[k].toLocaleString() : esc(r[k])}</em>${esc(h)}</span>`).join("")}</div>`;
-        });
+      const lines = this.career(n);
       return `<div class="peek-top">${playerArt(n)}<div><strong>${esc(n)}</strong><small>${t ? esc(t.name) : "Free agent / archive"}${pos.length ? ` · ${esc(pos.join(", "))}` : ""}</small></div>${t ? teamLogo(t) : ""}</div>
         ${lines.length ? `<div class="peek-label">All-time</div>${lines.join("")}` : '<p class="peek-none">No career stats yet</p>'}`;
+    },
+    // A player's three best all-time stat tabs (by fantasy points), as short lines
+    // (compact: leave out fantasy points, for small spaces like the team page's flipped roster cards)
+    career(name, max = 3, compact = false) {
+      const v = verifiedIdentity(name), low = (v ? v.name : aliasName(name)).toLowerCase();
+      return compareTabs("alltime").map(({ key, rows }) => ({ key, r: rows.get(low), cat: allTimeCat(key) }))
+        .filter((x) => x.r && x.cat).sort((a, b) => (Number(b.r.fpts) || 0) - (Number(a.r.fpts) || 0)).slice(0, max)
+        .map(({ key, r, cat }) => {
+          const cols = cat.columns.filter(([k]) => k !== "gp" && !(compact && k === "fpts") && r[k] != null).slice(0, 3);
+          return `<div class="peek-line"><b>${esc(key)}</b>${cols.map(([k, h]) => `<span><em>${typeof r[k] === "number" ? r[k].toLocaleString() : esc(r[k])}</em>${esc(h)}</span>`).join("")}</div>`;
+        });
+    },
+    // A team's next game with a known kickoff time: { at (ms), opp, week }
+    teamKickoff(slug) {
+      const t = TEAMS.find((x) => x.slug === slug);
+      if (!t) return null;
+      const next = teamSchedule(t).find(({ g }) => !Array.isArray(g.score));
+      if (!next) return null;
+      const at = Number(ptStart(next.g.id)) || Date.parse(ptStart(next.g.id) || "") || 0;
+      return at > Date.now() ? { at, opp: next.g.teams.find((n) => n !== t.name) || "", week: next.wk.week } : null;
+    },
+    // Someone with career stats, for the search box's Random player button
+    randomPlayer() {
+      const names = [...new Set(compareTabs("alltime").flatMap(({ rows }) => [...rows.values()].map((r) => r.player)))];
+      return names.length ? names[Math.floor(Math.random() * names.length)] : "";
     },
     fillAvatars: () => fillAvatars()
   };
