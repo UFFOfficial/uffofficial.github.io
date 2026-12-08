@@ -709,7 +709,15 @@
   /* ---------- Home ---------- */
 
   const HOME = LEAGUE.home || {};
-  const gfxSrc = (src) => `${src}${LEAGUE.logoVersion ? `?v=${LEAGUE.logoVersion}` : ""}`;
+  // The original gallery files are absent from this repository. Render the local,
+  // explicitly labeled placeholder directly until originals are restored.
+  const unavailableGalleryArt = new Set((HOME.gfx || []).map(g => String(g.image || "")).filter(p => /^gfx\//.test(p)));
+  const gfxSrc = (src) => {
+    const path = String(src || "");
+    const original = path.replace(/^gfx\/thumbs\//, "gfx/");
+    const resolved = unavailableGalleryArt.has(original) ? "gfx-unavailable.svg" : path;
+    return resolved + (LEAGUE.logoVersion ? (resolved.includes("?") ? "&" : "?") + "v=" + encodeURIComponent(LEAGUE.logoVersion) : "");
+  };
   const shortDate = (d) => new Date(`${d}T00:00:00`).toLocaleDateString("en-US", { month: "short", day: "numeric" });
   const teamByName = (name) => TEAMS.find((t) => t.name === name);
   const logoOr = (t, size = "", name = "") => (t ? teamLogo(t, size) : pastLogo(name) ? teamLogo({ name }, size) : `<img class="team-logo ${size}" src="${LEAGUE.brandLogo}" alt="">`);
