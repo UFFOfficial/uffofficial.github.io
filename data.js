@@ -18,7 +18,12 @@ const LEAGUE = {
     5: "logos/bowls/ufb-5.png", 6: "logos/bowls/ufb-6.png", 7: "logos/bowls/ufb-7.png"
   },
   // Logos for teams from past seasons that aren't in the league now (Past Bowls, Team of the Year, brackets)
+  retiredSeason8Teams: ["Tampa Bay Blackjacks","Sunny Isle Sea Serpents","Vice City Makos","Oklahoma City Warriors"],
   pastTeams: {
+    "Tampa Bay Blackjacks": "https://cdn.discordapp.com/emojis/1576361627438161980.png",
+    "Sunny Isle Sea Serpents": "https://cdn.discordapp.com/emojis/1542298579669098678.png",
+    "Vice City Makos": "https://cdn.discordapp.com/emojis/1573396967562813560.png",
+    "Oklahoma City Warriors": "https://cdn.discordapp.com/emojis/1574329951837093938.png",
     "Virginia Venom": "logos/past/virginia-venom.png",
     "Vicksburg Vortex": "logos/past/vicksburg-vortex.png",
     "Laredo Longhorns": "logos/past/laredo-longhorns.png",
@@ -63,6 +68,7 @@ const LEAGUE = {
   botCodes: { NY: "New York Dragons", OBS: "Obsidian Bay Orcas", SJ: "San Jose Scarecrows", HIGH: "Highridge Huskies", MIA: "Vice City Makos",
     JCK: "Jacksonville Dolphins", KY: "Key West Flamingos", TB: "Tampa Bay Blackjacks", VERM: "Vermont Valkyries" },
   pastTeamCodes: {
+    TBB: "Tampa Bay Blackjacks", TB: "Tampa Bay Blackjacks", SIS: "Sunny Isle Sea Serpents", VCM: "Vice City Makos", VICE: "Vice City Makos", MIA: "Vice City Makos", OKC: "Oklahoma City Warriors",
     DET: "Detroit Dynasty", PIT: "Pittsburg Sentinels", SEA: "Seattle Skyclaws", HAV: "Havana Toroccoros", TOR: "Toronto Maples",
     NO: "New Orleans Raiders", SCB: "Sarnia City Broncos", SF: "San Francisco Miners", VIE: "Vienna Angels", OLY: "Olympia Owls",
     NWP: "Novasota Wolf Pack", LBP: "Long Beach Pirates", CR: "Costa Rica Pumas", RCR: "Rose City Reapers", PLY: "Plymouth Huskies",
@@ -103,9 +109,9 @@ const LEAGUE = {
     ],
     news: [],
     powerRankings: ["New York Dragons", "Lua Lions", "Las Vegas Jackals", "Houston Toros", "Savannah Raiders",
-      "San Jose Scarecrows", "Louisville Lions", "Highridge Huskies", "Sunny Isle Sea Serpents", "Obsidian Bay Orcas",
-      "Vice City Makos", "Kansas City Jazz", "Vermont Valkyries", "Indiana Vipers", "Key West Flamingos",
-      "Jacksonville Dolphins", "Oklahoma City Warriors", "Tampa Bay Blackjacks", "Baltimore Bluejays", "Rose City Thunder"],
+      "San Jose Scarecrows", "Louisville Lions", "Highridge Huskies", "Obsidian Bay Orcas",
+      "Kansas City Jazz", "Vermont Valkyries", "Indiana Vipers", "Key West Flamingos",
+      "Jacksonville Dolphins", "Baltimore Bluejays", "Rose City Thunder"],
     // A "Playoff cut (prediction)" line under this many teams in Power Rankings (0 = no line)
     playoffCut: 14,
     // Teams that can't make the playoffs anymore (name or code): a "Playoff Ineligible" tag shows next to their name
@@ -607,13 +613,11 @@ const LEAGUE = {
             { name: "Baltimore Bluejays", code: "BAL", color: "#1f6fd1", color2: "#0b2559", logo: "https://cdn.discordapp.com/emojis/1573518976426836120.png", w: 0, l: 0, pf: 0, pa: 0, streak: "-" },
             { name: "Indiana Vipers", code: "IND", color: "#14295a", color2: "#f2b51c", logo: "https://cdn.discordapp.com/emojis/1571991721141600328.png", w: 0, l: 0, pf: 0, pa: 0, streak: "-" },
             { name: "Obsidian Bay Orcas", code: "OBO", color: "#16181f", color2: "#e6e7ea", logo: "https://cdn.discordapp.com/emojis/1569253616336904334.png", w: 0, l: 0, pf: 0, pa: 0, streak: "-" },
-            { name: "Tampa Bay Blackjacks", code: "TBB", color: "#1a1a1a", color2: "#d4202a", logo: "https://cdn.discordapp.com/emojis/1576361627438161980.png", w: 0, l: 0, pf: 0, pa: 0, streak: "-" }
           ]
         },
         {
           name: "South Division",
           teams: [
-            { name: "Sunny Isle Sea Serpents", code: "SIS", color: "#169ca3", color2: "#e0263a", logo: "https://cdn.discordapp.com/emojis/1542298579669098678.png", w: 0, l: 0, pf: 0, pa: 0, streak: "-" },
             { name: "Rose City Thunder", code: "RCT", color: "#d6274f", color2: "#2ee6b0", logo: "https://cdn.discordapp.com/emojis/1567659991400456243.png", w: 0, l: 0, pf: 0, pa: 0, streak: "-" },
             { name: "New York Dragons", code: "NYD", color: "#1f7a3a", color2: "#0d0d0d", logo: "https://cdn.discordapp.com/emojis/1542299036130873426.png", w: 0, l: 0, pf: 0, pa: 0, streak: "-" },
             { name: "Savannah Raiders", code: "SAV", color: "#b3121f", color2: "#111111", logo: "https://cdn.discordapp.com/emojis/1572310481606279168.png", w: 0, l: 0, pf: 0, pa: 0, streak: "-" },
@@ -630,9 +634,7 @@ const LEAGUE = {
           teams: [
             { name: "Lua Lions", code: "LUA", color: "#f26a1b", color2: "#111111", logo: "https://cdn.discordapp.com/emojis/1576735832302161990.png", w: 0, l: 0, pf: 0, pa: 0, streak: "-" },
             { name: "Louisville Lions", code: "LOU", color: "#2c4fa8", color2: "#c9d6f2", logo: "https://cdn.discordapp.com/emojis/1570608971520413706.png", w: 0, l: 0, pf: 0, pa: 0, streak: "-" },
-            { name: "Vice City Makos", code: "VCM", color: "#ff2f8e", color2: "#18c7c7", logo: "https://cdn.discordapp.com/emojis/1573396967562813560.png", w: 0, l: 0, pf: 0, pa: 0, streak: "-" },
             { name: "Highridge Huskies", code: "HRH", color: "#4a4e57", color2: "#f2c230", logo: "https://cdn.discordapp.com/emojis/1572003883675422782.png", w: 0, l: 0, pf: 0, pa: 0, streak: "-" },
-            { name: "Oklahoma City Warriors", code: "OKC", color: "#d4202a", color2: "#e88a2a", logo: "https://cdn.discordapp.com/emojis/1574329951837093938.png", w: 0, l: 0, pf: 0, pa: 0, streak: "-" }
           ]
         },
         {
