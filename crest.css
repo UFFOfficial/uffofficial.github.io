@@ -585,6 +585,66 @@ html body .crest-hero-stats > div {
 html body .crest-hero-stats > div:first-child { border-left: 0; }
 html body .crest-hero-stats dd { margin: 0; font: 900 clamp(30px, 3.6vw, 44px)/.9 var(--uff-display); color: var(--crest-cream); }
 html body .crest-hero-stats dt { font: 800 10.5px/1.2 var(--body); letter-spacing: .16em; text-transform: uppercase; color: var(--crest-gold); }
+/* League graphics fading slowly behind the banner, under a navy wash that keeps the words and crest readable */
+html body .crest-hero-slides {
+  position: absolute;
+  inset: 0;
+  z-index: -2;
+  overflow: hidden;
+  border-radius: inherit;
+  pointer-events: none;
+}
+html body .crest-hero-slides img {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  opacity: 0;
+  transform: scale(1.12);
+  transition: opacity 2.4s ease, transform 11s linear;
+}
+html body .crest-hero-slides img.is-on { opacity: 1; transform: scale(1); }
+html body .crest-hero-slides::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  background:
+    radial-gradient(520px 420px at 80% 42%, rgba(255, 240, 208, .12), transparent 66%),
+    linear-gradient(180deg, transparent 55%, rgba(20, 24, 49, .7) 100%),
+    linear-gradient(90deg, rgba(28, 34, 64, .95) 0%, rgba(28, 34, 64, .9) 38%, rgba(28, 34, 64, .62) 66%, rgba(28, 34, 64, .72) 100%);
+}
+html body .crest-hero--slides .crest-hero-stats { background: rgba(10, 12, 30, .5); backdrop-filter: blur(6px); }
+html body .crest-hero-dots {
+  position: absolute;
+  z-index: 2;
+  top: 18px;
+  right: clamp(18px, 3vw, 34px);
+  display: flex;
+  align-items: center;
+  gap: 2px;
+}
+html body .crest-hero-dots button {
+  display: grid;
+  place-items: center;
+  width: 22px;
+  height: 22px;
+  padding: 0;
+  border: 0;
+  background: none;
+  cursor: pointer;
+}
+html body .crest-hero-dots button::before {
+  content: "";
+  width: 7px;
+  height: 7px;
+  border-radius: 999px;
+  background: var(--crest-cream-45);
+  transition: width .35s ease, background .35s ease;
+}
+html body .crest-hero-dots button:hover::before { background: var(--crest-cream); }
+html body .crest-hero-dots button[aria-current]::before { width: 20px; background: var(--crest-gold); }
+html body .crest-hero-dots button:focus-visible { outline: 2px solid var(--crest-gold); outline-offset: 1px; border-radius: 6px; }
 @keyframes crest-spin { to { transform: rotate(360deg); } }
 @keyframes crest-rise { from { opacity: 0; transform: translateY(14px); } }
 @keyframes crest-drop { from { opacity: 0; transform: scale(.82) rotate(-14deg); } }
@@ -1136,6 +1196,12 @@ html body:not(.is-playoff) .team-page .tp-next-team .muted { color: inherit !imp
     text-align: center;
   }
   html body .crest-hero-badge { width: min(200px, 58vw); }
+  html body .crest-hero-slides::after {
+    background:
+      radial-gradient(300px 260px at 50% 22%, rgba(255, 240, 208, .1), transparent 70%),
+      linear-gradient(180deg, rgba(28, 34, 64, .42) 0%, rgba(28, 34, 64, .6) 30%, rgba(28, 34, 64, .88) 50%, rgba(28, 34, 64, .94) 74%, rgba(20, 24, 49, .96) 100%);
+  }
+  html body .crest-hero-dots { top: 14px; left: 0; right: 0; justify-content: center; }
   html body .crest-hero p { margin-left: auto; margin-right: auto; }
   html body .crest-hero-actions { justify-content: center; }
   html body .crest-hero-stats { grid-template-columns: repeat(2, minmax(0, 1fr)); margin: 22px -20px 0; }
@@ -1167,6 +1233,7 @@ html body:not(.is-playoff) .team-page .tp-next-team .muted { color: inherit !imp
 }
 @media (prefers-reduced-motion: reduce) {
   html body .crest-hero-copy, html body .crest-hero-badge, html body .crest-hero-ring, html body .live-update .live-dot { animation: none !important; }
+  html body .crest-hero-slides img { transform: none !important; transition: opacity .6s ease !important; }
   html body :is(.uff-media-card, .uff-quick-grid > a, .uff-tool-list > a), html body :is(.uff-media-card, .uff-quick-grid > a, .uff-tool-list > a) * { transition: none !important; }
   html body .site-head .brand img, html body .crest-hero-badge img { transition: none !important; }
 }

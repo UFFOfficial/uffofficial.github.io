@@ -1317,9 +1317,13 @@
     const tools=[["compare","compare","Player comparison","Compare two careers"],["build","football","Build a Team","Create your lineup"],["legacy","legacy","Legacy rankings","Career achievements"],["predictions","predict","Predictions","Make your picks"]];
     const quick=[["teams","teams","Teams",`All ${TEAMS.length} franchises`],["players","user","Players","Profiles and careers"],["standings","standings","Standings","Conference races"],["awards","awards","Awards","Season honors"],["bowls","scores","Past bowls","Every champion"],["shop","shop","Shop","Official gamepasses"]];
     const cards=(items,cls)=>`<div class="${cls}">${items.map(([path,ic,title,sub])=>`<a href="#/${path}"><span class="uff-tool-icon">${icon(ic)}</span><span class="uff-tool-label"><strong>${title}</strong>${sub?`<small>${sub}</small>`:""}</span><span class="uff-tool-arrow" aria-hidden="true">›</span></a>`).join("")}</div>`;
+    // League graphics fade slowly behind the banner (interact.js turns the slides); only the first loads up front
+    const heroArt=GFX.slice(0,8);
+    const heroSlides=heroArt.length?`<div class="crest-hero-slides" aria-hidden="true">${heroArt.map((g,i)=>`<img ${i?"data-src":"src"}="${esc(gfxSrc(g.image))}" alt="" decoding="async"${i?"":' class="is-on"'}>`).join("")}</div>`:"";
+    const heroDots=heroArt.length>1?`<div class="crest-hero-dots" role="group" aria-label="League graphics">${heroArt.map((g,i)=>`<button type="button" data-hero-slide="${i}" aria-label="Show league graphic ${i+1}"${i?"":' aria-current="true"'}></button>`).join("")}</div>`:"";
     return `
       <div class="home ref-home uff-front"><div class="wrap dashboard-wrap">
-        <header class="crest-hero">
+        <header class="crest-hero${heroArt.length?" crest-hero--slides":""}">${heroSlides}${heroDots}
           <div class="crest-hero-copy">
             <span class="crest-eyebrow"><i aria-hidden="true">★</i>Season ${roman(LEAGUE.season)} · ${TEAMS.some(t=>t.w+t.l)?"Regular season":"Preseason"}<i aria-hidden="true">★</i></span>
             <h1><span>United</span> Flag Football</h1>

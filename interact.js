@@ -682,6 +682,59 @@
     location.hash = tr.dataset.uffxRow;
   });
 
+  /* ---------- Home banner: a slow slideshow of league graphics ---------- */
+  // app.js draws the slides (only the first has its src); this loads each one just before it's shown,
+  // crossfades every 7 seconds, keeps its place when the page is redrawn, and stops for reduced motion.
+  const HERO_EVERY = 7000;
+  let heroAt = 0, heroChanged = Date.now();
+  const heroLoad = (img) => { if (img && !img.getAttribute("src") && img.dataset.src) img.src = img.dataset.src; };
+  const heroBroken = (img) => img.complete && img.getAttribute("src") && img.naturalWidth === 0;
+  function heroShow(i, box = app.querySelector(".crest-hero-slides")) {
+    if (!box) return;
+    const imgs = [...box.querySelectorAll("img")];
+    if (!imgs.length) return;
+    const n = imgs.length;
+    let k = ((i % n) + n) % n, tries = 0;
+    while (heroBroken(imgs[k]) && tries++ < n) k = (k + 1) % n; // skip graphics that failed to load
+    const img = imgs[k];
+    heroLoad(img);
+    heroLoad(imgs[(k + 1) % n]); // get the next one ready too
+    const swap = () => {
+      if (heroBroken(img)) return;
+      heroAt = k;
+      heroChanged = Date.now();
+      imgs.forEach((el, j) => el.classList.toggle("is-on", j === k));
+      box.closest(".crest-hero")?.querySelectorAll("[data-hero-slide]").forEach((d, j) => d.toggleAttribute("aria-current", j === k));
+    };
+    if (img.complete) swap(); else img.addEventListener("load", swap, { once: true });
+  }
+  setInterval(() => {
+    if (reduced || document.hidden || Date.now() - heroChanged < HERO_EVERY) return;
+    heroShow(heroAt + 1);
+  }, 1000);
+  new MutationObserver(() => {
+    const box = app.querySelector(".crest-hero-slides:not([data-ready])");
+    if (!box) return;
+    box.dataset.ready = "1";
+    if (heroAt) heroShow(heroAt, box); else heroLoad(box.querySelectorAll("img")[1]);
+  }).observe(app, { childList: true, subtree: true });
+  app.addEventListener("click", (e) => {
+    const dot = e.target.closest("[data-hero-slide]");
+    if (dot) heroShow(Number(dot.dataset.heroSlide));
+  });
+  app.addEventListener("error", (e) => {
+    // a graphic that won't load drops out of the show, with its dot
+    const img = e.target;
+    if (!(img instanceof HTMLImageElement) || !img.closest(".crest-hero-slides")) return;
+    const hero = img.closest(".crest-hero"), list = [...img.parentElement.children], j = list.indexOf(img);
+    hero.querySelectorAll("[data-hero-slide]")[j]?.remove();
+    hero.querySelectorAll("[data-hero-slide]").forEach((d, x) => (d.dataset.heroSlide = x));
+    const wasOn = img.classList.contains("is-on");
+    img.remove();
+    if (heroAt > j) heroAt--;
+    if (wasOn) heroShow(heroAt);
+  }, true);
+
   /* ---------- Back to top ---------- */
   const top = document.createElement("button");
   top.type = "button";
