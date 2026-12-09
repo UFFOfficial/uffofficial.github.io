@@ -3223,7 +3223,9 @@ ${legacyMediaPanel()}
       ${shown.length < list.length ? `<button type="button" class="lgx-more" data-nova-more="1">Show all ${list.length} players</button>` : ""}`;
   }
   function novaBoard(rows) {
-    nova.rows = rows.map((p) => ({ ...p, t: novaTier(p.tier) }));
+    const hofNames = new Set((LEAGUE.legacy.boardHallOfFame || []).map((n) => aliasName(n).toLowerCase()));
+    const isHof = (n) => hofNames.has(String((verifiedIdentity(n) || {}).name || aliasName(n)).toLowerCase());
+    nova.rows = rows.map((p) => ({ ...p, t: isHof(p.name) ? { cls: "hof", label: "Hall of Fame", min: "" } : novaTier(p.tier) }));
     const counts = {};
     nova.rows.forEach((p) => { counts[p.t.cls] = counts[p.t.cls] || { t: p.t, n: 0 }; counts[p.t.cls].n++; });
     if (nova.tier !== "all" && !counts[nova.tier]) nova.tier = "all";

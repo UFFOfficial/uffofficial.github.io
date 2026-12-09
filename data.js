@@ -506,7 +506,10 @@ const LEAGUE = {
       { label: "Second Team All Flag", value: 8, codes: ["SECOND_TEAM"] }
     ],
     // Hall of Fame inductees (chosen, not points-based). Names must match players below.
-    hallOfFame: ["dictator 10", "lord 9", "n4w", "breakxu", "mr_devy1122"],
+    hallOfFame: ["dictator 10", "lord 9", "n4w", "breakxu", "mr_devy1122", "SparkyFaceIsPunched"],
+    // Shown as Hall of Fame on the NOVA leaderboard too, whatever tier the sheet gives them (matched by the
+    // player name the site shows, so old Discord names like "t8l" still count)
+    boardHallOfFame: ["n4w", "breakxu", "SparkyFaceIsPunched"],
     tiers: [
       { name: "Ultra", min: 1600, color: "ultra" },
       { name: "Legend", min: 1200, color: "legend" },
