@@ -1397,7 +1397,11 @@
     });
     t = esc(t)
       .replace(/\*\*\*(.+?)\*\*\*/g, "<strong><em>$1</em></strong>")
-      .replace(/\*\*(.+?)\*\*/g, (_, x) => { const n = x.trim(); return `<strong>${/^[\w.]{3,20}$/.test(n) && verifiedIdentity(n) ? playerLink(n) : x}</strong>`; })
+      .replace(/\*\*(.+?)\*\*/g, (_, x) => {
+        const n = x.trim(), known = /^[\w.]{3,20}$/.test(n) && verifiedIdentity(n);
+        if (known && ctx.players) ctx.players.add(n); // the story's players, for its picture
+        return `<strong>${known ? playerLink(n) : x}</strong>`;
+      })
       .replace(/(^|[\s(])\*([^*\s][^*]*?)\*(?=[\s).,!?:;]|$)/g, "$1<em>$2</em>")
       .replace(/~~(.+?)~~/g, "<s>$1</s>").replace(/__(.+?)__/g, "$1").replace(/\*{2,}/g, "");
     return t.replace(/\u0001(\d+)\u0001/g, (_, i) => keep[i]).replace(/[ \t]{2,}/g, " ").trim();
@@ -1449,10 +1453,15 @@
       if (letters.length > 10 && letters.replace(/[^A-Z]/g, "").length / letters.length > 0.75) title = newsTitleCase(title);
       title = title.charAt(0).toUpperCase() + title.slice(1);
       if (title.length > 110) title = title.slice(0, 107).replace(/\s+\S*$/, "") + "…";
-      const ctx = { teams: new Map(), emoji: x.emoji && typeof x.emoji === "object" ? x.emoji : {} };
+      const ctx = { teams: new Map(), players: new Set(), emoji: x.emoji && typeof x.emoji === "object" ? x.emoji : {} };
       newsInline(lines[at] || "", ctx);
       const body = newsBlocks(lines.slice(at + 1), ctx);
       const teams = [...ctx.teams.values()];
+      // Ranked player lists write "**#1 :BAL: hurdle**": the name after the spot and team emoji is a player too
+      for (const m of String(x.text).matchAll(/\*\*\s*#?\d{1,2}\s*[.)]?\s*(?::[A-Za-z0-9_]+:\s*)+([\w.]{3,20})\s*\*\*/g)) {
+        if (verifiedIdentity(m[1])) ctx.players.add(m[1]);
+      }
+      const players = [...ctx.players];
       const firstPara = lines.slice(at + 1).map(newsPlain).find((l) => l.length > 60) || "";
       let deck = firstPara.replace(/^[^A-Za-z0-9"]+/, "");
       deck = deck.charAt(0).toUpperCase() + deck.slice(1);
@@ -1469,8 +1478,18 @@
         label = title;
       }
       const words = newsPlain(x.text).split(" ").length;
+      // What the story's picture shows when the writer posted no graphic (see newsTile)
+      const logoTeams = teams.filter((t) => t.logo);
+      const art = /ranking|seeding|power/i.test(title) ? "rank"
+        : /award|\bmvp\b|player of the|all[- ]?flag|honou?rs?\b/i.test(title) ? "award"
+        : /top \d+|player|comparison|spotlight|rookie|draft|\b(?:qb|wr|db|rb|te)s?\b/i.test(title) && (players.length || logoTeams.length < 2) ? "players"
+        : logoTeams.length === 2 && /recap|final score|aftermath|outlast|beat|defeat|\bwins?\b|takes? down|edges?|survives?|upset/i.test(title) ? "recap"
+        : logoTeams.length === 2 ? "vs"
+        : logoTeams.length > 2 ? "teams"
+        : logoTeams.length === 1 ? "team"
+        : players.length ? "players" : "brand";
       return {
-        id: x.id, date: x.date ? new Date(x.date) : null, src: x.source, net: NEWS_SOURCES[x.source], headline, title, kicker: label, deck, body, teams,
+        id: x.id, date: x.date ? new Date(x.date) : null, src: x.source, net: NEWS_SOURCES[x.source], headline, title, kicker: label, deck, body, teams, players, art,
         images: (x.images || []).filter((i) => i && /^https:\/\/(cdn\.discordapp\.com|media\.discordapp\.net)\//.test(i.url || "")),
         questions: (x.questions || []).filter((q) => newsPlain(q)).map((q) => newsInline(q, { teams: new Map(), emoji: ctx.emoji })), minutes: Math.max(1, Math.ceil(words / 200)),
       };
@@ -1492,10 +1511,29 @@
     if (s.images[0]) return `<div class="nw-art ${cls}"><img src="${esc(s.images[0].url)}" alt="" loading="lazy" decoding="async" onerror="this.parentNode.classList.add('is-tile');this.remove()">${newsTile(s)}</div>`;
     return `<div class="nw-art is-tile ${cls}">${newsTile(s)}</div>`;
   }
+  // A story's picture when the writer posted no graphic, by what the story is about: rankings show the top three
+  // with their spots, awards a trophy, player stories the players' avatars, a recap the final, one game's
+  // preview the two teams "vs", several teams a logo grid, one team its logo; nothing to go on, the league crest.
+  const NEWS_TROPHY = `<svg class="nw-trophy" viewBox="0 0 64 64" aria-hidden="true"><path d="M20 8h24v6h10v6c0 8-6 13-13 14-2 5-5 8-7 9v7h8v6H18v-6h8v-7c-2-1-5-4-7-9-7-1-13-6-13-14v-6h10V8zm-8 12c0 4 3 7 7 8-1-2-1-5-1-8h-6zm34 0c0 3 0 6-1 8 4-1 7-4 7-8h-6z" fill="currentColor"/></svg>`;
+  function newsFinal(a, b) {
+    const k = [a, b].map((t) => t.name.toLowerCase());
+    const g = LEAGUE.schedule.flatMap((w) => w.games).filter((x) => Array.isArray(x.score) && x.teams.length === 2 && k.every((n) => x.teams.some((t) => t.toLowerCase() === n))).pop();
+    return g ? (g.teams[0].toLowerCase() === k[0] ? g.score : [...g.score].reverse()).join("–") : "Final";
+  }
   function newsTile(s) {
-    const ts = s.teams.filter((t) => t.logo).slice(0, 2);
-    const logos = ts.length ? ts.map((t) => `<span>${t.logo}</span>`).join(ts.length === 2 ? "<i>vs</i>" : "") : `<span><img src="logo-main.png" alt=""></span>`;
-    return `<div class="nw-tile nw-tile--${s.src}" aria-hidden="true"><div class="nw-tile-logos">${logos}</div><small>${esc(s.net.short)} · ${esc(s.kicker)}</small></div>`;
+    const ts = s.teams.filter((t) => t.logo);
+    const avatars = (n) => s.players.slice(0, n).map((p) => `<span class="nw-tile-face">${playerArt(p)}</span>`).join("");
+    const art = s.art || "brand";
+    let inner;
+    if (art === "rank" && ts.length) inner = `<ol class="nw-tile-rank">${ts.slice(0, 3).map((t, n) => `<li><b>${n + 1}</b><span>${t.logo}</span></li>`).join("")}</ol>`;
+    else if (art === "award") inner = `<div class="nw-tile-award">${NEWS_TROPHY}${s.players.length ? `<div class="nw-tile-faces">${avatars(3)}</div>` : ""}</div>`;
+    else if (art === "players" && s.players.length) inner = `<div class="nw-tile-faces nw-tile-faces--big">${avatars(3)}</div>`;
+    else if (art === "recap") inner = `<div class="nw-tile-logos"><span>${ts[0].logo}</span><i class="nw-tile-final">${esc(newsFinal(ts[0], ts[1]))}</i><span>${ts[1].logo}</span></div>`;
+    else if (art === "vs") inner = `<div class="nw-tile-logos"><span>${ts[0].logo}</span><i>vs</i><span>${ts[1].logo}</span></div>`;
+    else if ((art === "teams" || art === "rank") && ts.length > 1) inner = `<div class="nw-tile-grid">${ts.slice(0, 4).map((t) => `<span>${t.logo}</span>`).join("")}</div>`;
+    else if (ts.length) inner = `<div class="nw-tile-logos"><span>${ts[0].logo}</span></div>`;
+    else inner = `<div class="nw-tile-logos"><span><img src="logo-main.png" alt=""></span></div>`;
+    return `<div class="nw-tile nw-tile--${s.src} nw-tile--${art}" aria-hidden="true">${inner}<small>${esc(s.net.short)} · ${esc(s.kicker)}</small></div>`;
   }
   const newsHref = (s) => `#/news/${s.id}`;
   const newsMeta = (s) => `<span class="nw-meta">${newsBadge(s)}<time${s.date ? ` datetime="${s.date.toISOString()}"` : ""}>${newsAgo(s.date)}</time></span>`;

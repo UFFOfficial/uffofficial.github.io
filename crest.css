@@ -1735,6 +1735,38 @@ html body #app .nw-tile-logos i { font: 800 clamp(14px, 2.4vw, 28px)/1 var(--uff
 html body #app .nw-tile small { position: relative; font: 800 10px/1 var(--body); letter-spacing: .16em; text-transform: uppercase; color: var(--crest-cream-70); }
 html body #app .nw-art--thumb .nw-tile small { display: none; }
 html body #app a:hover .nw-art > img { transform: scale(1.04); }
+/* story pictures by kind (newsTile): rankings, awards, players, recap score, logo grid */
+html body #app .nw-tile-final { font-size: clamp(16px, 2.8vw, 30px) !important; color: #f2c45a !important; letter-spacing: .02em; }
+html body #app .nw-tile-rank { position: relative; display: flex; align-items: flex-end; justify-content: center; gap: 6%; width: min(86%, 300px); margin: 0; padding: 0; list-style: none; }
+html body #app .nw-tile-rank li { position: relative; flex: 0 0 27%; aspect-ratio: 1; display: grid; place-items: center; }
+html body #app .nw-tile-rank li:first-child { order: 2; flex-basis: 36%; }
+html body #app .nw-tile-rank li:nth-child(2) { order: 1; }
+html body #app .nw-tile-rank li:nth-child(3) { order: 3; flex-basis: 23%; }
+html body #app .nw-tile-rank li > span { width: 100%; height: 100%; display: grid; place-items: center; }
+html body #app .nw-tile-rank img, html body #app .nw-tile-rank .team-logo { width: 100% !important; height: 100% !important; max-width: none !important; object-fit: contain; filter: drop-shadow(0 8px 14px rgba(0,0,0,.45)); }
+html body #app .nw-tile-rank b { position: absolute; top: -4px; left: -4px; z-index: 1; display: grid; place-items: center; width: 24px; height: 24px; border-radius: 50%; background: #f2c45a; color: #14213d; font: 800 13px/1 var(--uff-display); box-shadow: 0 2px 6px rgba(0,0,0,.4); }
+html body #app .nw-tile-rank li:first-child b { width: 28px; height: 28px; font-size: 15px; }
+html body #app .nw-tile-grid { position: relative; display: flex; flex-wrap: wrap; justify-content: center; align-content: center; gap: 6%; height: 76%; aspect-ratio: 1; }
+html body #app .nw-tile-grid > span { flex: 0 0 44%; height: 44%; display: grid; place-items: center; min-height: 0; }
+html body #app .nw-tile-grid img, html body #app .nw-tile-grid .team-logo { width: 100% !important; height: 100% !important; max-width: none !important; object-fit: contain; filter: drop-shadow(0 6px 10px rgba(0,0,0,.45)); }
+html body #app .nw-tile-award { position: relative; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 8px; height: 60%; width: 100%; }
+html body #app .nw-trophy { height: 62%; width: auto; color: #f2c45a; filter: drop-shadow(0 8px 16px rgba(0,0,0,.5)); }
+html body #app .nw-tile-award:not(:has(.nw-tile-faces)) .nw-trophy { height: 88%; }
+html body #app .nw-tile-faces { position: relative; display: flex; justify-content: center; height: 34%; }
+html body #app .nw-tile-faces--big { height: 50%; }
+html body #app .nw-tile-face { height: 100%; aspect-ratio: 1; margin-left: -10%; }
+html body #app .nw-tile-face:first-child { margin-left: 0; }
+html body #app .nw-tile-face .player-art, html body #app .nw-tile-face .player-art.has-avatar { width: 100% !important; height: 100% !important; margin: 0 !important; border-radius: 50%; overflow: hidden; background: rgba(255,255,255,.12); border: 2px solid rgba(255,255,255,.75); box-shadow: 0 6px 14px rgba(0,0,0,.4); }
+html body #app .nw-tile-face .player-avatar { width: 100%; height: 100%; object-fit: cover; }
+html body #app .nw-tile-face .player-art .team-logo { width: 64% !important; height: 64% !important; margin: 18% !important; object-fit: contain; }
+/* the home page's tall Featured cards: the picture sits in the top part */
+html body #app .fx-fcard .nw-tile-rank { width: 88%; }
+html body #app .nw-tile-rank b { top: -6px; left: -6px; }
+html body #app .nw-art--thumb .nw-tile-rank b { width: 16px; height: 16px; font-size: 10px; }
+html body #app .fx-fcard .nw-tile-grid { height: auto; width: 76%; }
+html body #app .fx-fcard .nw-tile-award { height: 44%; }
+html body #app .fx-fcard .nw-tile-faces--big { height: 32%; }
+html body #app .fx-fcard .nw-tile-face { margin-left: -16%; }
 
 /* top: lead story + headlines */
 html body #app .nw-top { display: grid; grid-template-columns: minmax(0, 2fr) minmax(280px, 1fr); gap: 22px; align-items: start; }
