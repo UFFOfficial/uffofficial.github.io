@@ -3186,18 +3186,89 @@ ${legacyMediaPanel()}
 
   let legacyList = [];
 
+  // ---- NOVA legacy leaderboard (from the Discord bot): a top-3 podium, then searchable rows with tier filters ----
+  // The bot sends tiers as text like "VETERAN (400+)" or "HALL OF FAME (INDUCTEES)"; novaTier() turns that into
+  // the site's tier colours and a tidy label.
+  const NOVA_SHOWN = 25;
+  const nova = { rows: [], q: "", tier: "all", all: false };
+  function novaTier(text) {
+    const s = String(text || "");
+    const key = s.split("(")[0].toLowerCase().replace(/[^a-z]/g, "");
+    const cls = /hall|hof/.test(key) ? "hof" : key;
+    const label = cls === "hof" ? "Hall of Fame" : cls === "allpro" ? "All-Pro" : s.split("(")[0].trim().toLowerCase().replace(/\b[a-z]/g, (c) => c.toUpperCase());
+    const min = (s.match(/\(([^)]*\d[^)]*)\)/) || [])[1] || "";
+    return { cls, label, min };
+  }
+  const novaPill = (t) => `<span class="lgx-tier tier tier--${esc(t.cls)}">${t.cls === "hof" ? icon("legacy") : ""}${esc(t.label)}</span>`;
+  function novaMatches() {
+    const q = nova.q.trim().toLowerCase();
+    return nova.rows.filter((p) => (nova.tier === "all" || p.t.cls === nova.tier) && (!q || p.name.toLowerCase().includes(q)));
+  }
+  function novaListHtml() {
+    const list = novaMatches();
+    if (!list.length) return `<p class="lgx-none">No players match${nova.q.trim() ? ` "${esc(nova.q.trim())}"` : ""}.</p>`;
+    const top = nova.rows[0] ? Math.max(1, nova.rows[0].score) : 1;
+    const filtered = nova.q.trim() || nova.tier !== "all";
+    const shown = nova.all || filtered ? list : list.slice(0, NOVA_SHOWN);
+    return `
+      <div class="lgx-rows" role="list">${shown.map((p) => `
+        <div class="lgx-row${p.rank <= 3 ? ` lgx-row--top lgx-row--${p.rank}` : ""}" role="listitem">
+          <span class="lgx-rank">${p.rank}</span>
+          ${playerArt(p.name)}
+          <div class="lgx-who">${playerLink(p.name)}${novaPill(p.t)}</div>
+          <div class="lgx-score"><b>${p.score}</b><span class="lgx-bar"><i style="width:${Math.max(4, Math.round((p.score / top) * 100))}%"></i></span></div>
+          <div class="lgx-honors"><span class="lgx-stat" title="Crowns">${icon("awards")}<b>${p.crowns}</b></span><span class="lgx-stat" title="Titles">${icon("scores")}<b>${p.titles}</b></span></div>
+        </div>`).join("")}
+      </div>
+      ${shown.length < list.length ? `<button type="button" class="lgx-more" data-nova-more="1">Show all ${list.length} players</button>` : ""}`;
+  }
+  function novaBoard(rows) {
+    nova.rows = rows.map((p) => ({ ...p, t: novaTier(p.tier) }));
+    const counts = {};
+    nova.rows.forEach((p) => { counts[p.t.cls] = counts[p.t.cls] || { t: p.t, n: 0 }; counts[p.t.cls].n++; });
+    if (nova.tier !== "all" && !counts[nova.tier]) nova.tier = "all";
+    const podium = nova.rows.slice(0, 3);
+    return `
+      <section class="lgx">
+        <header class="lgx-head">
+          <div><span class="lgx-kicker">NOVA · Discord leaderboard</span><h2>Legacy rankings</h2></div>
+          <span class="lgx-count"><b>${nova.rows.length}</b> players ranked</span>
+        </header>
+        <div class="lgx-podium">${podium.map((p) => `
+          <article class="lgx-podium-card lgx-podium-card--${p.rank}">
+            <span class="lgx-medal">${p.rank}</span>
+            ${playerArt(p.name)}
+            <h3>${playerLink(p.name)}</h3>
+            ${novaPill(p.t)}
+            <div class="lgx-podium-score"><b>${p.score}</b><small>legacy pts</small></div>
+            <div class="lgx-podium-stats"><span><b>${p.crowns}</b> crown${p.crowns === 1 ? "" : "s"}</span><span><b>${p.titles}</b> title${p.titles === 1 ? "" : "s"}</span></div>
+          </article>`).join("")}
+        </div>
+        <div class="lgx-tools">
+          <label class="search lgx-search">${icon("search")}<input id="novaSearch" type="search" placeholder="Find a player…" autocomplete="off" value="${esc(nova.q)}"></label>
+          <div class="lgx-filter" role="group" aria-label="Filter by tier">
+            <button type="button" data-nova-tier="all" aria-pressed="${nova.tier === "all"}">All <b>${nova.rows.length}</b></button>
+            ${Object.values(counts).map(({ t, n }) => `<button type="button" data-nova-tier="${esc(t.cls)}" aria-pressed="${nova.tier === t.cls}"><i class="tier--${esc(t.cls)}"></i>${esc(t.label)}${t.min ? ` <small>${esc(t.min)}</small>` : ""} <b>${n}</b></button>`).join("")}
+          </div>
+        </div>
+        <div class="lgx-head-row" aria-hidden="true"><span>#</span><span></span><span>Player</span><span>Score</span><span>Crowns · Titles</span></div>
+        <div id="novaList">${novaListHtml()}</div>
+      </section>`;
+  }
+
   function legacy() {
     const show = LEAGUE.legacy.showPlayers;
     legacyList = show ? computeLegacy() : [];
     const novaRows=Array.isArray(novaLegacyData?.players)?novaLegacyData.players.filter(p=>p&&typeof p.name==="string"&&Number.isSafeInteger(p.rank)&&Number.isSafeInteger(p.score)&&typeof p.tier==="string"&&Number.isSafeInteger(p.crowns)&&Number.isSafeInteger(p.titles)).sort((a,b)=>a.rank-b.rank):[];
-    const rules = LEAGUE.legacy.points.map((g) => `${g.label} = ${g.value}`).join(" &middot; ");
+    const points = LEAGUE.legacy.points.map((g) => `<div class="lgx-point"><b>${g.value}</b><span>${g.label}</span></div>`).join("");
     return `
       <div class="wrap">
         <div class="page-head">
           <h1 class="title-icon">${icon("legacy")}Legacy</h1>
-          <p class="muted legacy-desc">All-time player legacy score, combining season awards, UFB titles, crowns, flag titles and all-flag honors. Each time an honor is earned it adds points. ${rules}.</p>
+          <p class="muted legacy-desc">All-time player legacy: season awards, UFB titles, crowns, flag titles and all-flag honors, each worth points every time it's earned.</p>
+          <details class="lgx-rules"><summary>How legacy points work</summary><div class="lgx-points">${points}</div></details>
         </div>
-        ${novaRows.length? `<section class="uff-wire" style="margin:0 0 20px"><header class="uff-wire-head"><div><span class="uff-wire-kicker">NOVA · DISCORD LEADERBOARD</span><h2>Legacy rankings</h2></div><span class="muted small">${novaRows.length} players</span></header><div class="table-scroll"><table class="standings"><thead><tr><th>Rank</th><th>Player</th><th>Tier</th><th>Score</th><th>Crowns</th><th>Titles</th></tr></thead><tbody>${novaRows.map(p=>`<tr><td>${p.rank}</td><td>${playerLink(p.name)}</td><td>${esc(p.tier)}</td><td>${p.score}</td><td>${p.crowns}</td><td>${p.titles}</td></tr>`).join("")}</tbody></table></div></section><h2>Website legacy archive</h2>`:""}
+        ${novaRows.length? `${novaBoard(novaRows)}<h2>Website legacy archive</h2>`:""}
         <div class="tier-row">
           <span class="tier tier--hof">${icon("legacy")}Hall of Fame <span>Inductees</span></span>
           ${LEAGUE.legacy.tiers.map((t) => `<span class="tier tier--${t.color}">${t.name} <span>${t.min}+</span></span>`).join("")}
@@ -9419,6 +9490,16 @@ ${legacyMediaPanel()}
       app.querySelectorAll("[data-susp-filter]").forEach((b) => b.setAttribute("aria-pressed", String(b === t)));
       return;
     }
+    // Legacy leaderboard: tier filters and "Show all" redraw just the list
+    if (t.dataset && (t.dataset.novaTier || t.dataset.novaMore)) {
+      if (t.dataset.novaTier) {
+        nova.tier = t.dataset.novaTier;
+        app.querySelectorAll("[data-nova-tier]").forEach((b) => b.setAttribute("aria-pressed", String(b === t)));
+      } else nova.all = true;
+      const box = document.getElementById("novaList");
+      if (box) { box.innerHTML = novaListHtml(); fillAvatars(); }
+      return;
+    }
 
     // Home: banner arrows / dots and the Stat Leaders tabs
     if (t.dataset && t.dataset.hero) {
@@ -9837,6 +9918,12 @@ ${legacyMediaPanel()}
         statsRows.filter((r) => r.player.toLowerCase().includes(q) || (r.team || "").toLowerCase().includes(q))
       );
       if ("IntersectionObserver" in window) observeStatAvatars(); else fillAvatars();
+      return;
+    }
+    if (e.target.id === "novaSearch") {
+      nova.q = e.target.value;
+      document.getElementById("novaList").innerHTML = novaListHtml();
+      fillAvatars();
       return;
     }
     if (e.target.id !== "legacySearch") return;
