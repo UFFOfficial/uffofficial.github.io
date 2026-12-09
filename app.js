@@ -963,7 +963,7 @@
       if (!data.published || !Array.isArray(data.graphics)) throw Error("Invalid graphics feed");
       const next = data.graphics.filter(g => {
         try { const u = new URL(g.image); return u.protocol === "https:" && ["cdn.discordapp.com","media.discordapp.net"].includes(u.hostname) && /^\/attachments\/\d+\/\d+\/[^/]+$/.test(u.pathname); } catch { return false; }
-      }).slice(0,80).map(g=>({image:g.image,title:(/^[a-f0-9\s_-]{24,}$/i.test(String(g.title||"")) ? "League graphic" : String(g.title||"League graphic").slice(0,100))}));
+      }).slice(0,120).map(g=>({image:g.image,title:(/^[a-f0-9\s_-]{24,}$/i.test(String(g.title||"")) ? "League graphic" : String(g.title||"League graphic").slice(0,100))}));
       if (!gfxBox) { GFX.splice(0,GFX.length,...next); gfxAt=0; }
       graphicsError=false;
     } catch { graphicsError=true; }
