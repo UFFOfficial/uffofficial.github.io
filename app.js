@@ -2931,7 +2931,7 @@
                 <tr>
                   <td class="rank">${r.rank}</td>
                   <td class="ref-stat-team">${r.t ? `<a href="#/teams/${r.t.slug}" title="${esc(r.team)}" aria-label="${esc(r.team)}">${teamLogo(r.t)}</a>` : "N/A"}</td>
-                  <td class="team-col ref-stat-player"><div class="ref-stat-person">${playerArt(r.player)}<span><strong class="stat-player">${playerLink(r.player)}</strong>${statsScope === "season" ? suspendedTag(r.player, true) : ""}</span></div></td>
+                  <td class="team-col ref-stat-player"><div class="ref-stat-person"><a class="ref-stat-face" href="#/players/${encodeURIComponent((verifiedIdentity(r.player) || {}).name || aliasName(r.player))}" tabindex="-1" aria-hidden="true">${playerArt(r.player)}</a><span><strong class="stat-player">${playerLink(r.player)}</strong>${statsScope === "season" ? suspendedTag(r.player, true) : ""}</span></div></td>
                   ${[...statsCat.columns].sort((a,b)=>Number(b[0]===statsCat.sort)-Number(a[0]===statsCat.sort)).map(([k]) => `<td class="${k === statsCat.sort ? "sorted" : ""}">${
                     r[k] == null ? "&mdash;" : typeof r[k] === "number" ? r[k].toLocaleString() : r[k]}</td>`).join("")}
                 </tr>`).join("")}
@@ -9339,7 +9339,15 @@
   const extraPages = NAV.filter(n => !groupedPaths.has(n.path)).map(n => n.path);
   if (extraPages.length) menuGroups.push(["More", extraPages]);
   const navItem = n => `<a href="#/${n.path}" data-path="${n.path}">${icon(n.icon)}<span>${n.label}</span></a>`;
-  topnav.innerHTML = primaryPaths.map(path => NAV.find(n => n.path === path)).filter(Boolean).map(n => `<a href="#/${n.path}" data-path="${n.path}">${n.label}</a>`).join("");
+  // On desktop the top links are a sidebar with room for more: the main seven, then short labelled groups
+  const sideGroups = [
+    ["Players", [["players", "Players"], ["compare", "Compare"], ["awards", "Awards"], ["allflag", "All-Flag"]]],
+    ["Playoffs", [["playoff", "Bracket"], ["predictions", "Predictions"]]],
+    ["History", [["legacy", "Legacy"], ["bowls", "Past Bowls"], ["records", "Records"]]],
+    ["More", [["updates", "Transactions"], ["vods", "Highlights"], ["gfx", "Graphics"], ["shop", "Shop"]]]
+  ];
+  topnav.innerHTML = primaryPaths.map(path => NAV.find(n => n.path === path)).filter(Boolean).map(n => `<a href="#/${n.path}" data-path="${n.path}">${n.label}</a>`).join("")
+    + sideGroups.map(([label, links]) => `<span class="topnav-group">${label}</span>${links.filter(([path]) => NAV.some(n => n.path === path)).map(([path, text]) => `<a class="topnav-more" href="#/${path}" data-path="${path}">${text}</a>`).join("")}`).join("");
   nav.innerHTML = menuGroups.map(([label,paths]) => `<section class="menu-category"><h2>${label}</h2>${paths.map(path=>NAV.find(n=>n.path===path)).filter(Boolean).map(navItem).join("")}</section>`).join("");
   const mobilePaths = [["","Home","home"],["scores","Games","schedule"],["teams","Teams","teams"],["stats","Stats","stats"]];
   bottomNav.innerHTML = mobilePaths.map(([path,label,ic])=>`<a href="#/${path}" data-path="${path}">${icon(ic)}<span>${label}</span></a>`).join("") + '<button id="bottomMore" type="button" aria-expanded="false" aria-controls="menuPanel"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><circle cx="5" cy="12" r="1"/><circle cx="12" cy="12" r="1"/><circle cx="19" cy="12" r="1"/></svg><span>Menu</span></button>';

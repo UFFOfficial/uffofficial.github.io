@@ -1916,6 +1916,7 @@ html body #siteHead {
 html body #siteHead .brand img { box-shadow: none !important; width: 44px !important; height: 44px !important; }
 html body #siteHead .brand-name { color: var(--fx-ink) !important; }
 html body #siteHead .brand-sub { color: var(--fx-muted) !important; }
+html body #siteHead .topnav .topnav-group { display: none; }
 html body #siteHead .topnav a { color: var(--fx-muted) !important; border-radius: 0 !important; background: transparent !important; }
 html body #siteHead .topnav a:hover { color: var(--fx-ink) !important; background: transparent !important; }
 html body #siteHead .topnav a.active, html body #siteHead .topnav a[aria-current="page"] { color: var(--fx-ink) !important; background: transparent !important; box-shadow: inset 0 -3px 0 var(--fx-ink); }
@@ -1963,7 +1964,12 @@ html body .uff-bottom-nav a.active::before, html body .uff-bottom-nav button.act
   html body #siteHead .head-actions .menu-btn .menu-ico svg { width: 16px !important; height: 16px !important; }
   html body #siteHead .head-actions .head-login { margin-top: 8px; }
   html body .crest-footer, html body .uff-footer { margin-left: 0 !important; }
-  /* the directory opens beside the sidebar, not inside it */
+  /* the extra sidebar groups: small labels, slightly tighter links */
+  html body #siteHead .topnav .topnav-group { display: block; margin: 16px 0 4px; padding-left: 15px; font: 700 9.5px/1 var(--body); letter-spacing: .14em; text-transform: uppercase; color: #a3a8b8; }
+  html body #siteHead .topnav a.topnav-more { padding-top: 7px !important; padding-bottom: 7px !important; font-size: 11px !important; }
+  html body #siteHead .topnav a.topnav-more { margin-left: 0 !important; }
+  html body #siteHead .site-head-in { gap: 18px !important; }
+  html body #siteHead .head-actions { padding-bottom: 8px; }  /* the directory opens beside the sidebar, not inside it */
   html body #siteHead .menu-panel { position: fixed !important; top: 16px !important; left: calc(var(--fx-side) + 16px) !important; right: auto !important; width: min(780px, calc(100vw - var(--fx-side) - 32px)) !important; max-height: calc(100vh - 32px) !important; overflow-y: auto !important; z-index: 70 !important; }
 }
 
@@ -2110,6 +2116,18 @@ html body #app .fx-media .feed-heading a { font: 800 11.5px/1 var(--body) !impor
   html body #app .fx-quad { grid-template-columns: minmax(0, 1fr); }
   html body #app .fx-band span { font-size: 25px; }
 }
+/* Stat tables: the ranked column (FPTS by default) is a crimson that stands out on the navy header; the face, name and team logo are easy to tap */
+html body[data-page] #app #statsList table.standings thead th.sorted,
+html body[data-page] #app #statsList table.standings thead th.sorted a { background: #c8102e !important; color: #fff !important; }
+html body[data-page] #app #statsList table.standings tbody td.sorted { background: #fdf0f2 !important; color: #7a0a1c !important; }
+html body[data-page] #app #statsList table.standings tbody tr:nth-child(even) td.sorted { background: #f9e4e8 !important; }
+html body[data-page] #app #statsList td.uffx-bar::after { background: #c8102e !important; }
+html body[data-page] #app #statsList table.standings thead th a { border-bottom-color: rgba(255, 240, 208, .55) !important; }
+html body[data-page] #app #statsList .ref-stat-team > a { display: flex; align-items: center; justify-content: center; min-height: 44px; margin: -6px 0; cursor: pointer; }
+html body[data-page] #app #statsList .ref-stat-face { display: block; flex: none; border-radius: 50%; cursor: pointer; transition: box-shadow .15s ease; }
+html body[data-page] #app #statsList .ref-stat-face:hover { box-shadow: 0 0 0 2px var(--crest-navy); }
+html body[data-page] #app #statsList .ref-stat-person .plink { padding: 6px 0; }
+html body[data-page] #app #statsList .ref-stat-person .plink:hover { color: var(--crest-navy) !important; text-decoration: underline; }
 @media (prefers-reduced-motion: reduce) {
   html body .crest-hero-copy, html body .crest-hero-badge, html body .crest-hero-ring, html body .live-update .live-dot { animation: none !important; }
   html body .crest-hero-slides img { transform: none !important; transition: opacity .6s ease !important; }
