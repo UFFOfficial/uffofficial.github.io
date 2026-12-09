@@ -39,6 +39,7 @@
 
   const NAV = [
     { path: "", label: "Home", icon: "home", top: true },
+    { path: "news", label: "News", icon: "records", top: true },
     { path: "teams", label: "Teams", icon: "teams", top: true },
     { path: "schedule", label: "Schedule", icon: "schedule", top: true },
     { path: "standings", label: "Standings", icon: "standings", top: true },
@@ -1193,7 +1194,7 @@
 
   const FOX_CHANNEL = "https://discord.com/channels/1262200419564785755/1542747843796803594";
   const DOJ_CHANNEL = "https://discord.com/channels/1262200419564785755/1542132581313810495";
-  const publicFeeds = { articles: null, suspensions: null };
+  const publicFeeds = { suspensions: null };
   async function loadPublicFeeds() {
     await Promise.all(Object.keys(publicFeeds).map(async key => {
       try {
@@ -1216,23 +1217,6 @@
       .replace(/@role\b/g,"")
       .replace(/\*\*|~~/g,"")
       .replace(/[ \t]{2,}/g," ").trim();
-  }
-  function articleEntries() {
-    return (publicFeeds.articles || []).filter(x => {
-      const t = cleanFeedText(x.text);
-      return t.length >= 240 && (/\n/.test(t) || t.length >= 400);
-    }).map(x => {
-      const lines = cleanFeedText(x.text).split(/\n/).map(v=>v.trim()).filter(Boolean);
-      const title = (lines.shift() || "League news").replace(/^United Flag Football\s*:\s*/i,"").trim() || "League news";
-      const body = lines.join("\n\n");
-      return {...x,title:title.length>120?title.slice(0,117)+"…":title,body:body || cleanFeedText(x.text)};
-    });
-  }
-  function articleCard(x,i) {
-    const date = x.date ? new Date(x.date).toLocaleDateString("en-US",{month:"short",day:"numeric",year:"numeric"}) : "";
-    const category = /ranking/i.test(x.title)?"Power rankings":/bowl|final|elite|playoff/i.test(x.title)?"Postseason":"League news";
-    const preview = x.body.replace(/\s+/g," ").slice(0,i===0?180:115);
-    return `<article class="feed-article"><div class="feed-article-meta"><span>${esc(category)}</span><time>${esc(date)}</time></div><h3>${esc(x.title)}</h3><p>${esc(preview)}${x.body.length>preview.length?"…":""}</p><details><summary>Read article</summary><div class="feed-article-body">${esc(x.body)}</div><a href="${FOX_CHANNEL}/${esc(x.id)}" target="_blank" rel="noopener">Original Discord post →</a></details></article>`;
   }
 
   // ---- Suspension rulings: posts from the official Discord channel read into player / length / reason / bail ----
@@ -1348,9 +1332,258 @@
         <p class="susp-footnote">Mirrored from the official suspension channel. Check Discord before treating a player as eligible.</p>
       </section>`;
   }
+  // ---- UFF Newsroom: whole stories from the league's two media channels (UFF on ESPN, UFF on FOX) ----
+  // The worker's /news joins multi-message articles and attaches the writer's fan-debate questions. Text keeps
+  // Discord's **bold**, team emoji as :CODE: and role mentions as @[Team name]; it's turned into HTML here.
+  const NEWS_SOURCES = {
+    espn: { name: "UFF on ESPN", short: "ESPN", channel: "https://discord.com/channels/1262200419564785755/1573974095924695200" },
+    fox: { name: "UFF on FOX", short: "FOX", channel: FOX_CHANNEL },
+  };
+  let newsFeed = null; // null while loading, [] when nothing came back
+  let newsFailed = false;
+  async function loadNews() {
+    try {
+      const r = await fetch("https://uff.badermousq.workers.dev/news", { cache: "no-store", signal: AbortSignal.timeout(8000) });
+      const j = r.ok ? await r.json() : null;
+      newsFeed = j && j.published === true && Array.isArray(j.stories)
+        ? j.stories.filter((x) => x && /^\d{17,20}$/.test(x.id || "") && typeof x.text === "string" && NEWS_SOURCES[x.source]) : [];
+      newsFailed = !j;
+    } catch { newsFeed = []; newsFailed = true; }
+    const sec = location.hash.replace(/^#\/?/, "").split("/")[0];
+    if (["", "news", "teams"].includes(sec)) renderKeepScroll();
+  }
+  const NEWS_EXTRA_CODES = { TOR: "Toronto Maples", NO2: "New Orleans Raiders", MIA: "Vice City Makos", OKC: "Oklahoma City Warriors" };
+  // A Discord emoji used in the story (the worker sends name → id, "a" on the end when animated)
+  function newsEmoji(code, ctx, cls = "team-logo sm custom") {
+    const id = ((ctx && ctx.emoji) || {})[code];
+    if (!/^\d{17,20}a?$/.test(id || "")) return "";
+    return `<img class="${cls}" src="https://cdn.discordapp.com/emojis/${id.replace(/a$/, "")}.${id.endsWith("a") ? "gif" : "png"}?size=96&quality=lossless" alt="" loading="lazy" decoding="async">`;
+  }
+  // A team named in a story, by its emoji code (:NY:, :BAL2:) and/or role mention. Logo: the current team's, else
+  // the emoji the writer used, else the archive's.
+  function newsTeam(code, name, ctx) {
+    const c = String(code || "").toUpperCase(), base = c.replace(/\d+$/, "");
+    let t = name ? TEAMS.find((x) => x.name.toLowerCase() === String(name).toLowerCase()) : null;
+    if (!t && c && !name) t = TEAMS.find((x) => String(x.code || "").toUpperCase() === c) || TEAMS.find((x) => String(x.code || "").toUpperCase() === base);
+    const nm = t ? t.name : name || FOX_TEAMS[c] || FOX_TEAMS[base] || NEWS_EXTRA_CODES[c] || "";
+    const emo = code ? newsEmoji(code, ctx) : "";
+    if (!nm || (!t && !name && !emo && !pastLogo(nm))) return null;
+    return { name: nm, slug: t ? t.slug : "", logo: t ? teamLogo(t, "sm") : emo || (pastLogo(nm) ? teamLogo({ name: nm }, "sm") : "") };
+  }
+  const newsPlain = (s) => String(s || "").replace(/(?::[A-Za-z0-9_]+:\s*)?@\[([^\]]+)\]/g, "$1").replace(/:[A-Za-z0-9_]+:/g, "").replace(/\*+|~~|__/g, "").replace(/\s+/g, " ").trim();
+  const NEWS_ARROW = /arrow/i;
+  // One line of article text to HTML: team emoji become logos, role mentions team chips, **bold** strong (and a link
+  // when it's a known player)
+  function newsInline(s, ctx) {
+    const keep = [];
+    const put = (html) => `\u0001${keep.push(html) - 1}\u0001`;
+    let t = String(s).replace(/(?::([A-Za-z0-9_]+):\s*)?@\[([^\]]+)\]/g, (_, code, name) => {
+      const tm = newsTeam(code, name, ctx);
+      if (!tm) return put(`${code ? newsEmoji(code, ctx, "nw-emoji") : ""}<b>${esc(name)}</b>`);
+      ctx.teams.set(tm.name, tm);
+      const inner = `${tm.logo}<span>${esc(tm.name)}</span>`;
+      return put(tm.slug ? `<a class="nw-team" href="#/teams/${esc(tm.slug)}">${inner}</a>` : `<span class="nw-team">${inner}</span>`);
+    }).replace(/:([A-Za-z0-9_]+):/g, (_, code) => {
+      if (NEWS_ARROW.test(code)) return "";
+      const tm = newsTeam(code, "", ctx);
+      if (!tm) { const e = newsEmoji(code, ctx, "nw-emoji"); return e ? put(e) : ""; }
+      ctx.teams.set(tm.name, tm);
+      return tm.logo ? put(`<span class="nw-logo" title="${esc(tm.name)}">${tm.logo}</span>`) : "";
+    });
+    t = esc(t)
+      .replace(/\*\*\*(.+?)\*\*\*/g, "<strong><em>$1</em></strong>")
+      .replace(/\*\*(.+?)\*\*/g, (_, x) => { const n = x.trim(); return `<strong>${/^[\w.]{3,20}$/.test(n) && verifiedIdentity(n) ? playerLink(n) : x}</strong>`; })
+      .replace(/(^|[\s(])\*([^*\s][^*]*?)\*(?=[\s).,!?:;]|$)/g, "$1<em>$2</em>")
+      .replace(/~~(.+?)~~/g, "<s>$1</s>").replace(/__(.+?)__/g, "$1").replace(/\*{2,}/g, "");
+    return t.replace(/\u0001(\d+)\u0001/g, (_, i) => keep[i]).replace(/[ \t]{2,}/g, " ").trim();
+  }
+  function newsBlocks(lines, ctx) {
+    const out = [];
+    let list = null, ranks = null;
+    const flush = () => {
+      if (list) out.push(`<ul>${list.join("")}</ul>`);
+      if (ranks) out.push(`<ol class="nw-ranks">${ranks.join("")}</ol>`);
+      list = ranks = null;
+    };
+    for (let line of lines) {
+      line = line.trim().replace(/^(?::[A-Za-z0-9_]+:\s*)+/, (m) => m.replace(/:([A-Za-z0-9_]+):\s*/g, (x, n) => (NEWS_ARROW.test(n) ? "" : x)));
+      if (!newsPlain(line)) { flush(); continue; }
+      let m;
+      if ((m = line.match(/^#\s?(\d{1,2})\s*[.)]?\s+(.+)$/))) { (ranks ||= []).push(`<li><b>${m[1]}</b><span>${newsInline(m[2], ctx)}</span></li>`); continue; }
+      if ((m = line.match(/^[-•●▪]\s+(.+)$/))) { (list ||= []).push(`<li>${newsInline(m[1], ctx)}</li>`); continue; }
+      flush();
+      // "**Section title** :arrow: text…" opens a section
+      if ((m = line.match(/^((?::[A-Za-z0-9_]+:\s*)*\*\*[^*]{3,90}\*\*)\s*:[A-Za-z0-9_]*arrow[A-Za-z0-9_]*:\s*(.+)$/i))) {
+        out.push(`<h3>${newsInline(m[1].replace(/\*\*/g, ""), ctx)}</h3><p>${newsInline(m[2], ctx)}</p>`);
+        continue;
+      }
+      const bare = line.replace(/:[A-Za-z0-9_]+:/g, "").trim();
+      // a bold question to the readers stands out, but isn't a section title
+      if (/^\*{2,3}[^*]{2,240}\*{2,3}$/.test(bare) && (/\?\s*\*+$/.test(bare) || /^\*+\s*(?:will|can|could|does|do|is|are|who|what|which|how|should|would)\b[^*]*\?/i.test(bare))) { out.push(`<p class="nw-ask">${newsInline(line.replace(/\*+/g, ""), ctx)}</p>`); continue; }
+      if (/^\*{2,3}[^*]{2,110}\*{2,3}:?$/.test(bare) && newsPlain(bare).length <= 100) { out.push(`<h3>${newsInline(line.replace(/\*+/g, "").replace(/:\s*$/, ""), ctx)}</h3>`); continue; }
+      out.push(`<p>${newsInline(line, ctx)}</p>`);
+    }
+    flush();
+    return out.join("");
+  }
+  const newsTitleCase = (s) => s.toLowerCase().replace(/(^|[\s(\-/"'])([a-z])/g, (_, a, b) => a + b.toUpperCase()).replace(/\b(Uff|Ufb|Qb|Mvp|Ot|Vs)\b/g, (w) => (w === "Vs" ? "vs" : w.toUpperCase()));
+  let newsCache = { feed: null, n: -1, list: [] };
+  function newsStories() {
+    if (!newsFeed) return [];
+    if (newsCache.feed === newsFeed && newsCache.n === TEAMS.length) return newsCache.list;
+    const list = newsFeed.map((x) => {
+      const lines = String(x.text).replace(/\r/g, "").split("\n");
+      const at = lines.findIndex((l) => newsPlain(l));
+      let title = newsPlain(lines[at] || "");
+      for (let k = 0; k < 3; k++) title = title.replace(/^\s*(?:United Flag Football(?:\s+on\s+(?:ESPN|FOX))?|(?:ESPN|FOX)\s+on\s+UFF|UFF\s+on\s+(?:ESPN|FOX))\s*[:|\-–—]?\s*/i, "");
+      title = title.replace(/\s*\((?:long|short) article\)\s*/i, " ").trim();
+      const letters = title.replace(/[^A-Za-z]/g, "");
+      if (letters.length > 10 && letters.replace(/[^A-Z]/g, "").length / letters.length > 0.75) title = newsTitleCase(title);
+      title = title.charAt(0).toUpperCase() + title.slice(1);
+      if (title.length > 110) title = title.slice(0, 107).replace(/\s+\S*$/, "") + "…";
+      const ctx = { teams: new Map(), emoji: x.emoji && typeof x.emoji === "object" ? x.emoji : {} };
+      newsInline(lines[at] || "", ctx);
+      const body = newsBlocks(lines.slice(at + 1), ctx);
+      const teams = [...ctx.teams.values()];
+      const firstPara = lines.slice(at + 1).map(newsPlain).find((l) => l.length > 60) || "";
+      let deck = firstPara.replace(/^[^A-Za-z0-9"]+/, "");
+      deck = deck.charAt(0).toUpperCase() + deck.slice(1);
+      if (deck.length > 190) deck = deck.slice(0, 187).replace(/\s+\S*$/, "") + "…";
+      const all = `${title} ${x.text}`;
+      const kicker = /ranking|seeding/i.test(title) ? "Power Rankings" : /award|mvp|player of the/i.test(title) ? "Awards" : /\bstat/i.test(title) ? "Stats"
+        : /bowl|\bufb\b/i.test(title) ? "United Flag Bowl" : /elite 8|final 4|playoff|semifinal/i.test(all) && /overview|matchup|analysis|headline|elite|final|playoff/i.test(title) ? "Playoffs"
+        : /overview|recap|outlast|beat|past|over\b|win/i.test(title) ? "Game Recap" : "Feature";
+      // "Game Overview" and the like say nothing on their own: lead with the matchup instead
+      let headline = title;
+      let label = kicker;
+      if (/^(?:(?:elite 8|final 4|playoff|week \d+)\s+)?(?:game overview|qb matchup|matchup|game preview)$/i.test(title) && teams.length >= 2) {
+        headline = `${teams[0].name} vs. ${teams[1].name}`;
+        label = title;
+      }
+      const words = newsPlain(x.text).split(" ").length;
+      return {
+        id: x.id, date: x.date ? new Date(x.date) : null, src: x.source, net: NEWS_SOURCES[x.source], headline, title, kicker: label, deck, body, teams,
+        images: (x.images || []).filter((i) => i && /^https:\/\/(cdn\.discordapp\.com|media\.discordapp\.net)\//.test(i.url || "")),
+        questions: (x.questions || []).filter((q) => newsPlain(q)).map((q) => newsInline(q, { teams: new Map(), emoji: ctx.emoji })), minutes: Math.max(1, Math.ceil(words / 200)),
+      };
+    });
+    newsCache = { feed: newsFeed, n: TEAMS.length, list };
+    return list;
+  }
+  const newsAgo = (d) => {
+    if (!d || isNaN(d)) return "";
+    const mins = Math.round((Date.now() - d) / 6e4);
+    if (mins < 60) return `${Math.max(1, mins)}m ago`;
+    if (mins < 60 * 24) return `${Math.round(mins / 60)}h ago`;
+    const days = Math.round(mins / 1440);
+    return days < 7 ? `${days}d ago` : d.toLocaleDateString("en-US", { month: "short", day: "numeric" });
+  };
+  const newsBadge = (s) => `<span class="nw-badge nw-badge--${s.src}">${esc(s.net.name)}</span>`;
+  // Story art: the writer's graphic, otherwise a matchup tile built from the teams in the story
+  function newsArt(s, cls = "") {
+    if (s.images[0]) return `<div class="nw-art ${cls}"><img src="${esc(s.images[0].url)}" alt="" loading="lazy" decoding="async" onerror="this.parentNode.classList.add('is-tile');this.remove()">${newsTile(s)}</div>`;
+    return `<div class="nw-art is-tile ${cls}">${newsTile(s)}</div>`;
+  }
+  function newsTile(s) {
+    const ts = s.teams.filter((t) => t.logo).slice(0, 2);
+    const logos = ts.length ? ts.map((t) => `<span>${t.logo}</span>`).join(ts.length === 2 ? "<i>vs</i>" : "") : `<span><img src="logo-main.png" alt=""></span>`;
+    return `<div class="nw-tile nw-tile--${s.src}" aria-hidden="true"><div class="nw-tile-logos">${logos}</div><small>${esc(s.net.short)} · ${esc(s.kicker)}</small></div>`;
+  }
+  const newsHref = (s) => `#/news/${s.id}`;
+  const newsMeta = (s) => `<span class="nw-meta">${newsBadge(s)}<time${s.date ? ` datetime="${s.date.toISOString()}"` : ""}>${newsAgo(s.date)}</time></span>`;
+  function newsRow(s) {
+    return `<a class="nw-row" href="${newsHref(s)}">${newsArt(s, "nw-art--thumb")}<div><span class="nw-kick">${esc(s.kicker)}</span><h3>${esc(s.headline)}</h3>${s.deck ? `<p>${esc(s.deck)}</p>` : ""}${newsMeta(s)}</div></a>`;
+  }
+  function newsCard(s) {
+    return `<a class="nw-card" href="${newsHref(s)}">${newsArt(s)}<div class="nw-card-body"><span class="nw-kick">${esc(s.kicker)}</span><h3>${esc(s.headline)}</h3>${newsMeta(s)}</div></a>`;
+  }
+  const newsNetworks = (all) => `
+    <section class="nw-box nw-nets"><h2>Our networks</h2>${Object.entries(NEWS_SOURCES).map(([k, n]) => `
+      <a class="nw-net nw-net--${k}" href="#/news/${k}"><b>${esc(n.short)}</b><span><strong>${esc(n.name)}</strong><small>${all.filter((s) => s.src === k).length} stories</small></span>${icon("arrow")}</a>`).join("")}
+    </section>`;
+  function newsDebate(list) {
+    const s = list.find((x) => x.questions.length);
+    if (!s) return "";
+    return `<section class="nw-box nw-debate"><h2>Fan debate</h2><p class="nw-debate-on">On: <a href="${newsHref(s)}">${esc(s.headline)}</a></p><ul>${s.questions.slice(0, 4).map((q) => `<li>${q}</li>`).join("")}</ul><a class="nw-cta" href="${esc(s.net.channel)}/${esc(s.id)}" target="_blank" rel="noopener">Weigh in on Discord ↗</a></section>`;
+  }
+  function newsMasthead(active) {
+    const tabs = [["", "Top stories"], ["espn", "UFF on ESPN"], ["fox", "UFF on FOX"]];
+    return `<header class="nw-mast"><div class="nw-mast-title"><span class="nw-mast-kicker">UFF Newsroom</span><h1>News</h1></div>
+      <nav class="nw-tabs" aria-label="News networks">${tabs.map(([k, l]) => `<a href="#/news${k ? "/" + k : ""}"${k === active ? ' aria-current="page"' : ""}>${l}</a>`).join("")}</nav></header>`;
+  }
+  function newsPage() {
+    const parts = location.hash.replace(/^#\/?/, "").split("/");
+    const sub = parts[1] || "";
+    if (/^\d{17,20}$/.test(sub)) return newsArticle(sub);
+    const filter = NEWS_SOURCES[sub] ? sub : "";
+    if (!newsFeed) return `<div class="wrap nw">${newsMasthead(filter)}<div class="nw-empty"><span class="nw-spin"></span>Loading the latest stories…</div></div>`;
+    const all = newsStories();
+    const list = filter ? all.filter((s) => s.src === filter) : all;
+    if (!list.length) return `<div class="wrap nw">${newsMasthead(filter)}<div class="nw-empty"><p>${newsFailed ? "The newsroom couldn't be reached right now." : "No stories yet."} League coverage is posted on Discord.</p><div>${Object.values(NEWS_SOURCES).map((n) => `<a class="crest-btn" href="${n.channel}" target="_blank" rel="noopener">${esc(n.name)} ↗</a>`).join("")}</div></div></div>`;
+    const [lead, ...rest] = list;
+    // Each story shows once: lead, three cards, the headline list, then the rest under Latest
+    const cards = rest.slice(0, 3);
+    const heads = rest.slice(3, 9);
+    const river = rest.slice(9);
+    return `
+      <div class="wrap nw">
+        ${newsMasthead(filter)}
+        <section class="nw-top${heads.length ? "" : " nw-top--solo"}">
+          <a class="nw-lead" href="${newsHref(lead)}">
+            ${newsArt(lead, "nw-art--lead")}
+            <div class="nw-lead-copy"><span class="nw-kick">${esc(lead.kicker)}</span><h2>${esc(lead.headline)}</h2>${lead.deck ? `<p>${esc(lead.deck)}</p>` : ""}${newsMeta(lead)}</div>
+          </a>
+          ${heads.length ? `<aside class="nw-box nw-heads"><h2>Top headlines</h2><ol>${heads.map((s) => `<li><a href="${newsHref(s)}"><span>${esc(s.headline)}</span><small>${esc(s.net.short)} · ${newsAgo(s.date)}</small></a></li>`).join("")}</ol></aside>` : ""}
+        </section>
+        ${cards.length ? `<section class="nw-cards">${cards.map(newsCard).join("")}</section>` : ""}
+        <div class="nw-cols">
+          <section class="nw-river">${river.length ? `<h2 class="nw-h">Latest</h2>${river.map(newsRow).join("")}` : ""}</section>
+          <aside class="nw-side">${newsDebate(list)}${newsNetworks(all)}</aside>
+        </div>
+      </div>`;
+  }
+  function newsArticle(id) {
+    if (!newsFeed) return `<div class="wrap nw"><div class="nw-empty"><span class="nw-spin"></span>Loading story…</div></div>`;
+    const all = newsStories();
+    const s = all.find((x) => x.id === id);
+    if (!s) return `<div class="wrap nw">${newsMasthead("")}<div class="nw-empty"><p>That story isn't in the newsroom anymore.</p><a class="crest-btn" href="#/news">All news</a></div></div>`;
+    const more = all.filter((x) => x.id !== s.id).slice(0, 6);
+    const date = s.date ? s.date.toLocaleDateString("en-US", { month: "long", day: "numeric", year: "numeric" }) : "";
+    const original = `${s.net.channel}/${s.id}`;
+    return `
+      <div class="wrap nw nw-page">
+        <a class="nw-back" href="#/news">${icon("arrow")}All news</a>
+        <div class="nw-page-grid">
+          <article class="nw-article">
+            <header>
+              <div class="nw-article-kick">${newsBadge(s)}<span>${esc(s.kicker)}</span></div>
+              <h1>${esc(s.headline)}</h1>
+              ${s.deck ? `<p class="nw-deck">${esc(s.deck)}</p>` : ""}
+              <div class="nw-byline"><img src="logo-main.png" alt=""><div><b>${esc(s.net.name)}</b><span>${esc(date)}${date ? " · " : ""}${s.minutes} min read</span></div><a href="${esc(original)}" target="_blank" rel="noopener">Read on Discord ↗</a></div>
+            </header>
+            ${s.images[0] ? `<figure class="nw-figure"><img src="${esc(s.images[0].url)}" alt="${esc(s.headline)}" decoding="async" onerror="this.closest('figure').remove()"></figure>` : ""}
+            ${s.teams.length ? `<div class="nw-in-story"><span>In this story</span>${s.teams.slice(0, 8).map((t) => (t.slug ? `<a class="nw-team" href="#/teams/${esc(t.slug)}">${t.logo}<span>${esc(t.name)}</span></a>` : `<span class="nw-team">${t.logo}<span>${esc(t.name)}</span></span>`)).join("")}</div>` : ""}
+            <div class="nw-body">${s.body}</div>
+            ${s.images.slice(1).map((i) => `<figure class="nw-figure"><img src="${esc(i.url)}" alt="" loading="lazy" decoding="async" onerror="this.closest('figure').remove()"></figure>`).join("")}
+            ${s.questions.length ? `<section class="nw-box nw-debate nw-debate--article"><h2>Fan debate</h2><ul>${s.questions.map((q) => `<li>${q}</li>`).join("")}</ul><a class="nw-cta" href="${esc(original)}" target="_blank" rel="noopener">Weigh in on Discord ↗</a></section>` : ""}
+          </article>
+          <aside class="nw-side">
+            <section class="nw-box nw-heads"><h2>More headlines</h2><ol>${more.map((x) => `<li><a href="${newsHref(x)}"><span>${esc(x.headline)}</span><small>${esc(x.net.short)} · ${newsAgo(x.date)}</small></a></li>`).join("")}</ol></section>
+            ${newsNetworks(all)}
+          </aside>
+        </div>
+      </div>`;
+  }
+  // Home page: the newsroom's top stories
   function mediaPanel() {
-    const list = articleEntries();
-    return '<div class="hx-panel uff-network-panel" style="align-self:start;min-height:0;overflow:hidden">'+panelHead("UFF on FOX",FOX_CHANNEL,"View all")+'<div class="uff-fox-grid">'+(list.length?list.slice(0,4).map(articleCard).join(""):'<div style="padding:24px"><a href="'+FOX_CHANNEL+'" target="_blank" rel="noopener">Read the latest league coverage on UFF on FOX →</a></div>')+'</div></div>';
+    const list = newsStories();
+    const head = `<div class="nw-home-head"><h2>Top stories</h2><a href="#/news">All news ${icon("arrow")}</a></div>`;
+    if (!list.length) return `<div class="nw-home">${head}<div class="nw-empty nw-empty--small">${newsFeed ? `League coverage is posted on Discord: ${Object.values(NEWS_SOURCES).map((n) => `<a href="${n.channel}" target="_blank" rel="noopener">${esc(n.name)} ↗</a>`).join(" · ")}` : `<span class="nw-spin"></span>Loading the latest stories…`}</div></div>`;
+    const [lead, ...rest] = list;
+    return `<div class="nw-home">${head}
+      <a class="nw-home-lead" href="${newsHref(lead)}">${newsArt(lead)}<div><span class="nw-kick">${esc(lead.kicker)}</span><h3>${esc(lead.headline)}</h3>${lead.deck ? `<p>${esc(lead.deck)}</p>` : ""}${newsMeta(lead)}</div></a>
+      <div class="nw-home-list">${rest.slice(0, 4).map((s) => `<a href="${newsHref(s)}">${newsArt(s, "nw-art--thumb")}<div><span class="nw-kick">${esc(s.kicker)}</span><h3>${esc(s.headline)}</h3>${newsMeta(s)}</div></a>`).join("")}</div>
+    </div>`;
   }
 
   // Public UFF media sources; individual clips can be added without changing the site layout.
@@ -1443,7 +1676,7 @@
           <div class="crest-hero-badge" aria-hidden="true"><span class="crest-hero-ring"></span><img src="logo-main.png" alt=""></div>
           <dl class="crest-hero-stats"><div><dd>${TEAMS.length}</dd><dt>Franchises</dt></div><div><dd>${completed}</dd><dt>Games played</dt></div><div><dd>${roman(LEAGUE.season)}</dd><dt>Season</dt></div><div><dd>2024</dd><dt>Established</dt></div></dl>
         </header>
-<nav class="uff-news-nav" aria-label="League shortcuts">${[["scores","Scores"],["schedule","Schedule"],["standings","Standings"],["stats","Stats"],["gfx","Gallery"]].map(([path,label])=>`<a href="#/${path}">${label}</a>`).join("")}</nav>
+<nav class="uff-news-nav" aria-label="League shortcuts">${[["news","News"],["scores","Scores"],["schedule","Schedule"],["standings","Standings"],["stats","Stats"],["gfx","Gallery"]].map(([path,label])=>`<a href="#/${path}">${label}</a>`).join("")}</nav>
 ${scoreTicker()}
 <div class="uff-editorial-grid"><div class="uff-editorial-main"><section class="uff-cover-story">${GFX.length?`<button type="button" data-gfx-open="0" class="uff-cover-art"><img src="${esc(gfxSrc(GFX[0].image))}" alt="Featured league artwork"><span>UFF NETWORK / FEATURED ARTWORK</span></button>`:""}<div class="uff-cover-caption"><div><small>THE LEAGUE WIRE</small><h2>Latest from UFF</h2></div><a href="#/gfx">Gallery ↗</a></div></section>
 <section class="hx-area-lead">${leadersPanel()}</section>
@@ -1847,7 +2080,9 @@ ${legacyMediaPanel()}
           ${panel(esc(t.conference), "Conference", standTable(conference, false))}
         </div>`;
     } else if (tab === "news") {
-      body = panel("Team News", `${news.length} update${news.length === 1 ? "" : "s"}`, news.length
+      const stories = newsStories().filter((s) => s.teams.some((x) => x.name === t.name)).slice(0, 8);
+      body = (stories.length ? panel("In the news", `${stories.length} stor${stories.length === 1 ? "y" : "ies"}`, `<div class="nw-river nw-river--team">${stories.map(newsRow).join("")}</div>`) : "")
+        + panel("Team News", `${news.length} update${news.length === 1 ? "" : "s"}`, news.length
         ? `<div class="update-list tp-pad">${news.map((u) => updateRow(u)).join("")}</div>`
         : blank("updates", "", "Signings and roster moves will show up here."));
     } else {
@@ -8997,6 +9232,7 @@ ${legacyMediaPanel()}
     "uff-admin": uffAdminPage,
     vods: vodsPage,
     suspensions: suspensionsPage,
+    news: newsPage,
     gfx: gfxPage,
     build: buildPage,
     bowls: bowlsPage,
@@ -9020,12 +9256,12 @@ ${legacyMediaPanel()}
   document.querySelectorAll(".brand img").forEach((img) => (img.src = LEAGUE.brandLogo));
 
   // Organized directory: all original routes stay accessible.
-  const primaryPaths = ["", "teams", "schedule", "scores", "standings", "stats"];
+  const primaryPaths = ["", "news", "teams", "schedule", "scores", "standings", "stats"];
   const menuGroups = [
     ["League", ["", "teams", "schedule", "scores", "standings", "playoff", "predictions"]],
     ["Players & stats", ["players", "stats", "compare", "awards", "allflag", "build"]],
     ["History", ["bowls", "legacy", "records"]],
-    ["News & extras", ["updates", "suspensions", "vods", "gfx", "shop"]]
+    ["News & extras", ["news", "updates", "suspensions", "vods", "gfx", "shop"]]
   ];
   const groupedPaths = new Set(menuGroups.flatMap(([,paths]) => paths));
   const extraPages = NAV.filter(n => !groupedPaths.has(n.path)).map(n => n.path);
@@ -10112,6 +10348,7 @@ ${legacyMediaPanel()}
   loadLiveGraphics();
   setInterval(loadLiveGraphics, 60000);
   loadPublicFeeds();
+  loadNews();
   setInterval(loadPublicFeeds, 120000);
   setInterval(checkForUpdates, LIVE_EVERY);
   document.addEventListener("visibilitychange", () => { if (!document.hidden) checkForUpdates(); });
