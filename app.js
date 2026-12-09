@@ -1338,6 +1338,8 @@
   const NEWS_SOURCES = {
     espn: { name: "UFF on ESPN", short: "ESPN", channel: "https://discord.com/channels/1262200419564785755/1573974095924695200" },
     fox: { name: "UFF on FOX", short: "FOX", channel: FOX_CHANNEL },
+    network: { name: "UFF Network", short: "Network", channel: "https://discord.com/channels/1262200419564785755/1542291413859836005" },
+    pond: { name: "The Pond", short: "Pond", channel: "https://discord.com/channels/1262200419564785755/1579667245746102312" },
   };
   let newsFeed = null; // null while loading, [] when nothing came back
   let newsFailed = false;
@@ -1370,7 +1372,7 @@
     if (!nm || (!t && !name && !emo && !pastLogo(nm))) return null;
     return { name: nm, slug: t ? t.slug : "", logo: t ? teamLogo(t, "sm") : emo || (pastLogo(nm) ? teamLogo({ name: nm }, "sm") : "") };
   }
-  const newsPlain = (s) => String(s || "").replace(/(?::[A-Za-z0-9_]+:\s*)?@\[([^\]]+)\]/g, "$1").replace(/:[A-Za-z0-9_]+:/g, "").replace(/\*+|~~|__/g, "").replace(/\s+/g, " ").trim();
+  const newsPlain = (s) => String(s || "").replace(/(^|\n)[ \t]*(?:#{1,3}|-#)[ \t]+(?!\d)/g, "$1").replace(/(?::[A-Za-z0-9_]+:\s*)?@\[([^\]]+)\]/g, "$1").replace(/:[A-Za-z0-9_]+:/g, "").replace(/\*+|~~|__/g, "").replace(/\s+/g, " ").trim();
   const NEWS_ARROW = /arrow/i;
   // One line of article text to HTML: team emoji become logos, role mentions team chips, **bold** strong (and a link
   // when it's a known player)
@@ -1410,6 +1412,9 @@
       if (!newsPlain(line)) { flush(); continue; }
       let m;
       if ((m = line.match(/^#\s?(\d{1,2})\s*[.)]?\s+(.+)$/))) { (ranks ||= []).push(`<li><b>${m[1]}</b><span>${newsInline(m[2], ctx)}</span></li>`); continue; }
+      // Discord headings (# Title) and small print (-# note)
+      if ((m = line.match(/^#{1,3}\s+(?!\d)(.+)$/))) { flush(); out.push(`<h3>${newsInline(m[1].replace(/\*+/g, ""), ctx)}</h3>`); continue; }
+      if ((m = line.match(/^-#\s+(.+)$/))) { flush(); out.push(`<p class="nw-sub">${newsInline(m[1], ctx)}</p>`); continue; }
       if ((m = line.match(/^[-•●▪]\s+(.+)$/))) { (list ||= []).push(`<li>${newsInline(m[1], ctx)}</li>`); continue; }
       flush();
       // "**Section title** :arrow: text…" opens a section
@@ -1435,7 +1440,7 @@
       const lines = String(x.text).replace(/\r/g, "").split("\n");
       const at = lines.findIndex((l) => newsPlain(l));
       let title = newsPlain(lines[at] || "");
-      for (let k = 0; k < 3; k++) title = title.replace(/^\s*(?:United Flag Football(?:\s+on\s+(?:ESPN|FOX))?|(?:ESPN|FOX)\s+on\s+UFF|UFF\s+on\s+(?:ESPN|FOX))\s*[:|\-–—]?\s*/i, "");
+      for (let k = 0; k < 3; k++) title = title.replace(/^\s*(?:United Flag Football(?:\s+on\s+(?:ESPN|FOX))?|(?:ESPN|FOX)\s+on\s+UFF|UFF\s+on\s+(?:ESPN|FOX)|UFF\s+Network)\s*[:|\-–—]?\s*/i, "");
       title = title.replace(/\s*\((?:long|short) article\)\s*/i, " ").trim();
       const letters = title.replace(/[^A-Za-z]/g, "");
       if (letters.length > 10 && letters.replace(/[^A-Z]/g, "").length / letters.length > 0.75) title = newsTitleCase(title);
@@ -1499,7 +1504,7 @@
   }
   const newsNetworks = (all) => `
     <section class="nw-box nw-nets"><h2>Our networks</h2>${Object.entries(NEWS_SOURCES).map(([k, n]) => `
-      <a class="nw-net nw-net--${k}" href="#/news/${k}"><b>${esc(n.short)}</b><span><strong>${esc(n.name)}</strong><small>${all.filter((s) => s.src === k).length} stories</small></span>${icon("arrow")}</a>`).join("")}
+      <a class="nw-net nw-net--${k}" href="#/news/${k}"><b>${esc(n.short)}</b><span><strong>${esc(n.name)}</strong><small>${((c) => `${c} ${c === 1 ? "story" : "stories"}`)(all.filter((s) => s.src === k).length)}</small></span>${icon("arrow")}</a>`).join("")}
     </section>`;
   function newsDebate(list) {
     const s = list.find((x) => x.questions.length);
@@ -1507,7 +1512,7 @@
     return `<section class="nw-box nw-debate"><h2>Fan debate</h2><p class="nw-debate-on">On: <a href="${newsHref(s)}">${esc(s.headline)}</a></p><ul>${s.questions.slice(0, 4).map((q) => `<li>${q}</li>`).join("")}</ul><a class="nw-cta" href="${esc(s.net.channel)}/${esc(s.id)}" target="_blank" rel="noopener">Weigh in on Discord ↗</a></section>`;
   }
   function newsMasthead(active) {
-    const tabs = [["", "Top stories"], ["espn", "UFF on ESPN"], ["fox", "UFF on FOX"]];
+    const tabs = [["", "Top stories"], ...Object.entries(NEWS_SOURCES).map(([k, n]) => [k, n.name])];
     return `<header class="nw-mast"><div class="nw-mast-title"><span class="nw-mast-kicker">UFF Newsroom</span><h1>News</h1></div>
       <nav class="nw-tabs" aria-label="News networks">${tabs.map(([k, l]) => `<a href="#/news${k ? "/" + k : ""}"${k === active ? ' aria-current="page"' : ""}>${l}</a>`).join("")}</nav></header>`;
   }

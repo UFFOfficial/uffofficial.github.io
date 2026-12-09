@@ -1686,7 +1686,7 @@ html body #app .lgx-none { margin: 0; padding: 26px; text-align: center; color: 
 }
 
 /* ---------- News: the UFF Newsroom (UFF on ESPN + UFF on FOX), sports-site layout ---------- */
-:root { --nw-espn: #c8102e; --nw-fox: #0d3a7d; --nw-line: #dfe3ec; }
+:root { --nw-espn: #c8102e; --nw-fox: #0d3a7d; --nw-network: #283050; --nw-pond: #1f7a5c; --nw-line: #dfe3ec; }
 html body #app .nw { max-width: 1240px; padding-bottom: 48px; }
 html body #app .nw a { text-decoration: none; }
 html body #app .nw-mast {
@@ -1710,6 +1710,9 @@ html body #app .nw-kick { display: block; font: 800 11px/1.2 var(--body); letter
 html body #app .nw-meta { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; margin-top: 10px; font: 600 12px/1 var(--body); color: #5d6482; }
 html body #app .nw-badge { display: inline-flex; align-items: center; padding: 4px 7px; border-radius: 4px; font: 900 10px/1 var(--body); letter-spacing: .06em; text-transform: uppercase; color: #fff; background: var(--nw-fox); }
 html body #app .nw-badge--espn { background: var(--nw-espn); }
+html body #app .nw-badge--network { background: var(--nw-network); }
+html body #app .nw-badge--pond { background: var(--nw-pond); }
+html body #app .nw-body .nw-sub { margin: -.5em 0 1em; font-size: 13.5px; color: #6a7085; }
 
 /* story art: the writer's graphic, or a matchup tile */
 html body #app .nw-art { position: relative; aspect-ratio: 16 / 9; overflow: hidden; background: #1c2240; border-radius: 10px; }
@@ -1722,6 +1725,8 @@ html body #app .nw-tile {
 }
 html body #app .nw-tile--espn { background: radial-gradient(120% 90% at 50% 0%, #8c1a2b 0%, #2a1730 55%, #1c2240 100%); }
 html body #app .nw-tile--fox { background: radial-gradient(120% 90% at 50% 0%, #1d4f9e 0%, #172a58 60%, #141831 100%); }
+html body #app .nw-tile--network { background: radial-gradient(120% 90% at 50% 0%, #3d4a78 0%, #232a4a 60%, #141831 100%); }
+html body #app .nw-tile--pond { background: radial-gradient(120% 90% at 50% 0%, #2a8a68 0%, #173f3a 60%, #141831 100%); }
 html body #app .nw-tile::before { content: ""; position: absolute; inset: 0; background: repeating-linear-gradient(125deg, transparent 0 22px, rgba(255,255,255,.035) 23px 24px); }
 html body #app .nw-tile-logos { position: relative; display: flex; align-items: center; justify-content: center; gap: 6%; width: 100%; height: 52%; }
 html body #app .nw-tile-logos > span { height: 100%; aspect-ratio: 1; display: grid; place-items: center; }
@@ -1784,6 +1789,8 @@ html body #app .nw-nets > h2 { margin-bottom: 2px !important; }
 html body #app .nw-net { display: grid; grid-template-columns: 52px minmax(0, 1fr) auto; align-items: center; gap: 12px; padding: 10px; border-radius: 12px; background: #f3f5fa; color: var(--crest-ink); }
 html body #app .nw-net > b { display: grid; place-items: center; height: 40px; border-radius: 8px; background: var(--nw-fox); color: #fff; font: 900 14px/1 var(--uff-display); letter-spacing: .04em; }
 html body #app .nw-net--espn > b { background: var(--nw-espn); }
+html body #app .nw-net--network > b { background: var(--nw-network); font-size: 11px; }
+html body #app .nw-net--pond > b { background: var(--nw-pond); font-size: 12px; }
 html body #app .nw-net strong { display: block; font: 800 14px/1.2 var(--body); }
 html body #app .nw-net small { font: 600 12px/1 var(--body); color: #6b7290; }
 html body #app .nw-net .icon { width: 18px; height: 18px; color: #6b7290; }
