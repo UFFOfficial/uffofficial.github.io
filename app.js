@@ -9960,6 +9960,7 @@
     fr.last = null;
     fr.playoffs = null;
     fr.news = [`Season ${fr.season} is here. ${fr.teams.length} teams, ${fr.schedule.length} weeks, then the top ${FR_PLAYOFF} play for the United Flag Bowl.`];
+    frAiOffseason();
   }
 
   /* --- the game --- */
@@ -9968,7 +9969,9 @@
   function frSimGame(home, away, detail) {
     const tms = [frTeam(home), frTeam(away)];
     tms.forEach((tm) => (tm.name === fr.me ? frFixLineup(tm) : frAutoLineup(tm)));
-    const rt = tms.map(frRatingOf);
+    // Every game each side has a good or bad day (about ±4 either way), so a better team can still lose
+    const form = () => (Math.random() + Math.random() + Math.random() - 1.5) * 5;
+    const rt = tms.map(frRatingOf).map((r) => { const f = form(); return { ...r, off: r.off + f, def: r.def + f }; });
     const ctx = { s: [0, 0], plays: [], st: {} };
     const nm = (id) => (id ? frP(id).name : "a teammate");
     const offense = (i) => FR_OFF.filter((s) => s.pos !== "QB").map((s) => tms[i].lineup[s.id]).filter(Boolean);
@@ -9978,7 +9981,7 @@
     const intW = (id) => ({ DB: 1.3, LB: 0.8 }[frP(id).pos] || 0.3) * Math.exp((frP(id).r.DB - 75) / 10);
     const drive = (i) => {
       const o = rt[i], d = rt[1 - i], qb = tms[i].lineup.QB;
-      const pTD = Math.min(0.66, Math.max(0.16, 0.42 + (o.off - d.def) / 70 + (i === 0 ? 0.02 : 0)));
+      const pTD = Math.min(0.64, Math.max(0.2, 0.42 + (o.off - d.def) / 95 + (i === 0 ? 0.02 : 0)));
       const pINT = Math.min(0.16, Math.max(0.03, 0.08 + (d.def - o.off) / 220));
       const q = qb ? frStat(ctx, qb) : { comp: 0, att: 0, pyds: 0, ptd: 0, int: 0, sk: 0 };
       const roll = Math.random();
@@ -10048,29 +10051,39 @@
     fr.results[fr.week] = games.map(({ detail, ...g }) => g);
     const notes = games.map(frNews).filter(Boolean).slice(0, 2).map((t) => `Week ${fr.week + 1}: ${t}`);
     fr.news = notes.concat(fr.news).slice(0, 14);
-    // You get first look at free agency; after week 1 the other teams sign players too, then now and then all season
-    frAiSign(fr.week === 0 ? 2 : 0.15);
+    // Other teams keep working free agency all season (they made their big signings before week 1)
+    frAiSign(fr.week === 0 ? 2 : 0.3);
     fr.week++;
     if (fr.week >= fr.schedule.length) frStartPlayoffs();
   }
 
-  // Other teams with an open roster spot and the cap room sign the best free agent they can afford
+  // Other teams sign the best free agent they can afford: into an open spot, or (with a full roster)
+  // in place of their worst player when the free agent is clearly better
   // (`rounds` above 1 = that many signing passes; below 1 = each team's chance of one signing)
-  function frAiSign(rounds) {
+  function frAiSign(rounds, quiet) {
     const passes = rounds >= 1 ? rounds : 1;
     for (let k = 0; k < passes; k++) {
       shuffle(fr.teams.filter((t) => t.name !== fr.me)).forEach((tm) => {
         if (rounds < 1 && Math.random() > rounds) return;
-        if (tm.roster.length >= 12) return;
-        const worst = Math.min(...tm.roster.map((id) => frP(id).ovr));
-        const p = frFreeAgents().find((x) => x.sal <= frCapRoom(tm) && x.ovr > worst + 2);
+        const worst = tm.roster.map(frP).sort((a, b) => a.ovr - b.ovr)[0];
+        const full = tm.roster.length >= 12;
+        const room = frCapRoom(tm) + (full && worst ? worst.sal : 0);
+        const p = frFreeAgents().find((x) => x.sal <= room && x.ovr > (worst ? worst.ovr : 0) + (full ? 5 : 2));
         if (!p) return;
+        if (full) tm.roster = tm.roster.filter((id) => id !== worst.id);
         tm.roster.push(p.id);
         frAutoLineup(tm);
-        fr.news.unshift(`${tm.name} signed ${p.name} (${p.pos} ${p.ovr}).`);
+        if (!quiet) fr.news.unshift(`${tm.name} signed ${p.name} (${p.pos} ${p.ovr})${full ? ` and released ${worst.name}` : ""}.`);
       });
     }
     fr.news = fr.news.slice(0, 14);
+  }
+  // Before each season the other teams make their offseason signings, so the best free agents don't all wait for you
+  function frAiOffseason() {
+    const before = new Set(fr.teams.filter((t) => t.name !== fr.me).flatMap((t) => t.roster));
+    frAiSign(3, true);
+    const signed = fr.teams.filter((t) => t.name !== fr.me).flatMap((t) => t.roster.filter((id) => !before.has(id)).map((id) => `${frP(id).name} (${t.name})`));
+    if (signed.length) fr.news.push(`Offseason: ${signed.length} free agent${signed.length === 1 ? "" : "s"} signed elsewhere, including ${signed.slice(0, 3).join(", ")}.`);
   }
 
   /* --- playoffs --- */
@@ -10116,9 +10129,10 @@
   }
   function frNextSeason() {
     fr.season++;
-    // A new season: players get a little better or worse; contracts follow their new rating
+    // A new season: players get a little better or worse (stars past 82 tend to slip, so dynasties have to rebuild);
+    // contracts follow their new rating
     Object.values(fr.players).forEach((p) => {
-      const d = Math.round(rnd(-3, 3.4));
+      const d = Math.round(rnd(-3, 3.4) - Math.max(0, p.ovr - 82) / 6);
       FR_POS.forEach((pos) => (p.r[pos] = Math.max(55, Math.min(99, p.r[pos] + d))));
       p.pos = FR_POS.reduce((b, x) => (p.r[x] > p.r[b] ? x : b), p.pos);
       p.ovr = p.r[p.pos];
@@ -10160,7 +10174,8 @@
     if (!them || !give.length || !get.length) return (frUi.msg = "Pick at least one of your players and one of theirs.");
     if (!frTradeOpen()) return (frUi.msg = "The trade deadline has passed.");
     const sizeMe = me.roster.length - give.length + get.length, sizeThem = them.roster.length - get.length + give.length;
-    if (sizeMe > FR_MAX_ROSTER || sizeThem > FR_MAX_ROSTER) return (frUi.msg = `Rosters can have ${FR_MAX_ROSTER} players at most.`);
+    // (a real roster can start above the limit; a trade just can't make an over-full roster bigger)
+    if ((sizeMe > FR_MAX_ROSTER && sizeMe > me.roster.length) || (sizeThem > FR_MAX_ROSTER && sizeThem > them.roster.length)) return (frUi.msg = `Rosters can have ${FR_MAX_ROSTER} players at most.`);
     if (sizeMe < 7 || sizeThem < 7) return (frUi.msg = "Both teams need at least 7 players after the trade.");
     const sal = (ids) => ids.reduce((n, id) => n + frP(id).sal, 0);
     // Over the cap is allowed only when the trade doesn't add salary
@@ -10170,8 +10185,13 @@
     // A team won't trade away its only QB unless it gets one back
     const qbs = (ids) => ids.filter((id) => frP(id).pos === "QB").length;
     if (qbs(get) && them.roster.filter((id) => frP(id).pos === "QB").length - qbs(get) + qbs(give) < 1) return (frUi.msg = `${them.name} won't give up their only QB.`);
-    const need = val(get) * FR_DIFF[fr.settings.diff][1];
-    if (val(give) < need) return (frUi.msg = `${them.name} said no. They want more value back (${Math.round((val(give) / need) * 100)}% of what they're asking).`);
+    // They want more back for their two best players, and for a trade that makes their lineup worse
+    const theirBest = them.roster.map(frP).sort((a, b) => b.ovr - a.ovr).slice(0, 2).map((p) => p.id);
+    const star = get.some((id) => theirBest.includes(id)) ? 1.2 : 1;
+    const ratingWith = (roster) => { const tm = { roster, lineup: {} }; frAutoLineup(tm); return frRatingOf(tm).ovr; };
+    const drop = Math.max(0, ratingWith(them.roster) - ratingWith(them.roster.filter((id) => !get.includes(id)).concat(give)));
+    const need = val(get) * FR_DIFF[fr.settings.diff][1] * star * (1 + 0.12 * drop);
+    if (val(give) < need) return (frUi.msg = `${them.name} said no. They want more value back (${Math.round((val(give) / need) * 100)}% of what they're asking)${drop ? `: this trade makes their lineup ${drop} point${drop === 1 ? "" : "s"} worse` : star > 1 ? ": that's one of their best players" : ""}.`);
     me.roster = me.roster.filter((id) => !give.includes(id)).concat(get);
     them.roster = them.roster.filter((id) => !get.includes(id)).concat(give);
     frFixLineup(me); frAutoLineup(them);
@@ -11056,12 +11076,15 @@
     if (gfxOpen) return gfxView(Number(gfxOpen.dataset.gfxOpen));
     if (t.dataset && "rankAll" in t.dataset) {
       rankAll = !rankAll;
-      const rankArea=document.querySelector(".hx-area-rank"); if(rankArea) rankArea.innerHTML = powerRankingsPanel();
+      const rankArea = t.closest(".hx-panel");
+      if (rankArea) rankArea.outerHTML = powerRankingsPanel(); else renderKeepScroll();
       return;
     }
+    // The Stat Leaders panel (wherever the home page puts it): redraw it in place for the scope picked
     if (t.dataset && t.dataset.leadScope) {
       leadScope = t.dataset.leadScope;
-      const leadArea=document.querySelector(".hx-area-lead"); if(leadArea) leadArea.innerHTML = leadersPanel();
+      const leadArea = t.closest(".hx-panel");
+      if (leadArea) { leadArea.outerHTML = leadersPanel(); fillAvatars(); } else renderKeepScroll();
       return;
     }
     if (t.dataset && t.dataset.leadTab) {
