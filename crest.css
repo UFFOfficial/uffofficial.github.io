@@ -2171,6 +2171,43 @@ html body #app .fuse-card.is-unknown { border-color: #f3b8c1; background: #fdf3f
   html body #app .fuse-fields, html body #app .fuse-preview { grid-template-columns: minmax(0, 1fr); }
   html body #app .fuse-arrow { transform: rotate(90deg); justify-self: center; padding-top: 0 !important; }
 }
+/* Admin -> United Flag Bowl History */
+html body #app .bwa-list { display: grid; gap: 10px; margin: 12px 0; }
+html body #app .bwa-row { display: grid; grid-template-columns: 64px minmax(0, 1fr) auto; gap: 12px; align-items: center; padding: 10px 12px; border: 1px solid var(--fx-line, #e4e7ed); border-radius: 12px; background: #fff; transition: box-shadow .2s, border-color .2s; }
+html body #app .bwa-row.is-picking { border-color: #d9a52b; box-shadow: 0 0 0 2px rgba(217, 165, 43, .25); }
+html body #app .bwa-row.is-picked { box-shadow: 0 0 0 3px rgba(40, 160, 90, .45); }
+html body #app .bwa-row.is-hidden { opacity: .55; background: #f6f7f9; }
+html body #app .bwa-logo, html body #app .bwa-team-logo { display: grid; place-items: center; flex: none; border-radius: 10px; background: #f2f3f6; color: #9aa0b4; font-weight: 800; overflow: hidden; }
+html body #app .bwa-logo { width: 64px; height: 64px; }
+html body #app .bwa-logo img, html body #app .bwa-team-logo img { width: 100%; height: 100%; object-fit: contain; }
+html body #app .bwa-fields { display: grid; grid-template-columns: 70px minmax(0, 1fr) minmax(0, 1fr) 80px; gap: 8px 10px; min-width: 0; }
+html body #app .bwa-fields .field { margin: 0; min-width: 0; }
+html body #app .bwa-fields input { width: 100%; min-width: 0; }
+html body #app .bwa-logo-link { grid-column: span 2; }
+html body #app .bwa-team { grid-column: 1 / span 3; }
+html body #app .bwa-team-in { display: flex; gap: 6px; align-items: center; }
+html body #app .bwa-team-logo { width: 34px; height: 34px; border-radius: 8px; font-size: 13px; }
+html body #app .bwa-score input { text-align: center; font-weight: 700; }
+html body #app .bwa-side { display: grid; gap: 6px; justify-items: end; }
+html body #app .bwa-season input[readonly] { background: #f2f3f6; color: #5a6078; }
+html body #app .bwa-pick { margin-top: 12px; padding: 10px 12px; border: 1px dashed #d9c48a; border-radius: 12px; background: #fffaf0; }
+html body #app .bwa-pick-head { display: flex; flex-wrap: wrap; gap: 4px 10px; align-items: baseline; margin-bottom: 8px; }
+html body #app .bwa-pick-list { display: flex; gap: 8px; overflow-x: auto; padding-bottom: 4px; }
+html body #app .bwa-pick-btn { flex: none; display: grid; justify-items: center; gap: 3px; width: 74px; padding: 6px 4px; border: 1px solid #ece3c8; border-radius: 10px; background: #fff; cursor: pointer; font-size: 10px; font-weight: 700; color: #5a6078; }
+html body #app .bwa-pick-btn:hover, html body #app .bwa-pick-btn:focus-visible { border-color: #d9a52b; box-shadow: 0 2px 8px rgba(0, 0, 0, .08); }
+html body #app .bwa-pick-btn img { width: 56px; height: 56px; object-fit: contain; }
+html body #app .bwa-pick-group + .bwa-pick-group { margin-top: 8px; }
+html body #app .bwa-pick-label { display: block; margin-bottom: 4px; font-size: 11px; font-weight: 800; letter-spacing: .06em; text-transform: uppercase; color: #8a6a12; }
+@media (max-width: 760px) {
+  html body #app .bwa-row { grid-template-columns: 52px minmax(0, 1fr); }
+  html body #app .bwa-logo { width: 52px; height: 52px; align-self: start; }
+  html body #app .bwa-fields { grid-template-columns: minmax(0, 1fr) 64px; }
+  html body #app .bwa-fields .bwa-season { grid-column: 2; grid-row: 1; }
+  html body #app .bwa-fields .bwa-name { grid-column: 1; grid-row: 1; }
+  html body #app .bwa-fields .bwa-logo-link { grid-column: 1 / -1; }
+  html body #app .bwa-fields .bwa-team { grid-column: 1; }
+  html body #app .bwa-side { grid-column: 1 / -1; display: flex; justify-content: space-between; align-items: center; }
+}
 /* Admin -> Team Hall of Fame */
 html body #app .thf-list { display: grid; gap: 8px; margin: 14px 0 6px; }
 html body #app .thf-row { display: grid; grid-template-columns: 40px minmax(180px, 1.4fr) minmax(150px, 1.2fr) minmax(110px, .8fr) 36px; gap: 10px; align-items: end; padding: 10px 12px; border: 1px solid var(--fx-line, #e4e7ed); border-radius: 10px; background: #fafbfc; }

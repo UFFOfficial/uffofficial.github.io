@@ -7924,27 +7924,37 @@
   }
 };
 
+  // Every bowl: the built-in history with Admin -> Bowl History edits on top (an edit wins), plus bowls added there.
+  // Keys are the season ("7"), or the season and a letter for another bowl that season ("7b").
+  const bowlSeason = (key) => parseInt(key, 10);
+  function bowlEntries() {
+    const saved = SAVED.bowls || {};
+    const keys = [...new Set([...Object.keys(VERIFIED_BOWL_HISTORY), ...Object.keys(saved)])].filter((k) => /^\d{1,2}[a-z]?$/.test(k));
+    return keys.map((key) => ({ key, s: bowlSeason(key), ...(VERIFIED_BOWL_HISTORY[key] || {}), ...(saved[key] || {}), builtIn: !!VERIFIED_BOWL_HISTORY[key] }))
+      .sort((a, b) => b.s - a.s || a.key.localeCompare(b.key));
+  }
+  const bowlName = (b) => b.name || `United Flag Bowl ${roman(b.s)}`;
+  const bowlLogo = (b) => b.logo || (LEAGUE.bowlLogos || {})[b.key] || "";
   function bowlsPage() {
-    const rows = [];
-    for (let s = LEAGUE.season; s >= 1; s--) {
-      let b = VERIFIED_BOWL_HISTORY[s] || (SAVED.bowls || {})[s];
-      let fromBracket = false;
-      if ((!b || !b.champion) && s === LEAGUE.season && bracketFinal()) { b = bracketFinal(); fromBracket = true; }
-      if (b && (b.champion || b.runnerUp)) rows.push({ s, ...b, fromBracket });
+    const rows = bowlEntries().filter((b) => !b.hide && (b.champion || b.runnerUp));
+    // This season's bowl comes from the playoff bracket until it's typed in
+    if (!rows.some((b) => b.s === LEAGUE.season && b.champion) && bracketFinal()) {
+      const hid = (SAVED.bowls || {})[String(LEAGUE.season)];
+      if (!(hid && hid.hide)) rows.unshift({ key: String(LEAGUE.season), s: LEAGUE.season, ...bracketFinal(), fromBracket: true });
     }
     return `
       <div class="wrap">
         <div class="page-head">
           <h1 class="title-icon">${icon("bowl")}Past Champions</h1>
-          <p class="muted">Every United Flag Bowl champion.</p><div class="bowl-summary"><div><span>CHAMPIONSHIP HISTORY</span><strong>${rows.length} United Flag Bowls</strong></div><div><span>REIGNING CHAMPION</span><strong>${esc(rows[0]?.champion || "TBD")}</strong></div><a href="#/playoff">Season VIII playoffs →</a></div>
+          <p class="muted">Every United Flag Bowl champion.</p><div class="bowl-summary"><div><span>CHAMPIONSHIP HISTORY</span><strong>${rows.length} United Flag Bowls</strong></div><div><span>REIGNING CHAMPION</span><strong>${esc(rows[0]?.champion || "TBD")}</strong></div><a href="#/playoff">Season ${roman(LEAGUE.season)} playoffs →</a></div>
         </div>
         ${rows.length ? `<div class="bowl-list">${rows.map((b) => `
           <div class="card bowl-card">
-            <div class="bowl-head"><span class="bowl-name">United Flag Bowl ${roman(b.s)}</span><span class="pill">Season ${b.s}</span></div>
+            <div class="bowl-head"><span class="bowl-name">${esc(bowlName(b))}</span><span class="pill">Season ${b.s}</span></div>
             <div class="bowl-body">
               <div class="bowl-side bowl-side--win"><span class="eyebrow">Champion</span>${teamChip(b.champion, "lg")}</div>
               <div class="bowl-mid">
-                ${(LEAGUE.bowlLogos || {})[b.s] ? `<img class="bowl-logo" src="${LEAGUE.bowlLogos[b.s]}?v=${LEAGUE.logoVersion || ""}" alt="United Flag Bowl ${roman(b.s)} logo" loading="lazy">` : ""}
+                ${bowlLogo(b) ? `<img class="bowl-logo" src="${esc(bowlLogo(b))}${/^https?:/.test(bowlLogo(b)) ? "" : `?v=${LEAGUE.logoVersion || ""}`}" alt="${esc(bowlName(b))} logo" loading="lazy">` : ""}
                 <div class="bowl-score">${b.scoreA || b.scoreB ? `${esc(b.scoreA)}<span class="muted">&ndash;</span>${esc(b.scoreB)}` : `<span class="muted">def.</span>`}</div>
               </div>
               <div class="bowl-side"><span class="eyebrow">Runner-up</span>${teamChip(b.runnerUp, "lg")}</div>
@@ -8638,29 +8648,122 @@
     });
   }
 
-  let bowlDraft = null;
+  // One bowl's editor card. A bowl already on the page keeps its season; a new one picks it.
+  function bowlAdminRow(b = {}) {
+    const isNew = !b.key;
+    const logo = b.key ? bowlLogo(b) : b.logo || "";
+    const teamLogoBox = (name) => { const l = name ? teamHofLogo(name) : ""; return `<span class="bwa-team-logo${l ? "" : " is-none"}">${l ? `<img src="${esc(l)}" alt="" onerror="${THF_IMG_ERR}">` : "?"}</span>`; };
+    return `<div class="bwa-row${b.hide ? " is-hidden" : ""}" data-bowl-row data-key="${esc(b.key || "")}">
+      <span class="bwa-logo${logo ? "" : " is-none"}">${logo ? `<img src="${esc(logo)}" alt="" onerror="${THF_IMG_ERR}">` : "?"}</span>
+      <div class="bwa-fields">
+        <label class="field bwa-season"><span>Season</span><input name="season" type="number" min="1" max="99" step="1" value="${esc(b.s || "")}"${isNew ? "" : " readonly"}></label>
+        <label class="field bwa-name"><span>Bowl name</span><input name="name" maxlength="80" value="${esc(b.name || "")}" placeholder="${b.s ? esc(`United Flag Bowl ${roman(b.s)}`) : "United Flag Bowl"}"></label>
+        <label class="field bwa-logo-link"><span>Bowl logo link</span><input name="logo" maxlength="2048" value="${esc(b.logo || "")}" placeholder="https://cdn.discordapp.com/emojis/….png"></label>
+        <label class="field bwa-team"><span>Champion</span><span class="bwa-team-in">${teamLogoBox(b.champion)}<input name="champion" list="bowlTeams" maxlength="80" value="${esc(b.champion || "")}" placeholder="Winning team"></span></label>
+        <label class="field bwa-score"><span>Score</span><input name="scoreA" maxlength="4" inputmode="numeric" value="${esc(b.scoreA ?? "")}"></label>
+        <label class="field bwa-team"><span>Runner-up</span><span class="bwa-team-in">${teamLogoBox(b.runnerUp)}<input name="runnerUp" list="bowlTeams" maxlength="80" value="${esc(b.runnerUp || "")}" placeholder="Losing team"></span></label>
+        <label class="field bwa-score"><span>Score</span><input name="scoreB" maxlength="4" inputmode="numeric" value="${esc(b.scoreB ?? "")}"></label>
+      </div>
+      <div class="bwa-side">
+        <label class="lge-hide"><input type="checkbox" name="hide"${b.hide ? " checked" : ""}><span>Hide</span></label>
+        ${b.builtIn ? "" : `<button type="button" class="lge-remove" data-bowl-remove title="Remove this bowl" aria-label="Remove this bowl">&times;</button>`}
+      </div>
+    </div>`;
+  }
+  // League graphics to tap into a bowl's logo: the bowls channel's UFB emojis, then the franchise announcements' graphics
+  // (an emoji id becomes its Discord link; a file on this site becomes its full https link, so it saves like any other link)
+  function bowlPicker() {
+    const link = (v) => (/^\d+$/.test(v) ? `https://cdn.discordapp.com/emojis/${v}.png` : new URL(v, "https://uffofficial.github.io/").href);
+    const groups = [["Bowls channel", LEAGUE.bowlGraphics || []], ["Franchise announcements", LEAGUE.franchiseGraphics || []]].filter(([, l]) => l.length);
+    if (!groups.length) return "";
+    return `<div class="bwa-pick">
+      <div class="bwa-pick-head"><strong>League graphics</strong><span class="muted small">Tap a bowl below, then a graphic to use it as that bowl's logo.</span></div>
+      ${groups.map(([title, list]) => `
+        <div class="bwa-pick-group"><span class="bwa-pick-label">${esc(title)}</span>
+          <div class="bwa-pick-list">${list.map(([n, v]) => `<button type="button" class="bwa-pick-btn" data-bowl-pick="${esc(link(v))}" title="${esc(n)}"><img src="${esc(/^\d+$/.test(v) ? `${link(v)}?size=96` : v)}" alt="" loading="lazy"><span>${esc(n)}</span></button>`).join("")}</div>
+        </div>`).join("")}
+    </div>`;
+  }
   function bowlsAdminSection() {
-    bowlDraft = bowlDraft || clone({ ...VERIFIED_BOWL_HISTORY, ...(SAVED.bowls || {}) });
-    const seasons = Array.from({ length: LEAGUE.season }, (_, i) => LEAGUE.season - i);
-    const val = (s, f) => esc((bowlDraft[s] || {})[f] || "");
+    const { current, old } = teamHofTeamNames();
     return `
       <section>
         <div class="section-head section-head--left"><h2>United Flag Bowl History</h2></div>
-        <div class="card admin-card">
-          <p class="muted small admin-note">Type the champion and runner-up for any season. It shows on the Past Bowls page. Leave Season ${LEAGUE.season}'s champion empty to use the playoff bracket's result.</p>
-          <div class="bowl-admin">
-            ${seasons.map((s) => `
-              <div class="bowl-admin-row">
-                <strong>S${s}</strong>
-                <input data-bowl="${s}" data-bowl-f="champion" value="${val(s, "champion")}" placeholder="Champion" maxlength="60" aria-label="Season ${s} champion">
-                <input data-bowl="${s}" data-bowl-f="runnerUp" value="${val(s, "runnerUp")}" placeholder="Runner-up" maxlength="60" aria-label="Season ${s} runner-up">
-                <input data-bowl="${s}" data-bowl-f="scoreA" value="${val(s, "scoreA")}" placeholder="Score" maxlength="4" inputmode="numeric" aria-label="Champion score">
-                <input data-bowl="${s}" data-bowl-f="scoreB" value="${val(s, "scoreB")}" placeholder="Score" maxlength="4" inputmode="numeric" aria-label="Runner-up score">
-              </div>`).join("")}
-          </div>
-          <div class="admin-actions"><button type="button" class="btn btn-primary" id="bowlSave">Save bowl history</button></div>
-        </div>
+        <form class="card admin-card bwa" id="bowlForm" autocomplete="off">
+          <p class="muted small admin-note">Every bowl on the Past Bowls page. Change the teams, scores, name or logo of any bowl, or add one (another season, or a second bowl in a season). For a logo, tap a league graphic below, or paste any image link (right-click a Discord emoji, Copy Link). A bowl with no link of its own uses its UFB emoji from the bowls channel. Tick Hide to take a bowl off the page. Leave Season ${LEAGUE.season}'s champion empty to use the playoff bracket's result.</p>
+          <datalist id="bowlTeams">${[...current, ...old].map((n) => `<option value="${esc(n)}"></option>`).join("")}</datalist>
+          ${bowlPicker()}
+          <div class="bwa-list" id="bowlList">${bowlEntries().map(bowlAdminRow).join("")}</div>
+          <div class="admin-actions"><button type="button" class="btn" data-bowl-add>+ Add a bowl</button><button class="btn btn-primary" type="submit">Save bowl history</button></div>
+        </form>
       </section>`;
+  }
+  // Logos show as you type
+  document.addEventListener("input", (e) => {
+    const row = e.target.closest && e.target.closest("[data-bowl-row]");
+    if (!row) return;
+    const n = e.target.name, v = e.target.value.trim();
+    const put = (box, link) => { box.className = `${box.className.split(" ")[0]}${link ? "" : " is-none"}`; box.innerHTML = link ? `<img src="${esc(link)}" alt="" onerror="${THF_IMG_ERR}">` : "?"; };
+    if (n === "logo") put(row.querySelector(".bwa-logo"), /^https:\/\/\S+$/.test(v) ? v : bowlLogo({ key: row.dataset.key || "" }));
+    else if (n === "champion" || n === "runnerUp") put(e.target.parentNode.querySelector(".bwa-team-logo"), v ? teamHofLogo(v) : "");
+    else if (n === "season") row.querySelector("[name=name]").placeholder = Number(v) > 0 ? `United Flag Bowl ${roman(Number(v))}` : "United Flag Bowl";
+  });
+  document.addEventListener("change", (e) => { if (e.target.matches && e.target.matches("[data-bowl-row] [name=hide]")) e.target.closest("[data-bowl-row]").classList.toggle("is-hidden", e.target.checked); });
+  document.addEventListener("click", (e) => {
+    const add = e.target.closest && e.target.closest("[data-bowl-add]");
+    if (add) {
+      const list = document.getElementById("bowlList");
+      list.insertAdjacentHTML("afterbegin", bowlAdminRow({ s: LEAGUE.season }));
+      list.firstElementChild.querySelector("[name=champion]").focus();
+      return;
+    }
+    const rm = e.target.closest && e.target.closest("[data-bowl-remove]");
+    if (rm) return rm.closest("[data-bowl-row]").remove();
+    const pick = e.target.closest && e.target.closest("[data-bowl-pick]");
+    if (pick) {
+      const row = document.querySelector("[data-bowl-row].is-picking") || document.querySelector("[data-bowl-row]");
+      if (!row) return;
+      const input = row.querySelector("[name=logo]");
+      input.value = pick.dataset.bowlPick;
+      input.dispatchEvent(new Event("input", { bubbles: true }));
+      row.classList.add("is-picked");
+      setTimeout(() => row.classList.remove("is-picked"), 900);
+      return;
+    }
+    // The bowl you tapped last is the one a league graphic goes to
+    const row = e.target.closest && e.target.closest("[data-bowl-row]");
+    if (row) { document.querySelectorAll("[data-bowl-row].is-picking").forEach((r) => r.classList.remove("is-picking")); row.classList.add("is-picking"); }
+  });
+  document.addEventListener("focusin", (e) => {
+    const row = e.target.closest && e.target.closest("[data-bowl-row]");
+    if (row && !row.classList.contains("is-picking")) { document.querySelectorAll("[data-bowl-row].is-picking").forEach((r) => r.classList.remove("is-picking")); row.classList.add("is-picking"); }
+  });
+  // The form as { key: bowl }; a new bowl's key is its season, or the season and the next free letter
+  function bowlFormData(form) {
+    const out = {}, errors = [];
+    const rows = [...form.querySelectorAll("[data-bowl-row]")];
+    const taken = new Set(rows.map((r) => r.dataset.key).filter(Boolean));
+    rows.forEach((row) => {
+      const v = (n) => row.querySelector(`[name=${n}]`).value.trim();
+      const s = Number(v("season"));
+      const e = { champion: v("champion"), runnerUp: v("runnerUp"), scoreA: v("scoreA"), scoreB: v("scoreB") };
+      if (v("name")) e.name = v("name");
+      if (v("logo")) e.logo = v("logo");
+      if (row.querySelector("[name=hide]").checked) e.hide = true;
+      let key = row.dataset.key;
+      if (!key) {
+        if (!e.champion && !e.runnerUp && !e.name) return; // an empty new card
+        if (!(Number.isInteger(s) && s >= 1 && s <= 99)) return errors.push("Give every new bowl a season (1-99).");
+        key = String(s);
+        for (let i = 1; taken.has(key) && i < 26; i++) key = `${s}${"bcdefghijklmnopqrstuvwxyz"[i - 1]}`;
+        taken.add(key);
+      }
+      if (e.logo && !/^https:\/\/\S+$/.test(e.logo)) errors.push(`${bowlName({ ...e, s: bowlSeason(key) })}: the logo link needs to start with https://`);
+      if (!e.hide && !e.champion && bowlSeason(key) !== LEAGUE.season) errors.push(`${bowlName({ ...e, s: bowlSeason(key) })} needs a champion (or tick Hide).`);
+      if ([e.scoreA, e.scoreB].some((x) => x && !/^\d{1,3}$/.test(x))) errors.push(`${bowlName({ ...e, s: bowlSeason(key) })}: scores are numbers.`);
+      out[key] = e;
+    });
+    return { bowls: out, error: errors[0] || "" };
   }
 
   const ACTIVITY_LABELS = {
@@ -9043,6 +9146,11 @@
       const newcomer = list.find((x) => !x.hide && !novaBoardFind(x.player) && x.score === undefined && novaBoardRows().length);
       if (newcomer) { adminError = `${newcomer.player} isn't on the Nova board. Give them points to add them, or check the spelling.`; return renderKeepScroll(); }
       return adminSave(btn, { action: "saveLegacyEdits", list }, () => reloadWithFlash(`Saved ${list.length} legacy change${list.length === 1 ? "" : "s"}. Everyone sees them on the Legacy page now.`));
+    }
+    if (id === "bowlForm") {
+      const { bowls, error } = bowlFormData(form);
+      if (error) { adminError = error; return renderKeepScroll(); }
+      return adminSave(btn, { action: "saveBowls", bowls }, () => reloadWithFlash(`Saved the United Flag Bowl history (${Object.values(bowls).filter((b) => !b.hide).length} bowls). It's on the Past Bowls page now.`));
     }
     if (id === "teamHofForm") {
       const list = teamHofFormList(form);
@@ -10814,7 +10922,7 @@
       return adminSave(e.target.querySelector("button[type=submit]"), { action: "saveResult", result: r, label: `${resultLabel(g, r.score)} (Score Editor)` },
         () => reloadWithFlash(`Saved ${g.id}: ${g.teams[0]} ${r.score[0]}-${r.score[1]} ${g.teams[1]}. Everyone sees it now.`));
     }
-    if (["prForm", "rvForm", "hofForm", "legacyForm", "teamHofForm", "backupForm", "archiveForm", "settingsForm"].includes(id)) { e.preventDefault(); return leagueToolSubmit(e.target); }
+    if (["prForm", "rvForm", "hofForm", "legacyForm", "teamHofForm", "bowlForm", "backupForm", "archiveForm", "settingsForm"].includes(id)) { e.preventDefault(); return leagueToolSubmit(e.target); }
     if (e.target.classList.contains("alltime-form")) {
       e.preventDefault();
       const form = new FormData(e.target), cat = e.target.dataset.cat;
@@ -11162,13 +11270,6 @@
       showPoEditor();
       return;
     }
-    if (t.id === "bowlSave") {
-      return adminSave(t, { action: "saveBowls", bowls: bowlDraft || {} }, (res) => {
-        SAVED.bowls = res.bowls;
-        bowlDraft = null;
-        adminFlash = "Saved the United Flag Bowl history. It's on the Past Bowls page now.";
-      });
-    }
     // Admin -> Primetime: star / unstar a game (stays where you were in the list), or a series back to automatic
     if (t.dataset.ptStar || t.dataset.ptReset) {
       const body = t.dataset.ptStar ? { action: "ptStar", id: t.dataset.ptStar, on: !!t.dataset.on } : { action: "ptReset", series: Number(t.dataset.ptReset) };
@@ -11295,11 +11396,6 @@
       if (el.hasAttribute("data-po-title")) d.title = el.value;
       else if (el.dataset.poRound) d.rounds[Number(el.dataset.poRound)].name = el.value;
       else d.rounds[Number(el.dataset.r)].games[Number(el.dataset.g)][el.dataset.poF] = el.value.trim();
-      return;
-    }
-    if (el.dataset.bowl) {
-      bowlDraft = bowlDraft || clone({ ...VERIFIED_BOWL_HISTORY, ...(SAVED.bowls || {}) });
-      (bowlDraft[el.dataset.bowl] = bowlDraft[el.dataset.bowl] || {})[el.dataset.bowlF] = el.value;
       return;
     }
     if (e.target.id === "resPaste") {

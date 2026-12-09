@@ -13,10 +13,32 @@ const LEAGUE = {
   // Change logoVersion whenever a logo file is replaced, so browsers load the new picture.
   logoVersion: "2026-11-28a",
   // United Flag Bowl logos by season (shown on Past Bowls above the score)
+  // United Flag Bowl logos: the UFB1-UFB8 emojis in the UFF server's bowls channel
   bowlLogos: {
-    2: "logos/bowls/ufb-2.png", 3: "logos/bowls/ufb-3.png", 4: "logos/bowls/ufb-4.png",
-    5: "logos/bowls/ufb-5.png", 6: "logos/bowls/ufb-6.png", 7: "logos/bowls/ufb-7.png"
+    1: "https://cdn.discordapp.com/emojis/1542596639632400526.png", 2: "https://cdn.discordapp.com/emojis/1542219166910521404.png",
+    3: "https://cdn.discordapp.com/emojis/1542219274049814609.png", 4: "https://cdn.discordapp.com/emojis/1542219267552977037.png",
+    5: "https://cdn.discordapp.com/emojis/1542219262956019843.png", 6: "https://cdn.discordapp.com/emojis/1542219397119082496.png",
+    7: "https://cdn.discordapp.com/emojis/1562834587082817688.png", 8: "https://cdn.discordapp.com/emojis/1571984277120356442.png"
   },
+  // Every bowl graphic in the bowls channel, for Admin -> Bowl History's logo picker
+  bowlGraphics: [
+    ["UFB1", "1542596639632400526"], ["UFBI", "1542697430359875675"], ["UFB2", "1542219166910521404"], ["UFBII", "1542219294362959894"],
+    ["UFB3", "1542219274049814609"], ["UFBIII", "1542219271743082637"], ["UFB4", "1542219267552977037"], ["UFBIV", "1542219270073745438"],
+    ["UFB5", "1542219262956019843"], ["UFBV", "1542219265346899968"], ["UFB6", "1542219397119082496"], ["UFBVI", "1542219098702749746"],
+    ["UFB7", "1562834587082817688"], ["UFBVII", "1559828145782267925"], ["UFBVII2", "1571811046144876604"], ["UFB8", "1571984277120356442"],
+    ["UFBVIII", "1579977691535515668"], ["UFB24", "1542219278084734986"], ["All-Flag Bowl", "1557303921498783774"]
+  ],
+  // Graphics from the franchise announcements channel, for the same picker: [label, emoji id or a file on this site]
+  franchiseGraphics: [
+    ["Sunshine Showdown", "logos/graphics/sunshine-showdown.png"],
+    ["SAV", "1542645663081173122"], ["SAV2", "1572310481606279168"], ["NSH", "1542298632034852944"], ["VAL", "1542298662301073471"], ["SALI", "1542671764205862993"],
+    ["SHI", "1542298121403498526"], ["OKC2", "1545499258889969786"], ["DOR", "1546046468727635968"], ["SEA", "1542298164499976293"], ["CLE", "1544605260969021490"],
+    ["SJS", "1554231588525441144"], ["BAL", "1557247474236788756"], ["BAL2", "1574325019847426248"], ["BAL3", "1573518976426836120"], ["PHI2", "1565369969305198592"],
+    ["HIGH", "1572003883675422782"], ["HOU", "1573626653303775313"], ["VV", "1542298063710724116"], ["OLY", "1553883170875900084"], ["LUA", "1576735832302161990"],
+    ["VERM", "1553117615067758754"], ["KY", "1568001795052273694"], ["SIS", "1542298579669098678"], ["MIA", "1573396967562813560"], ["NY", "1542299036130873426"],
+    ["SAS", "1542299095861821521"], ["CLB2", "1542297984782438581"], ["CLB3", "1542297982882422874"], ["LAR", "1542298837262143659"], ["SIN", "1577009569773920266"],
+    ["SAL", "1542515151503364147"]
+  ],
   // Logos for teams from past seasons that aren't in the league now (Past Bowls, Team of the Year, brackets)
   retiredSeason8Teams: ["Tampa Bay Blackjacks","Sunny Isle Sea Serpents","Vice City Makos","Oklahoma City Warriors"],
   pastTeams: {
