@@ -10444,12 +10444,13 @@
       </header>`;
     const msg = frUi.msg ? `<div class="fr-msg" role="status">${esc(frUi.msg)}</div>` : "";
     if (!fr) return `<div class="wrap fr">${head}${msg}${frSetupPage()}</div>`;
-    if (fr.draft) return `<div class="wrap fr">${head}${msg}${frDraftPage()}</div>`;
+    const resetBtn = `<button type="button" class="fr-reset" data-fr="reset" title="Delete this franchise and pick a team again">&#8635; Reset franchise</button>`;
+    if (fr.draft) return `<div class="wrap fr">${head}<div class="fr-resetrow">${resetBtn}</div>${msg}${frDraftPage()}</div>`;
     const me = frMe(), rt = frRatingOf(me);
     const tabs = [["play", "Play"], ["standings", "Standings"], ["schedule", "Schedule"], ["roster", "Roster"], ["fa", "Free agency"], ["trades", "Trades"], ["leaders", "Leaders"], ["history", "History"]];
     const body = { play: frPlayTab, standings: frStandingsTab, schedule: frScheduleTab, roster: frRosterTab, fa: frFaTab, trades: frTradesTab, leaders: frLeadersTab, history: frHistoryTab }[frUi.tab] || frPlayTab;
     return `<div class="wrap fr">${head}
-      <div class="fr-teambar" style="--club:${(TEAMS.find((t) => t.name === fr.me) || {}).color || "#283050"}">${frLogo(fr.me)}<span><b>${esc(fr.me)}</b><small>Season ${fr.season} · ${me.w}-${me.l} · team rating ${rt.ovr}${fr.settings.cap ? ` · payroll ${frMoney(frPayroll(me))}/${frMoney(fr.settings.capSize)}` : ""}</small></span></div>
+      <div class="fr-teambar" style="--club:${(TEAMS.find((t) => t.name === fr.me) || {}).color || "#283050"}">${frLogo(fr.me)}<span><b>${esc(fr.me)}</b><small>Season ${fr.season} · ${me.w}-${me.l} · team rating ${rt.ovr}${fr.settings.cap ? ` · payroll ${frMoney(frPayroll(me))}/${frMoney(fr.settings.capSize)}` : ""}</small></span>${resetBtn}</div>
       <nav class="fr-tabs" aria-label="Franchise">${tabs.map(([k, l]) => `<button type="button" data-fr="tab" data-arg="${k}" aria-current="${frUi.tab === k ? "page" : "false"}">${l}</button>`).join("")}</nav>
       ${msg}${body()}</div>`;
   }
@@ -10476,7 +10477,13 @@
     else if (a === "draft" && fr.draft && frDraftTeamAt(fr.draft.pick) === fr.me && frP(arg) && frDraftAfford(frMe(), frP(arg))) { frDraftPick(fr.me, arg); frDraftAuto(); frSave(); }
     else if (a === "draftauto" && fr.draft) { frDraftAuto(true); frSave(); }
     else if (a === "trade") frTryTrade();
-    else if (a === "reset") { if (!confirm("Start over? Your current franchise is deleted from this browser.")) return; fr = null; try { localStorage.removeItem(FR_KEY); } catch (x) {} frUi.tab = "play"; }
+    else if (a === "reset") {
+      if (!confirm(`Reset Franchise Mode? Your ${fr.me} franchise (Season ${fr.season}) is deleted from this browser and you pick a team again. This can't be undone.`)) return;
+      fr = null; try { localStorage.removeItem(FR_KEY); } catch (x) {}
+      frUi.tab = "play"; frUi.give.clear(); frUi.get.clear();
+      frUi.msg = "Franchise reset. Pick a team to start a new one.";
+      scrollTo(0, 0);
+    }
     renderKeepScroll();
   });
   document.addEventListener("change", (e) => {
@@ -11561,8 +11568,96 @@
     fillAvatars: () => fillAvatars()
   };
 
+  /* ---------- First visit: the intro ---------- */
+
+  // Plays once per browser (add ?intro to the address to see it again). The crest and name come in,
+  // then a welcome card with the season at a glance and four places to start. Esc, Skip or Enter closes it.
+  const INTRO_KEY = "uffIntroSeen1";
+  function showIntro() {
+    let seen = false;
+    try { seen = !!localStorage.getItem(INTRO_KEY); localStorage.setItem(INTRO_KEY, String(Date.now())); } catch { seen = true; }
+    if (seen && !/[?&]intro\b/.test(location.search)) return;
+    const still = matchMedia("(prefers-reduced-motion: reduce)").matches;
+    const champ = (bowlEntries().find((b) => !b.hide && b.champion) || {}).champion || "";
+    const bowls = bowlEntries().filter((b) => !b.hide && b.champion).length;
+    const champTeam = TEAMS.find((t) => t.name === champ);
+    const stops = [
+      ["#/scores", "Scores & Schedule", "Every game, every week, live box scores"],
+      ["#/teams", "Teams", `${TEAMS.length} franchises, rosters and logos`],
+      ["#/legacy", "Stats & Legacy", "Leaders, records and the all-time board"],
+      ["#/franchise", "Franchise Mode", "Draft a team and run your own season"]
+    ];
+    const box = document.createElement("div");
+    box.className = `uff-intro${still ? " is-still" : ""}`;
+    box.setAttribute("role", "dialog");
+    box.setAttribute("aria-modal", "true");
+    box.setAttribute("aria-label", "Welcome to UFF");
+    box.innerHTML = `
+      <div class="ui-field" aria-hidden="true">${Array.from({ length: 11 }, (_, i) => `<i style="--i:${i}"></i>`).join("")}</div>
+      <div class="ui-glow" aria-hidden="true"></div>
+      <button type="button" class="ui-skip" data-intro-close>Skip intro</button>
+      <div class="ui-splash">
+        <div class="ui-crest"><span class="ui-ring"></span><img src="logo-main.png" alt=""></div>
+        <h1 class="ui-name"><span>United</span> <span>Flag</span> <span>Football</span></h1>
+        <p class="ui-tag">Season ${roman(LEAGUE.season)} &middot; The league is live</p>
+      </div>
+      <div class="ui-card">
+        <div class="ui-card-head">
+          <img src="logo-main.png" alt="">
+          <div><span class="ui-eyebrow">Welcome to</span><h2>UFF</h2></div>
+        </div>
+        <p class="ui-lede">The home of United Flag Football: every score, stat, signing and story from around the league.</p>
+        <div class="ui-facts">
+          <div><b>${roman(LEAGUE.season)}</b><span>Season</span></div>
+          <div><b>${TEAMS.length}</b><span>Teams</span></div>
+          <div><b>${bowls}</b><span>Flag Bowls</span></div>
+          ${champ ? `<div class="ui-champ">${champTeam && champTeam.logo ? `<img src="${esc(gfxSrc(champTeam.logo))}" alt="">` : ""}<span><small>Reigning champion</small>${esc(champ)}</span></div>` : ""}
+        </div>
+        <div class="ui-stops">${stops.map(([href, title, sub], i) => `
+          <a href="${href}" class="ui-stop" data-intro-close style="--d:${i}"><strong>${esc(title)}</strong><span>${esc(sub)}</span><em aria-hidden="true">&rarr;</em></a>`).join("")}
+        </div>
+        <button type="button" class="ui-enter" data-intro-close>Enter the site</button>
+      </div>`;
+    document.body.appendChild(box);
+    document.documentElement.classList.add("uff-intro-open");
+    const toCard = () => { if (!box.classList.contains("show-card")) { box.classList.add("show-card"); setTimeout(() => box.querySelector(".ui-enter")?.focus({ preventScroll: true }), 50); } };
+    // The splash waits for the crest to load (at most 1.5s), so a slow phone still sees the whole thing
+    let timer = 0;
+    const go = () => { if (!box.classList.contains("is-wait")) return; box.classList.remove("is-wait"); timer = setTimeout(toCard, 2600); };
+    if (still) toCard();
+    else {
+      box.classList.add("is-wait");
+      const crest = box.querySelector(".ui-crest img");
+      if (crest.complete && crest.naturalWidth) go();
+      else { crest.addEventListener("load", go, { once: true }); crest.addEventListener("error", go, { once: true }); setTimeout(go, 1500); }
+    }
+    const close = () => {
+      clearTimeout(timer);
+      document.removeEventListener("keydown", onKey);
+      box.classList.add("is-leaving");
+      document.documentElement.classList.remove("uff-intro-open");
+      setTimeout(() => box.remove(), still ? 0 : 450);
+    };
+    const onKey = (e) => {
+      if (e.key === "Escape") close();
+      else if (e.key === "Tab") { // keep the keyboard inside the intro
+        const f = [...box.querySelectorAll("button, a")].filter((x) => x.offsetParent);
+        if (!f.length) return;
+        if (e.shiftKey && document.activeElement === f[0]) { e.preventDefault(); f[f.length - 1].focus(); }
+        else if (!e.shiftKey && document.activeElement === f[f.length - 1]) { e.preventDefault(); f[0].focus(); }
+      }
+    };
+    document.addEventListener("keydown", onKey);
+    box.addEventListener("click", (e) => {
+      const t = e.target.closest("[data-intro-close]");
+      if (t) return close();
+      if (!box.classList.contains("show-card")) toCard(); // a tap on the splash skips ahead
+    });
+  }
+
   window.addEventListener("hashchange", render);
   render();
+  try { showIntro(); } catch (err) { console.warn("intro", err); }
   window.dispatchEvent(new Event("uffsite-ready")); // interact.js starts now (after the first page is drawn)
   loadAccount().then(() => { if (/^#\/(sign-in|create-account|account|admin|uff-admin|rewards|uff-predictions)/.test(location.hash)) render(); });
 
