@@ -1651,47 +1651,119 @@
       <div class="shop-checkout"><span class="shop-checkout-icon">${icon("shield")}</span><div><strong>Purchases are completed on Roblox.</strong><p>This site does not collect payment information or Roblox passwords. Check the gamepass description and price before purchasing.</p></div></div>
     </div>`;
   }
-  // A single, compact league feed. Calendar dates are Eastern, as are league deadlines.
-  function home() {
-    const games=allGames();
-    const upcoming=games.filter(({g})=>!Array.isArray(g.score));
-    const completed=games.length-upcoming.length;
-    const next=upcoming[0];
-    const tools=[["compare","compare","Player comparison","Compare two careers"],["build","football","Build a Team","Create your lineup"],["legacy","legacy","Legacy rankings","Career achievements"],["predictions","predict","Predictions","Make your picks"]];
-    const quick=[["teams","teams","Teams",`All ${TEAMS.length} franchises`],["players","user","Players","Profiles and careers"],["standings","standings","Standings","Conference races"],["awards","awards","Awards","Season honors"],["bowls","scores","Past bowls","Every champion"],["shop","shop","Shop","Official gamepasses"]];
-    const cards=(items,cls)=>`<div class="${cls}">${items.map(([path,ic,title,sub])=>`<a href="#/${path}"><span class="uff-tool-icon">${icon(ic)}</span><span class="uff-tool-label"><strong>${title}</strong>${sub?`<small>${sub}</small>`:""}</span><span class="uff-tool-arrow" aria-hidden="true">›</span></a>`).join("")}</div>`;
-    // League graphics fade slowly behind the banner (interact.js turns the slides); only the first loads up front
-    const heroArt=GFX.slice(0,8);
-    const heroSlides=heroArt.length?`<div class="crest-hero-slides" aria-hidden="true">${heroArt.map((g,i)=>`<img ${i?"data-src":"src"}="${esc(gfxSrc(g.image))}" alt="" decoding="async"${i?"":' class="is-on"'}>`).join("")}</div>`:"";
-    const heroDots=heroArt.length>1?`<div class="crest-hero-dots" role="group" aria-label="League graphics">${heroArt.map((g,i)=>`<button type="button" data-hero-slide="${i}" aria-label="Show league graphic ${i+1}"${i?"":' aria-current="true"'}></button>`).join("")}</div>`:"";
+  // ---- Home: a sports-network front page. Scores strip, team chips, featured story cards with a More stories
+  // rail, the next games, league graphics, then the league's sections (leaders, news, replays) beside rankings
+  // and transactions. Calendar dates are Eastern, as are league deadlines.
+  const fxHead = (title, href, label) => `<div class="fx-h"><h2>${title}</h2>${href ? `<a href="${href}">${label} ${icon("arrow")}</a>` : ""}</div>`;
+  function fxScores(games) {
+    const done = games.filter(({ g }) => Array.isArray(g.score));
+    const todo = games.filter(({ g }) => !Array.isArray(g.score));
+    const list = [...done.slice(-4), ...todo].slice(0, 12);
+    if (!list.length) return "";
+    const side = (name, score, lost) => {
+      const t = teamByName(name);
+      return `<span class="fx-sc-team${lost ? " is-lost" : ""}">${logoOr(t, "", name)}<b>${esc(shortName(name))}</b>${score != null ? `<i>${score}</i>` : ""}</span>`;
+    };
+    return `<div class="fx-scores" aria-label="Scores">
+      <div class="fx-scores-row">${list.map(({ g, wk }) => {
+        const fin = Array.isArray(g.score);
+        return `<a class="fx-sc" href="#/${fin ? "scores" : `schedule/${wk.week}`}">
+          <small>Week ${wk.week}${g.label ? ` · ${esc(g.label)}` : ""}</small>
+          ${side(g.teams[0], fin ? g.score[0] : null, fin && g.score[0] < g.score[1])}
+          ${side(g.teams[1], fin ? g.score[1] : null, fin && g.score[1] < g.score[0])}
+          <small class="fx-sc-st${fin ? " is-final" : ""}">${fin ? "Final" : esc(g.time || g.date || "Time TBA")}</small>
+        </a>`;
+      }).join("")}</div>
+      <a class="fx-allscores" href="#/scores">All scores</a>
+    </div>`;
+  }
+  function fxChips() {
+    const list = [...TEAMS].filter((t) => !t.disbanded).sort((a, b) => a.name.localeCompare(b.name));
+    return `<nav class="fx-chips" aria-label="Teams">${list.map((t) => `<a href="#/teams/${t.slug}" title="${esc(t.name)}">${teamLogo(t)}<span>${esc(t.code || shortName(t.name))}</span></a>`).join("")}<a class="fx-chip-more" href="#/teams">All teams</a></nav>`;
+  }
+  function fxFeatured(list) {
+    if (!list.length) return `<div class="fx-empty">${newsFeed ? "League coverage is posted on Discord." : "Loading the latest stories…"}</div>`;
+    return `<div class="fx-feat" data-fx-rail>${list.map((s) => `
+      <a class="fx-fcard" href="${newsHref(s)}">
+        ${s.images[0] ? `<img src="${esc(s.images[0].url)}" alt="" loading="lazy" decoding="async" onerror="this.remove()">` : ""}
+        ${s.images[0] ? "" : newsTile(s)}
+        <span class="fx-fcard-copy"><span class="nw-badge nw-badge--${s.src}">${esc(s.net.short)}</span><strong>${esc(s.headline)}</strong><small>${newsAgo(s.date)}</small></span>
+      </a>`).join("")}</div>`;
+  }
+  function fxMore(list) {
+    if (!list.length) return "";
+    return `<ul class="fx-more">${list.map((s) => `<li><a href="${newsHref(s)}"><i aria-hidden="true"></i><span>${esc(s.headline)}</span></a></li>`).join("")}</ul>`;
+  }
+  function fxGames(games) {
+    const todo = games.filter(({ g }) => !Array.isArray(g.score)).slice(0, 8);
+    const list = todo.length ? todo : games.filter(({ g }) => Array.isArray(g.score)).slice(-8).reverse();
+    if (!list.length) return `<div class="fx-empty">The Season ${LEAGUE.season} schedule will be posted soon.</div>`;
+    const hex = (c) => (/^#[0-9a-f]{6}$/i.test(c || "") ? c : "#283050");
+    return `<div class="fx-row" data-fx-rail>${list.map(({ g, wk }) => {
+      const [a, b] = g.teams.map(teamByName);
+      const fin = Array.isArray(g.score);
+      return `<a class="fx-game" href="#/${fin ? "scores" : `schedule/${wk.week}`}">
+        <span class="fx-game-art" style="--a:${hex(a && a.color)};--b:${hex(b && b.color)}">${logoOr(a, "", g.teams[0])}<i>${fin ? `${g.score[0]}–${g.score[1]}` : "vs"}</i>${logoOr(b, "", g.teams[1])}</span>
+        <small>${fin ? `Final · Week ${wk.week}` : `Week ${wk.week} · ${esc(g.time || g.date || "Time TBA")}`}</small>
+        <strong>${esc(g.teams[0])} vs ${esc(g.teams[1])}</strong>
+      </a>`;
+    }).join("")}</div>`;
+  }
+  function fxGraphics() {
+    if (!GFX.length) return `<div class="fx-empty">${esc(graphicsStatus())}</div>`;
+    return `<div class="fx-row fx-row--tall" data-fx-rail>${GFX.slice(0, 10).map((g, i) => `
+      <button type="button" class="fx-gfx" data-gfx-open="${i}"><span><img src="${esc(gfxSrc(g.image))}" alt="" loading="lazy" decoding="async"></span>${g.title && !/^league graphic$/i.test(g.title) ? `<strong>${esc(g.title)}</strong>` : ""}</button>`).join("")}</div>`;
+  }
+  function fxRanks() {
+    const { list, ranked } = powerRankingOrder();
+    return `<ol class="fx-ranks">${list.slice(0, 10).map((t, i) => `<li><a href="#/teams/${t.slug}"><b>${ranked ? i + 1 : "–"}</b>${teamLogo(t)}<span>${esc(t.name)}</span><small>${t.w}-${t.l}</small></a></li>`).join("")}</ol>`;
+  }
+  function fxMoves() {
+    const list = FEED.slice(-6).reverse();
+    if (!list.length) return `<div class="fx-empty">No recent transactions.</div>`;
+    return `<ul class="fx-moves">${list.map((u) => {
+      const t = u.t || TEAMS.find((x) => x.name === u.team);
+      const what = u.type === "disband" ? "Team disbanded" : u.type === "promotion" ? `Promoted to ${esc(u.role || "staff")}` : `${(UPDATE_TYPES[u.type] || {}).verb || ""} ${esc(u.team || "")}`;
+      return `<li>${t ? teamLogo(t) : `<img class="team-logo" src="${LEAGUE.brandLogo}" alt="">`}<span><b>${esc(u.type === "disband" ? u.team : u.player || "")}</b><small>${capFirst(what.trim())}</small></span><time>${esc(shortDate(u.date))}</time></li>`;
+    }).join("")}</ul>`;
+  }
+  function fxNewsBand(list) {
+    if (!list.length) return "";
+    const [big, ...rest] = list;
     return `
-      <div class="home ref-home uff-front"><div class="wrap dashboard-wrap">
-        <header class="crest-hero${heroArt.length?" crest-hero--slides":""}">${heroSlides}${heroDots}
-          <div class="crest-hero-copy">
-            <span class="crest-eyebrow"><i aria-hidden="true">★</i>Season ${roman(LEAGUE.season)} · ${TEAMS.some(t=>t.w+t.l)?"Regular season":"Preseason"}<i aria-hidden="true">★</i></span>
-            <h1><span>United</span> Flag Football</h1>
-            <p>Roblox flag football's home for scores, stats, standings and all ${TEAMS.length} franchises.</p>
-            <div class="crest-hero-actions"><a class="crest-btn crest-btn--cream" href="#/${next?`schedule/${next.wk.week}`:games.length?"scores":"schedule"}">${next?`Week ${next.wk.week} games`:games.length?"Latest scores":"Schedule"}</a><a class="crest-btn" href="#/standings">Standings</a><a class="crest-btn" href="#/teams">Teams</a></div>
+      <div class="fx-band"><img src="logo-main.png" alt=""><span>UFF Newsroom</span><a href="#/news">All news ${icon("arrow")}</a></div>
+      <section class="fx-sec">
+        <a class="fx-big" href="${newsHref(big)}">${newsArt(big)}<strong>${esc(big.headline)}</strong></a>
+        <div class="fx-quad">${rest.slice(0, 4).map((s) => `<a href="${newsHref(s)}">${newsArt(s)}<strong>${esc(s.headline)}</strong><small>${newsAgo(s.date)} · ${esc(s.net.name)}</small></a>`).join("")}</div>
+      </section>`;
+  }
+  function home() {
+    const games = allGames();
+    const stories = newsStories();
+    const todo = games.some(({ g }) => !Array.isArray(g.score));
+    const tools = [["compare", "compare", "Player comparison"], ["build", "football", "Build a team"], ["legacy", "legacy", "Legacy rankings"], ["predictions", "predict", "Predictions"], ["awards", "awards", "Awards"], ["bowls", "bowl", "Past bowls"]];
+    return `
+      <div class="home fx-home"><div class="fx-wrap">
+        ${fxScores(games)}
+        ${fxChips()}
+        <div class="fx-grid">
+          <div class="fx-main">
+            <section class="fx-sec">${fxHead("Featured stories", "#/news", "More news")}${fxFeatured(stories.slice(0, 6))}</section>
+            <section class="fx-sec">${fxHead(todo ? "Up next" : "Latest results", "#/schedule", "Schedule")}${fxGames(games)}</section>
+            <section class="fx-sec">${fxHead("League graphics", "#/gfx", "Gallery")}${fxGraphics()}</section>
+            <section class="fx-sec fx-leaders">${fxHead("Stat leaders", "#/stats", "All stats")}${leadersPanel()}</section>
+            ${fxNewsBand(stories.slice(12, 17))}
+            <section class="fx-sec fx-media">${legacyMediaPanel()}</section>
           </div>
-          <div class="crest-hero-badge" aria-hidden="true"><span class="crest-hero-ring"></span><img src="logo-main.png" alt=""></div>
-          <dl class="crest-hero-stats"><div><dd>${TEAMS.length}</dd><dt>Franchises</dt></div><div><dd>${completed}</dd><dt>Games played</dt></div><div><dd>${roman(LEAGUE.season)}</dd><dt>Season</dt></div><div><dd>2024</dd><dt>Established</dt></div></dl>
-        </header>
-<nav class="uff-news-nav" aria-label="League shortcuts">${[["news","News"],["scores","Scores"],["schedule","Schedule"],["standings","Standings"],["stats","Stats"],["gfx","Gallery"]].map(([path,label])=>`<a href="#/${path}">${label}</a>`).join("")}</nav>
-${scoreTicker()}
-<div class="uff-editorial-grid"><div class="uff-editorial-main"><section class="uff-cover-story">${GFX.length?`<button type="button" data-gfx-open="0" class="uff-cover-art"><img src="${esc(gfxSrc(GFX[0].image))}" alt="Featured league artwork"><span>UFF NETWORK / FEATURED ARTWORK</span></button>`:""}<div class="uff-cover-caption"><div><small>THE LEAGUE WIRE</small><h2>Latest from UFF</h2></div><a href="#/gfx">Gallery ↗</a></div></section>
-<section class="hx-area-lead">${leadersPanel()}</section>
-<section class="feed-section uff-match-center"><div class="feed-heading"><h2>Match center</h2><a href="#/scores">All scores →</a></div>
-              ${!games.length?`<div class="uff-match-state"><b>Match schedule</b><p>No games scheduled yet.</p><a href="#/schedule">View schedule →</a></div>`:next?`<a class="uff-next-match" href="#/schedule/${next.wk.week}"><small>UPCOMING · WEEK ${next.wk.week}</small><strong>${esc(next.g.teams.join(" vs "))}</strong><span>${esc(next.g.date||next.g.time||"Time not announced")}</span></a>`:`<a class="uff-next-match" href="#/scores"><small>RESULTS</small><strong>Latest games</strong><span>View final scores →</span></a>`}
-              ${games.length?gamesPanel():""}
-            </section>
-            <section class="uff-home-news">${mediaPanel()}</section>
-${featuredGraphics()}
-${legacyMediaPanel()}
-</div><aside class="uff-editorial-side"><section class="hx-area-rank">${powerRankingsPanel()}</section><section class="uff-moves-row">${movesPanel()}</section><section class="feed-section uff-tool-section"><div class="feed-heading"><h2>Player tools</h2></div>${cards(tools,"uff-tool-list")}</section></aside></div>
-<section class="uff-tool-section uff-league-links"><div class="feed-heading"><h2>Explore the league</h2></div>${cards(quick,"uff-quick-grid")}</section>
+          <aside class="fx-rail">
+            <section class="fx-sec">${fxHead("More stories")}${fxMore(stories.slice(6, 12)) || `<div class="fx-empty">No more stories yet.</div>`}</section>
+            <section class="fx-sec">${fxHead("Power rankings", "#/standings", "Standings")}${fxRanks()}</section>
+            <section class="fx-sec">${fxHead("Transactions", "#/updates", "All moves")}${fxMoves()}</section>
+            <section class="fx-sec">${fxHead("League tools")}<div class="fx-tools">${tools.map(([path, ic, label]) => `<a href="#/${path}">${icon(ic)}<span>${label}</span></a>`).join("")}</div></section>
+          </aside>
+        </div>
       </div></div>`;
   }
-
   function teams() {
     if (!document.getElementById("fv-runtime-style")) { const st=document.createElement("style"); st.id="fv-runtime-style"; st.textContent="\nbody[data-page=\"teams\"] .franchise-v26{max-width:1300px;color:#fff}.franchise-v26 .fv-title{display:flex;justify-content:space-between;align-items:center;background:#0b1425;padding:25px;border-bottom:4px solid #e42b48;margin:16px 0 26px}.fv-title img{width:90px;height:90px;object-fit:contain}.fv-title small{color:#ff8da0;font-size:10px;letter-spacing:.12em;font-weight:700}.franchise-v26 .fv-title h1{font:700 clamp(36px,6vw,72px)/1 var(--uff-display),sans-serif!important;color:white!important;margin:8px 0}.fv-title p{color:#b9c8de;margin:8px 0}.fv-conf>header{display:flex;justify-content:space-between;align-items:center;background:#17263e;padding:12px 18px;border-left:4px solid #e42b48}.franchise-v26 .fv-conf h2{color:white!important;margin:0;font:700 26px var(--uff-display),sans-serif}.fv-conf>header span{font-size:11px;color:#b9c8de}.franchise-v26 .fv-conf h3{color:#e3ebfa!important;text-transform:uppercase;letter-spacing:.14em;font-size:12px;margin:20px 0 10px}.fv-grid{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:14px;margin-bottom:24px}.fv-card{display:block;min-width:0;background:#0c1525;border:1px solid #42516b;overflow:hidden;color:white!important;text-decoration:none;transition:transform .2s}.fv-card:hover{transform:translateY(-4px);border-color:var(--club)}.fv-art{height:160px;position:relative;display:grid;place-items:center;isolation:isolate;background:linear-gradient(140deg,var(--club),#111b2c 85%);overflow:hidden}.fv-art:after{content:\"\";position:absolute;inset:0;background:repeating-linear-gradient(125deg,transparent 0 18px,#ffffff0b 19px 20px);z-index:-1}.fv-watermark{position:absolute;font:800 100px var(--uff-display),sans-serif;color:#ffffff18;bottom:-20px;right:-8px;z-index:-1}.fv-art .team-logo,.fv-art img{width:115px!important;height:115px!important;object-fit:contain;filter:drop-shadow(0 7px 8px #0008)}.fv-record{position:absolute;top:10px;right:10px;background:#0b1425c9;padding:5px 9px;font-weight:700}.fv-info{padding:14px;border-top:4px solid var(--club);display:grid;gap:8px}.fv-info strong{font:700 23px/1.15 var(--uff-display),sans-serif;color:white!important;text-transform:uppercase}.fv-info>span{color:#b9c8de;font-size:12px}.fv-info>b{display:flex;justify-content:space-between;border-top:1px solid #34435a;padding-top:12px;font-size:10px;letter-spacing:.07em;color:#fff}.fv-info>b span{color:#ff8da0}@media(max-width:850px){.fv-grid{grid-template-columns:repeat(2,minmax(0,1fr))}}@media(max-width:500px){.fv-title img{width:55px;height:55px}.franchise-v26 .fv-title{padding:16px}.fv-grid{gap:10px}.fv-art{height:120px}.fv-art .team-logo,.fv-art img{width:84px!important;height:84px!important}.fv-info{padding:10px}.fv-info strong{font-size:18px}.fv-watermark{font-size:76px}}\n .fv-title img{width:90px!important;height:90px!important;max-width:90px!important;flex-shrink:0!important}@media(max-width:500px){.fv-title img{width:55px!important;height:55px!important;max-width:55px!important}}"; document.head.appendChild(st); }
     const groups=[...new Set(TEAMS.map(t=>t.conference))];

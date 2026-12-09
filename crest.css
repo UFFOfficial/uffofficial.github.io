@@ -138,8 +138,10 @@ html body .site-head .topnav a {
   transition: color .2s, background .2s;
 }
 html body .site-head .topnav a:hover { color: var(--crest-cream) !important; background: var(--crest-cream-08) !important; }
-/* seven links (News joined): tighter on mid-size screens so they clear the search and menu buttons */
-@media (max-width: 1440px) { html body .site-head .topnav { gap: 2px !important; } html body .site-head .topnav a { padding: 9px 10px !important; letter-spacing: .05em; font-size: 12px !important; } }
+/* seven links (News joined): the header is 1120px wide at every screen size, so the links sit tighter everywhere
+   to clear the logo and the search and menu buttons */
+html body .site-head .topnav { gap: 2px !important; }
+html body .site-head .topnav a { padding: 9px 10px !important; letter-spacing: .05em; font-size: 12px !important; }
 html body .site-head .topnav a.active, html body .site-head .topnav a[aria-current="page"] {
   color: var(--crest-night) !important;
   background: var(--crest-cream) !important;
@@ -1882,11 +1884,238 @@ html body #app .nw-home-list .nw-art { border-radius: 8px; }
   html body #app .nw-home-list { grid-template-columns: minmax(0, 1fr); }
   html body #app .nw-home-list a { grid-template-columns: 96px minmax(0, 1fr); }
 }
+/* ==========================================================================
+   Sports-network look (after foxsports.com's layout): clean white pages, a slim white sidebar on desktop,
+   a white top bar on smaller screens, and a front page of scores, chips, story cards and rails.
+   ========================================================================== */
+:root, html:root {
+  --crest-page: #ffffff;
+  --crest-paper: #ffffff;
+  --crest-paper-2: #f6f7f9;
+  --crest-paper-3: #eef0f4;
+  --crest-line: #e4e7ed;
+  --crest-page-line: #e4e7ed;
+  --crest-ring: 0 0 0 1px #e4e7ed;
+  --crest-lift: 0 10px 24px rgba(20, 24, 49, .12);
+  --fx-ink: #111526;
+  --fx-muted: #6a7085;
+  --fx-line: #e6e8ee;
+  --fx-side: 176px;
+}
+html:root { background: #fff !important; background-image: none !important; }
+html body:not(.is-playoff)::before { display: none !important; }
+html { scrollbar-color: #b8bdcc #f1f2f5; }
+
+/* ---- header: white, navy type ---- */
+html body #siteHead {
+  background: #fff !important;
+  box-shadow: none !important;
+  border-bottom: 1px solid var(--fx-line) !important;
+  margin-bottom: 0 !important;
+}
+html body #siteHead .brand img { box-shadow: none !important; width: 44px !important; height: 44px !important; }
+html body #siteHead .brand-name { color: var(--fx-ink) !important; }
+html body #siteHead .brand-sub { color: var(--fx-muted) !important; }
+html body #siteHead .topnav a { color: var(--fx-muted) !important; border-radius: 0 !important; background: transparent !important; }
+html body #siteHead .topnav a:hover { color: var(--fx-ink) !important; background: transparent !important; }
+html body #siteHead .topnav a.active, html body #siteHead .topnav a[aria-current="page"] { color: var(--fx-ink) !important; background: transparent !important; box-shadow: inset 0 -3px 0 var(--fx-ink); }
+html body #siteHead .menu-btn, html body #siteHead .uffx-search-btn, html body #siteHead .head-actions > button {
+  background: transparent !important; border: 1px solid var(--fx-line) !important; color: var(--fx-ink) !important;
+}
+html body #siteHead .menu-btn:hover, html body #siteHead .head-actions > button:hover { background: #f3f4f7 !important; border-color: #d4d8e1 !important; }
+html body #siteHead .menu-ico, html body #siteHead .head-actions button svg { color: var(--fx-ink) !important; }
+html body #siteHead .menu-btn .menu-ico { background: transparent !important; border-color: var(--fx-line) !important; }
+html body #siteHead .head-login { border-color: var(--fx-ink) !important; color: var(--fx-ink) !important; }
+html body #siteHead .head-login:hover { background: var(--fx-ink) !important; color: #fff !important; }
+html body .uff-bottom-nav { background: rgba(255, 255, 255, .97) !important; border-top: 1px solid var(--fx-line) !important; box-shadow: 0 -6px 18px rgba(20, 24, 49, .08) !important; }
+html body .uff-bottom-nav a, html body .uff-bottom-nav button { color: var(--fx-muted) !important; }
+html body .uff-bottom-nav a.active, html body .uff-bottom-nav a[aria-current="page"], html body .uff-bottom-nav button.active, html body .uff-bottom-nav button[aria-expanded="true"] { color: var(--fx-ink) !important; }
+html body .uff-bottom-nav a.active::before, html body .uff-bottom-nav button.active::before { background: var(--fx-ink) !important; }
+
+/* ---- desktop: the header becomes a fixed left sidebar ---- */
+@media (min-width: 1200px) {
+  html body { padding-left: var(--fx-side) !important; }
+  html body #siteHead {
+    position: fixed !important; inset: 0 auto 0 0 !important; width: var(--fx-side) !important; height: 100vh !important;
+    border-bottom: 0 !important; border-right: 1px solid var(--fx-line) !important; z-index: 60 !important; overflow-y: auto;
+  }
+  html body #siteHead .site-head-in {
+    display: flex !important; flex-direction: column !important; align-items: stretch !important; justify-content: flex-start !important;
+    gap: 22px !important; max-width: none !important; width: 100% !important; height: 100% !important; padding: 26px 18px 22px !important; margin: 0 !important;
+  }
+  html body #siteHead .brand { flex-direction: column !important; align-items: flex-start !important; gap: 8px !important; }
+  html body #siteHead .brand img { width: 54px !important; height: 54px !important; }
+  html body #siteHead .brand-name { font-size: 30px !important; }
+  html body #siteHead .brand-sub { font-size: 8.5px !important; letter-spacing: .16em !important; }
+  html body #siteHead .topnav { display: flex !important; flex-direction: column !important; align-items: stretch !important; gap: 0 !important; flex: none !important; margin: 0 !important; }
+  html body #siteHead .topnav a {
+    padding: 10px 0 10px 12px !important; font: 800 11.5px/1 var(--body) !important; letter-spacing: .08em !important;
+    border-left: 3px solid transparent !important; text-align: left;
+  }
+  html body #siteHead .topnav a.active, html body #siteHead .topnav a[aria-current="page"] { box-shadow: none; border-left-color: var(--fx-ink) !important; }
+  html body #siteHead .head-actions { display: flex !important; flex-direction: column !important; align-items: stretch !important; gap: 8px !important; margin: 0 !important; padding-top: 16px; border-top: 1px solid var(--fx-line); }
+  html body #siteHead .head-actions .menu-btn, html body #siteHead .head-actions .head-login { width: 100% !important; justify-content: space-between !important; }
+  html body #siteHead .head-actions .head-login { text-align: center; justify-content: center !important; padding: 10px 12px !important; }
+  html body #siteHead .head-actions .menu-btn { border: 0 !important; border-radius: 0 !important; padding: 9px 0 9px 15px !important; min-height: 0 !important; height: auto !important; background: transparent !important; box-shadow: none !important; }
+  html body #siteHead .head-actions .menu-btn > span:first-child { font: 800 11.5px/1 var(--body) !important; letter-spacing: .08em !important; text-transform: uppercase; color: var(--fx-muted) !important; }
+  html body #siteHead .head-actions .menu-btn:hover > span:first-child { color: var(--fx-ink) !important; }
+  html body #siteHead .head-actions .menu-btn .menu-ico { width: 18px !important; height: 18px !important; border: 0 !important; background: transparent !important; box-shadow: none !important; }
+  html body #siteHead .head-actions .menu-btn .menu-ico svg { width: 16px !important; height: 16px !important; }
+  html body #siteHead .head-actions .head-login { margin-top: 8px; }
+  html body .crest-footer, html body .uff-footer { margin-left: 0 !important; }
+  /* the directory opens beside the sidebar, not inside it */
+  html body #siteHead .menu-panel { position: fixed !important; top: 16px !important; left: calc(var(--fx-side) + 16px) !important; right: auto !important; width: min(780px, calc(100vw - var(--fx-side) - 32px)) !important; max-height: calc(100vh - 32px) !important; overflow-y: auto !important; z-index: 70 !important; }
+}
+
+/* ---- the front page ---- */
+html body #app .fx-home { background: #fff; color: var(--fx-ink); }
+html body #app .fx-wrap { max-width: 1240px; margin: 0 auto; padding: 18px 28px 56px; }
+html body #app .fx-home a { text-decoration: none; }
+html body #app .fx-h { display: flex; align-items: baseline; justify-content: space-between; gap: 12px; margin: 0 0 14px; }
+html body #app .fx-h h2 { margin: 0 !important; font: 800 30px/1 var(--uff-display) !important; color: var(--fx-ink) !important; text-transform: uppercase; letter-spacing: 0; }
+html body #app .fx-h a { display: inline-flex; align-items: center; gap: 2px; font: 800 11.5px/1 var(--body); letter-spacing: .06em; text-transform: uppercase; color: var(--fx-ink) !important; white-space: nowrap; }
+html body #app .fx-h a .icon { width: 14px; height: 14px; }
+html body #app .fx-h a:hover { text-decoration: underline; }
+html body #app .fx-sec { margin-top: 34px; min-width: 0; }
+html body #app .fx-empty { padding: 26px 18px; border: 1px dashed #d6dae3; border-radius: 10px; color: var(--fx-muted); font: 500 14px/1.4 var(--body); text-align: center; }
+
+/* scores strip */
+html body #app .fx-scores { display: flex; align-items: stretch; gap: 12px; padding-bottom: 14px; border-bottom: 1px solid var(--fx-line); }
+html body #app .fx-scores-row { display: flex; flex: 1; min-width: 0; overflow-x: auto; scrollbar-width: none; }
+html body #app .fx-scores-row::-webkit-scrollbar { display: none; }
+html body #app .fx-sc { flex: 0 0 152px; display: grid; gap: 5px; padding: 4px 16px; border-right: 1px solid var(--fx-line); color: var(--fx-ink); }
+html body #app .fx-sc:first-child { padding-left: 2px; }
+html body #app .fx-sc:hover { background: #f6f7f9; }
+html body #app .fx-sc small { font: 600 10px/1.2 var(--body); letter-spacing: .04em; text-transform: uppercase; color: var(--fx-muted); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+html body #app .fx-sc-st.is-final { color: var(--fx-ink); font-weight: 800; }
+html body #app .fx-sc-team { display: grid; grid-template-columns: 22px 1fr auto; align-items: center; gap: 8px; font: 800 14px/1 var(--uff-display); letter-spacing: .02em; }
+html body #app .fx-sc-team .team-logo { width: 22px !important; height: 22px !important; object-fit: contain; margin: 0 !important; }
+html body #app .fx-sc-team i { font-style: normal; font: 800 16px/1 var(--uff-display); }
+html body #app .fx-sc-team.is-lost { color: #8b90a2; }
+html body #app .fx-allscores { flex: none; align-self: center; padding: 12px 18px; border: 1px solid #cfd3dc; border-radius: 999px; font: 800 11px/1 var(--body); letter-spacing: .06em; text-transform: uppercase; color: var(--fx-ink) !important; white-space: nowrap; }
+html body #app .fx-allscores:hover { background: var(--fx-ink); color: #fff !important; }
+
+/* team chips */
+html body #app .fx-chips { display: flex; gap: 10px; padding: 14px 0; border-bottom: 1px solid var(--fx-line); overflow-x: auto; scrollbar-width: none; }
+html body #app .fx-chips::-webkit-scrollbar { display: none; }
+html body #app .fx-chips a { flex: none; display: inline-flex; align-items: center; gap: 8px; padding: 7px 14px 7px 8px; border: 1px solid #d6dae3; border-radius: 999px; font: 800 12px/1 var(--uff-display); letter-spacing: .04em; color: var(--fx-ink) !important; background: #fff; }
+html body #app .fx-chips a:hover { border-color: var(--fx-ink); }
+html body #app .fx-chips .team-logo { width: 22px !important; height: 22px !important; object-fit: contain; margin: 0 !important; }
+html body #app .fx-chips .fx-chip-more { padding: 7px 16px; font-family: var(--body); font-size: 11px; text-transform: uppercase; }
+
+/* two columns */
+html body #app .fx-grid { display: grid; grid-template-columns: minmax(0, 1fr) 300px; gap: 44px; align-items: start; }
+html body #app .fx-rail .fx-h h2 { font-size: 26px !important; }
+
+/* rails: featured cards, games, graphics */
+html body #app .fx-feat, html body #app .fx-row { display: flex; gap: 10px; overflow-x: auto; scroll-snap-type: x mandatory; scrollbar-width: none; padding-bottom: 2px; }
+html body #app .fx-feat::-webkit-scrollbar, html body #app .fx-row::-webkit-scrollbar { display: none; }
+html body #app .fx-fcard { position: relative; flex: 0 0 214px; aspect-ratio: 5 / 8; border-radius: 6px; overflow: hidden; scroll-snap-align: start; background: #141831; color: #fff; isolation: isolate; }
+html body #app .fx-fcard > img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; z-index: -2; transition: transform .5s ease; }
+html body #app .fx-fcard .nw-tile { position: absolute; inset: 0; z-index: -2; display: flex; padding-bottom: 40%; }
+html body #app .fx-fcard .nw-tile small { display: none; }
+html body #app .fx-fcard .nw-tile-logos { height: 30%; flex-direction: column; gap: 4px; }
+html body #app .fx-fcard::after { content: ""; position: absolute; inset: 0; z-index: -1; background: linear-gradient(180deg, transparent 30%, rgba(8, 10, 24, .55) 55%, rgba(8, 10, 24, .95) 100%); }
+html body #app .fx-fcard-copy { position: absolute; left: 0; right: 0; bottom: 0; display: grid; gap: 8px; padding: 16px 16px 18px; justify-items: start; }
+html body #app .fx-fcard strong { font: 800 19px/1.08 var(--uff-display); text-shadow: 0 1px 2px rgba(0,0,0,.4); }
+html body #app .fx-fcard small { font: 700 10px/1 var(--body); letter-spacing: .06em; text-transform: uppercase; color: rgba(255,255,255,.72); }
+html body #app .fx-fcard:hover > img { transform: scale(1.05); }
+html body #app .fx-fcard:hover strong { text-decoration: underline; }
+
+html body #app .fx-game { flex: 0 0 226px; display: grid; gap: 6px; align-content: start; scroll-snap-align: start; color: var(--fx-ink); }
+html body #app .fx-game-art { display: flex; align-items: center; justify-content: center; gap: 12px; aspect-ratio: 16 / 9; border-radius: 6px; background: linear-gradient(115deg, var(--a) 0 49.6%, var(--b) 50.4% 100%); position: relative; overflow: hidden; }
+html body #app .fx-game-art::before { content: ""; position: absolute; inset: 0; background: linear-gradient(180deg, rgba(0,0,0,.05), rgba(0,0,0,.35)); }
+html body #app .fx-game-art .team-logo { position: relative; width: 31% !important; height: auto !important; aspect-ratio: 1; object-fit: contain; filter: drop-shadow(0 4px 8px rgba(0,0,0,.45)); margin: 0 !important; }
+html body #app .fx-game-art i { position: relative; font: 800 18px/1 var(--uff-display); font-style: normal; color: #fff; text-transform: uppercase; text-shadow: 0 1px 3px rgba(0,0,0,.6); }
+html body #app .fx-game small { font: 600 11px/1.2 var(--body); color: var(--fx-muted); }
+html body #app .fx-game strong { font: 800 15px/1.15 var(--uff-display); }
+html body #app .fx-game:hover strong { text-decoration: underline; }
+html body #app .fx-gfx { flex: 0 0 170px; display: grid; gap: 8px; align-content: start; padding: 0; border: 0; background: none; text-align: left; cursor: pointer; scroll-snap-align: start; color: var(--fx-ink); }
+html body #app .fx-gfx > span { display: block; aspect-ratio: 3 / 4; border-radius: 6px; overflow: hidden; background: #141831; }
+html body #app .fx-gfx img { width: 100%; height: 100%; object-fit: cover; transition: transform .5s ease; }
+html body #app .fx-gfx strong { font: 700 13.5px/1.25 var(--body); display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; }
+html body #app .fx-gfx:hover img { transform: scale(1.05); }
+
+/* right rail lists */
+html body #app .fx-more { list-style: none; margin: 0; padding: 0; display: grid; gap: 16px; }
+html body #app .fx-more a { display: grid; grid-template-columns: 16px minmax(0, 1fr); gap: 10px; color: var(--fx-ink); }
+html body #app .fx-more i { width: 13px; height: 9px; margin-top: 5px; border-top: 2px solid #9aa0b2; border-bottom: 2px solid #9aa0b2; position: relative; }
+html body #app .fx-more i::after { content: ""; position: absolute; left: 0; right: 4px; top: 1.5px; border-top: 2px solid #9aa0b2; }
+html body #app .fx-more span { font: 800 15.5px/1.2 var(--uff-display); }
+html body #app .fx-more a:hover span { text-decoration: underline; }
+html body #app .fx-ranks { list-style: none; margin: 0; padding: 0; }
+html body #app .fx-ranks a { display: grid; grid-template-columns: 22px 26px minmax(0, 1fr) auto; align-items: center; gap: 10px; padding: 8px 0; border-bottom: 1px solid var(--fx-line); color: var(--fx-ink); }
+html body #app .fx-ranks b { font: 800 16px/1 var(--uff-display); text-align: center; }
+html body #app .fx-ranks .team-logo { width: 26px !important; height: 26px !important; object-fit: contain; margin: 0 !important; }
+html body #app .fx-ranks span { font: 700 14px/1.2 var(--body); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+html body #app .fx-ranks small { font: 700 12px/1 var(--body); color: var(--fx-muted); }
+html body #app .fx-ranks a:hover span { text-decoration: underline; }
+html body #app .fx-moves { list-style: none; margin: 0; padding: 0; }
+html body #app .fx-moves li { display: grid; grid-template-columns: 28px minmax(0, 1fr) auto; align-items: center; gap: 10px; padding: 9px 0; border-bottom: 1px solid var(--fx-line); }
+html body #app .fx-moves .team-logo { width: 28px !important; height: 28px !important; object-fit: contain; margin: 0 !important; }
+html body #app .fx-moves span { display: grid; gap: 3px; min-width: 0; }
+html body #app .fx-moves b { font: 800 14px/1.15 var(--body); color: var(--fx-ink); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+html body #app .fx-moves small { font: 500 12px/1.25 var(--body); color: var(--fx-muted); }
+html body #app .fx-moves time { font: 600 11px/1 var(--body); color: var(--fx-muted); white-space: nowrap; }
+html body #app .fx-tools { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+html body #app .fx-tools a { display: flex; align-items: center; gap: 8px; padding: 11px 12px; border: 1px solid var(--fx-line); border-radius: 8px; font: 700 13px/1.15 var(--body); color: var(--fx-ink); }
+html body #app .fx-tools a:hover { border-color: var(--fx-ink); }
+html body #app .fx-tools .icon { width: 18px; height: 18px; flex: none; }
+
+/* navy section band + story grid */
+html body #app .fx-band { display: flex; align-items: center; gap: 14px; margin-top: 44px; padding: 16px 22px; background: var(--crest-navy); color: #fff; border-radius: 4px; }
+html body #app .fx-band img { width: 38px; height: 38px; }
+html body #app .fx-band span { font: 800 30px/1 var(--uff-display); text-transform: uppercase; color: var(--crest-cream); }
+html body #app .fx-band a { margin-left: auto; display: inline-flex; align-items: center; gap: 2px; font: 800 11.5px/1 var(--body); letter-spacing: .06em; text-transform: uppercase; color: var(--crest-cream) !important; }
+html body #app .fx-band a .icon { width: 14px; height: 14px; }
+html body #app .fx-band + .fx-sec { margin-top: 18px; }
+html body #app .fx-big { position: relative; display: block; border-radius: 6px; overflow: hidden; color: #fff; }
+html body #app .fx-big .nw-art { border-radius: 0; }
+html body #app .fx-big::after { content: ""; position: absolute; inset: 0; background: linear-gradient(180deg, transparent 45%, rgba(8, 10, 24, .9)); }
+html body #app .fx-big strong { position: absolute; left: 22px; right: 22px; bottom: 20px; z-index: 1; font: 800 30px/1.05 var(--uff-display); }
+html body #app .fx-big:hover strong { text-decoration: underline; }
+html body #app .fx-quad { display: grid; grid-template-columns: 1fr 1fr; gap: 22px 18px; margin-top: 18px; }
+html body #app .fx-quad a { display: grid; gap: 8px; align-content: start; color: var(--fx-ink); }
+html body #app .fx-quad .nw-art { border-radius: 6px; }
+html body #app .fx-quad strong { font: 800 19px/1.1 var(--uff-display); }
+html body #app .fx-quad small { font: 600 11px/1 var(--body); letter-spacing: .04em; text-transform: uppercase; color: var(--fx-muted); }
+html body #app .fx-quad a:hover strong { text-decoration: underline; }
+
+/* reused panels, flattened */
+html body #app .fx-leaders .hx-panel { background: #fff !important; border: 1px solid var(--fx-line) !important; box-shadow: none !important; border-radius: 8px !important; }
+html body #app .fx-leaders .hx-panel > .hx-head { display: none !important; }
+html body #app .fx-media .uff-media-section { margin: 0 !important; padding: 0 !important; background: none !important; border: 0 !important; box-shadow: none !important; }
+html body #app .fx-media .feed-heading { display: flex !important; align-items: baseline; justify-content: space-between; border: 0 !important; padding: 0 !important; margin: 0 0 14px !important; background: none !important; }
+html body #app .fx-media .feed-heading h2 { font: 800 30px/1 var(--uff-display) !important; color: var(--fx-ink) !important; text-transform: uppercase; margin: 0 !important; }
+html body #app .fx-media .feed-heading h2::before { display: none !important; }
+html body #app .fx-media .feed-heading a { font: 800 11.5px/1 var(--body) !important; letter-spacing: .06em; text-transform: uppercase; color: var(--fx-ink) !important; }
+
+@media (max-width: 1100px) {
+  html body #app .fx-grid { grid-template-columns: minmax(0, 1fr); gap: 0; }
+  html body #app .fx-rail { display: grid; grid-template-columns: 1fr 1fr; gap: 0 32px; }
+}
+@media (max-width: 700px) {
+  html body #app .fx-wrap { padding: 10px 16px 40px; }
+  html body #app .fx-rail { grid-template-columns: minmax(0, 1fr); }
+  html body #app .fx-h h2, html body #app .fx-media .feed-heading h2 { font-size: 27px !important; }
+  html body #app .fx-sec { margin-top: 28px; }
+  html body #app .fx-allscores { display: none; }
+  html body #app .fx-sc { flex-basis: 138px; padding: 4px 12px; }
+  html body #app .fx-fcard { flex-basis: 172px; }
+  html body #app .fx-fcard strong { font-size: 17px; }
+  html body #app .fx-game { flex-basis: 200px; }
+  html body #app .fx-gfx { flex-basis: 150px; }
+  html body #app .fx-more span { font-size: 18px; }
+  html body #app .fx-big strong { font-size: 23px; left: 16px; right: 16px; bottom: 14px; }
+  html body #app .fx-quad { grid-template-columns: minmax(0, 1fr); }
+  html body #app .fx-band span { font-size: 25px; }
+}
 @media (prefers-reduced-motion: reduce) {
   html body .crest-hero-copy, html body .crest-hero-badge, html body .crest-hero-ring, html body .live-update .live-dot { animation: none !important; }
   html body .crest-hero-slides img { transform: none !important; transition: opacity .6s ease !important; }
   html body :is(.uff-media-card, .uff-quick-grid > a, .uff-tool-list > a), html body :is(.uff-media-card, .uff-quick-grid > a, .uff-tool-list > a) * { transition: none !important; }
-  html body .site-head .brand img, html body .crest-hero-badge img { transition: none !important; }
+  html body #siteHead .brand img, html body .crest-hero-badge img { transition: none !important; }
   html body #app :is(.nw-card, .nw-art > img) { transition: none !important; }
   html body #app .nw-spin { animation-duration: 2.4s; }
+  html body #app :is(.fx-fcard > img, .fx-gfx img) { transition: none !important; }
 }
