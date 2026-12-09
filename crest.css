@@ -2153,6 +2153,82 @@ html body #app .lge .admin-actions { display: flex; gap: 10px; flex-wrap: wrap; 
   html body #app .lge-hide { grid-column: 1 / 3; }
   html body #app .lge-remove { grid-column: 3; justify-self: end; }
 }
+/* Admin -> Players: Fuse two players */
+html body #app .fuse { margin-bottom: 16px; }
+html body #app .fuse-fields { display: grid; grid-template-columns: minmax(0, 1fr) auto minmax(0, 1fr) auto; gap: 10px; align-items: end; }
+html body #app .fuse-fields .field { margin: 0; min-width: 0; }
+html body #app .fuse-fields input { width: 100%; }
+html body #app .fuse-arrow { align-self: center; font-size: 22px; font-weight: 800; color: var(--crest-navy, #283050); }
+html body #app .fuse-fields .fuse-arrow { padding-top: 18px; }
+html body #app .fuse-preview { display: grid; grid-template-columns: minmax(0, 1fr) auto minmax(0, 1fr); gap: 10px; align-items: stretch; margin-top: 12px; }
+html body #app .fuse-preview:empty { display: none; }
+html body #app .fuse-card { display: grid; gap: 3px; padding: 10px 12px; border: 1px solid var(--fx-line, #e4e7ed); border-radius: 10px; background: #fafbfc; font-size: 13px; color: #3a4060; }
+html body #app .fuse-card strong { font-size: 15px; color: var(--fx-ink, #111526); }
+html body #app .fuse-card small { color: #8a6a12; font-weight: 700; }
+html body #app .fuse-card em { color: #c8102e; font-style: normal; font-weight: 700; }
+html body #app .fuse-card.is-unknown { border-color: #f3b8c1; background: #fdf3f4; }
+@media (max-width: 760px) {
+  html body #app .fuse-fields, html body #app .fuse-preview { grid-template-columns: minmax(0, 1fr); }
+  html body #app .fuse-arrow { transform: rotate(90deg); justify-self: center; padding-top: 0 !important; }
+}
+/* Admin -> Team Hall of Fame */
+html body #app .thf-list { display: grid; gap: 8px; margin: 14px 0 6px; }
+html body #app .thf-row { display: grid; grid-template-columns: 40px minmax(180px, 1.4fr) minmax(150px, 1.2fr) minmax(110px, .8fr) 36px; gap: 10px; align-items: end; padding: 10px 12px; border: 1px solid var(--fx-line, #e4e7ed); border-radius: 10px; background: #fafbfc; }
+html body #app .thf-row .field { margin: 0; min-width: 0; }
+html body #app .thf-row .field span { display: block; margin-bottom: 4px; font: 700 10.5px/1 var(--body); letter-spacing: .06em; text-transform: uppercase; color: #6a7085; }
+html body #app .thf-row select, html body #app .thf-row input { width: 100%; min-width: 0; }
+html body #app .thf-old { margin-left: 4px; padding: 1px 6px; border-radius: 999px; background: #fdecee; color: #c8102e; font-style: normal; letter-spacing: .04em; }
+html body #app .thf-logo { display: grid; place-items: center; width: 40px; height: 40px; border-radius: 8px; background: #fff; border: 1px solid var(--fx-line, #e4e7ed); }
+html body #app .thf-logo img { width: 32px; height: 32px; object-fit: contain; }
+html body #app .thf-logo.is-none { background: #fdecee; border-color: #f3b8c1; color: #c8102e; font-weight: 800; }
+html body #app .thf-move { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 10px; margin: 12px 0 4px; padding: 12px; border-radius: 10px; background: #f1f3fa; border: 1px solid #d9deec; }
+html body #app .thf-move select { height: 38px; max-width: 100%; }
+html body #app .thf-move-label { font-weight: 700; font-size: 13.5px; color: var(--crest-navy, #283050); }
+html body #app .thf-ok { margin: 10px 0 0; color: #1f7a5c; font-weight: 600; font-size: 13.5px; }
+html body #app .thf .admin-actions { display: flex; gap: 10px; flex-wrap: wrap; }
+html body #app .thf-logos { margin: 18px 0 8px; padding-top: 14px; border-top: 1px solid var(--fx-line, #e4e7ed); }
+html body #app .thf-logorow { display: grid; grid-template-columns: 40px minmax(140px, 220px) minmax(0, 1fr); gap: 10px; align-items: center; padding: 6px 0; }
+html body #app .thf-logoname { font-weight: 700; font-size: 14px; }
+html body #app .thf-logorow input { width: 100%; min-width: 0; height: 38px; }
+html body #app .thf-entries-head { margin-top: 18px; padding-top: 14px; border-top: 1px solid var(--fx-line, #e4e7ed); }
+@media (max-width: 760px) {
+  html body #app .thf-logorow { grid-template-columns: 40px minmax(0, 1fr); }
+  html body #app .thf-logorow input { grid-column: 1 / -1; }
+}
+html body #app a.ph-hof-team { text-decoration: none; }
+@media (max-width: 760px) {
+  html body #app .thf-row { grid-template-columns: 40px minmax(0, 1fr) 36px; }
+  html body #app .thf-row .field:nth-of-type(1) { grid-column: 2 / 3; }
+  html body #app .thf-row .field:nth-of-type(2), html body #app .thf-row .field:nth-of-type(3) { grid-column: 1 / -1; }
+  html body #app .thf-row .lge-remove { grid-column: 3; grid-row: 1; }
+}
+/* Home: back / forward arrows on the scores strip and the team row */
+html body #app .fx-arrowed { position: relative; flex: 1; min-width: 0; }
+html body #app .fx-arrowed--chips { border-bottom: 1px solid var(--fx-line); }
+html body #app .fx-arrowed--chips .fx-chips { border-bottom: 0; }
+html body #app .fx-arw { position: absolute; top: 50%; z-index: 2; display: grid; place-items: center; width: 36px; height: 36px; margin-top: -18px; padding: 0; border: 1px solid #d6dae3; border-radius: 50%; background: #fff; color: var(--fx-ink); box-shadow: 0 2px 10px rgba(17, 21, 38, .18); cursor: pointer; transition: background .15s ease, color .15s ease, transform .15s ease; }
+html body #app .fx-arw[hidden] { display: none; }
+html body #app .fx-arw svg { width: 18px; height: 18px; }
+html body #app .fx-arw--prev { left: -6px; }
+html body #app .fx-arw--prev svg { transform: rotate(180deg); }
+html body #app .fx-arw--next { right: -6px; }
+html body #app .fx-arw:hover { background: var(--crest-navy); border-color: var(--crest-navy); color: #fff; transform: scale(1.06); }
+html body #app .fx-arw:focus-visible { outline: 2px solid #c8102e; outline-offset: 2px; }
+/* a soft fade under each arrow so cut-off items read as "more this way" */
+html body #app .fx-arrowed::before, html body #app .fx-arrowed::after { content: ""; position: absolute; top: 0; bottom: 0; width: 44px; z-index: 1; pointer-events: none; }
+html body #app .fx-arrowed::before { left: 0; background: linear-gradient(90deg, #fff 20%, rgba(255, 255, 255, 0)); opacity: var(--fx-fade-l, 0); }
+html body #app .fx-arrowed::after { right: 0; background: linear-gradient(270deg, #fff 20%, rgba(255, 255, 255, 0)); }
+html body #app .fx-arrowed:has(.fx-arw--prev:not([hidden]))::before { opacity: 1; }
+html body #app .fx-arrowed:has(.fx-arw--next[hidden])::after { opacity: 0; }
+/* Player page: the Season / All-Time rank chips, readable on the white page */
+html body:not(.is-playoff) .player-page .alltime-ranks .rank-label { color: #8a6a12 !important; font-weight: 800 !important; }
+html body:not(.is-playoff) .player-page .ph-ranks .rank-pill { background: var(--crest-navy, #283050) !important; border: 1px solid var(--crest-navy, #283050) !important; color: #fff !important; font-weight: 700 !important; padding: 6px 12px !important; }
+html body:not(.is-playoff) .player-page .ph-ranks .rank-pill b { color: #f2c45a !important; }
+html body:not(.is-playoff) .player-page .ph-ranks .rank-pill:hover { background: #3a4570 !important; color: #fff !important; }
+html body:not(.is-playoff) .player-page .ph-ranks .rank-pill:hover b { color: #ffd77a !important; }
+html body:not(.is-playoff) .player-page .ph-ranks .rank-pill.top { background: #c8102e !important; border-color: #c8102e !important; color: #fff !important; }
+html body:not(.is-playoff) .player-page .ph-ranks .rank-pill.top b { color: #fff !important; }
+html body:not(.is-playoff) .player-page .ph-ranks .rank-pill.top:hover { background: #a50d26 !important; }
 /* Franchise Mode */
 html body #app .fr { padding-top: 18px; padding-bottom: 48px; color: var(--fx-ink, #111526); }
 html body #app .fr .team-logo { width: 26px; height: 26px; object-fit: contain; flex: none; }

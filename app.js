@@ -118,6 +118,8 @@
       SAVED = { ...SAVED, ...JSON.parse(savedText) };
     }
   } catch (e) {}
+  // Old teams' logos set on Admin -> Team Hall of Fame win over data.js pastTeams (whose files may be missing)
+  if (SAVED.pastLogos && typeof SAVED.pastLogos === "object") LEAGUE.pastTeams = { ...(LEAGUE.pastTeams || {}), ...SAVED.pastLogos };
 
   // Nova data is read-only on the public site. Never put the write secret here.
   const NOVA_API = "https://uff.badermousq.workers.dev/nova/";
@@ -1671,7 +1673,7 @@
       return `<span class="fx-sc-team${lost ? " is-lost" : ""}">${logoOr(t, "", name)}<b>${esc(shortName(name))}</b>${score != null ? `<i>${score}</i>` : ""}</span>`;
     };
     return `<div class="fx-scores" aria-label="Scores">
-      <div class="fx-scores-row">${list.map(({ g, wk }) => {
+      ${fxArrows(`<div class="fx-scores-row" data-fx-scroll>${list.map(({ g, wk }) => {
         const fin = Array.isArray(g.score);
         return `<a class="fx-sc" href="#/${fin ? "scores" : `schedule/${wk.week}`}">
           <small>Week ${wk.week}${g.label ? ` · ${esc(g.label)}` : ""}</small>
@@ -1679,14 +1681,39 @@
           ${side(g.teams[1], fin ? g.score[1] : null, fin && g.score[1] < g.score[0])}
           <small class="fx-sc-st${fin ? " is-final" : ""}">${fin ? "Final" : esc(g.time || g.date || "Time TBA")}</small>
         </a>`;
-      }).join("")}</div>
+      }).join("")}</div>`)}
       <a class="fx-allscores" href="#/scores">All scores</a>
     </div>`;
   }
   function fxChips() {
     const list = [...TEAMS].filter((t) => !t.disbanded).sort((a, b) => a.name.localeCompare(b.name));
-    return `<nav class="fx-chips" aria-label="Teams">${list.map((t) => `<a href="#/teams/${t.slug}" title="${esc(t.name)}">${teamLogo(t)}<span>${esc(t.code || shortName(t.name))}</span></a>`).join("")}<a class="fx-chip-more" href="#/teams">All teams</a></nav>`;
+    return fxArrows(`<nav class="fx-chips" aria-label="Teams" data-fx-scroll>${list.map((t) => `<a href="#/teams/${t.slug}" title="${esc(t.name)}">${teamLogo(t)}<span>${esc(t.code || shortName(t.name))}</span></a>`).join("")}<a class="fx-chip-more" href="#/teams">All teams</a></nav>`, "fx-arrowed--chips");
   }
+  // A sideways-scrolling row with back / forward arrows on its ends (each shows only when there's more that way)
+  const FX_CHEVRON = `<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 5l7 7-7 7" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"/></svg>`;
+  const fxArrows = (inner, cls = "") => `<div class="fx-arrowed ${cls}">
+      <button type="button" class="fx-arw fx-arw--prev" data-fx-arw="-1" aria-label="Scroll back" hidden>${FX_CHEVRON}</button>
+      ${inner}
+      <button type="button" class="fx-arw fx-arw--next" data-fx-arw="1" aria-label="Scroll forward">${FX_CHEVRON}</button>
+    </div>`;
+  function fxArrowSync() {
+    document.querySelectorAll(".fx-arrowed").forEach((box) => {
+      const s = box.querySelector("[data-fx-scroll]");
+      if (!s) return;
+      box.querySelector(".fx-arw--prev").hidden = s.scrollLeft <= 2;
+      box.querySelector(".fx-arw--next").hidden = s.scrollLeft + s.clientWidth >= s.scrollWidth - 2;
+    });
+  }
+  document.addEventListener("click", (e) => {
+    const b = e.target.closest && e.target.closest("[data-fx-arw]");
+    if (!b) return;
+    const s = b.parentElement.querySelector("[data-fx-scroll]");
+    if (s) s.scrollBy({ left: Number(b.dataset.fxArw) * Math.max(160, s.clientWidth * 0.8), behavior: "smooth" });
+  });
+  document.addEventListener("scroll", (e) => { if (e.target.matches && e.target.matches("[data-fx-scroll]")) fxArrowSync(); }, true);
+  window.addEventListener("resize", fxArrowSync);
+  window.addEventListener("load", fxArrowSync);
+  new MutationObserver(() => { requestAnimationFrame(fxArrowSync); setTimeout(fxArrowSync, 700); }).observe(document.getElementById("app"), { childList: true });
   function fxFeatured(list) {
     if (!list.length) return `<div class="fx-empty">${newsFeed ? "League coverage is posted on Discord." : "Loading the latest stories…"}</div>`;
     return `<div class="fx-feat" data-fx-rail>${list.map((s) => `
@@ -2435,9 +2462,9 @@
     const susp = suspendedTag(name);
     const status = susp ? ["Suspended", "bad"] : t ? [verifiedRoster ? "Roster verified" : "Roster unverified", verifiedRoster ? "ok" : "off"] : ["Roster unverified", "off"];
     const careers = heroCareer(name);
-    // Team Halls of Fame they're in (data.js teamHof): [[team, positions], ...]
+    // Team Halls of Fame they're in (Admin -> Team Hall of Fame, else data.js teamHof): [[team, positions], ...]
     const me = aliasName(name).toLowerCase();
-    const teamHofs = Object.entries(LEAGUE.teamHof || {}).flatMap(([team, list]) =>
+    const teamHofs = Object.entries(teamHofMap()).flatMap(([team, list]) =>
       Object.entries(list).filter(([p]) => aliasName(p).toLowerCase() === me).map(([, pos]) => [team, pos]));
     const color = (t && t.color) || "#2b5cd6";
     // Their main positions: the ones their career cards are for ("Quarterback / Linebacker"), else their first
@@ -2451,9 +2478,11 @@
       ["Honors", honorCount ? `${honorCount}` : "None yet"],
       ...(teamHofs.length ? [["Team HOF", `<span class="ph-hof">${teamHofs.map(([team, p]) => {
         const now = teamByName(team);
-        const logo = now ? now.logo : (LEAGUE.pastTeams || {})[team];
+        const logo = teamHofLogo(team);
         const code = now ? now.code : PAST_CODES[team] || team.split(/\s+/).map((w) => w[0]).join("").toUpperCase();
-        return `<span class="ph-hof-team" title="${esc(team)} Hall of Fame (${esc(p)})">${logo ? `<img src="${esc(logo)}" alt="">` : ""}${esc(code)}</span>`;
+        const inner = `${logo ? `<img src="${esc(logo)}" alt="" onerror="this.remove()">` : ""}${esc(code)}`;
+        const tip = `${esc(team)} Hall of Fame${p ? ` (${esc(p)})` : ""}`;
+        return now ? `<a class="ph-hof-team" href="#/teams/${now.slug}" title="${tip}">${inner}</a>` : `<span class="ph-hof-team" title="${tip}">${inner}</span>`;
       }).join("")}</span>`]] : []),
       ["Status", `<span class="ph-dot ph-dot--${status[1]}"></span>${status[0]}`]
     ];
@@ -2471,7 +2500,7 @@
             ${mains.length ? `<span class="ph-sep">&bull;</span><span title="${esc(pos.join(", "))}">${mains.map((p) => POS_FULL[p] || p).join(" / ")}</span>` : ""}
           </div>
           <div class="ph-actions">
-            ${leg ? `<a class="ph-btn" href="#/legacy">${icon("legacy")}Legacy #${leg.rank}</a>` : ""}
+            ${bd || leg ? `<a class="ph-btn" href="#/legacy">${icon("legacy")}Legacy #${(bd || leg).rank}</a>` : ""}
             ${leg && leg.hof ? hofBadge : leg && leg.tier ? tierBadge(leg.tier) : ""}
             ${susp}
           </div>
@@ -3157,7 +3186,7 @@
               return `
                 <div class="cmp-award-col">
                   <div class="cmp-award-head"><strong>${esc(name)}</strong>
-                    ${leg ? `<span class="legacy-rank-badge">${icon("legacy")}Legacy #${leg.rank} &middot; ${leg.score} pts</span>` : ""}
+                    ${(() => { const b = legacyBoardEntry(name) || leg; return b ? `<span class="legacy-rank-badge">${icon("legacy")}Legacy #${b.rank} &middot; ${b.score} pts</span>` : ""; })()}
                     <span class="pill">${n} honor${n === 1 ? "" : "s"}</span></div>
                   ${n ? `<div class="legacy-honors">${leg && leg.hof ? hofBadge : ""}${honors.map((h) => `
                     <span class="honor">${LEAGUE.legacy.labels[h.code] || h.code.replace(/_/g, " ")}${h.n > 1 ? ` <b>&times;${h.n}</b>` : ""}</span>`).join("")}</div>`
@@ -3451,7 +3480,7 @@
       if (Object.keys(honors).some((c) => value[c])) players.push({ name, honors });
     });
     // Team Halls of Fame (data.js teamHof): one TEAM_HOF honor for being in any team's Hall of Fame (once, however many teams)
-    new Set(Object.values(LEAGUE.teamHof || {}).flatMap((list) => Object.keys(list).map((n) => aliasName(n)))).forEach((n) => {
+    new Set(Object.values(teamHofMap()).flatMap((list) => Object.keys(list).map((n) => aliasName(n)))).forEach((n) => {
       const key = n.toLowerCase();
       let p = players.find((x) => aliasName(x.name).toLowerCase() === key);
       if (!p) players.push((p = { name: n, honors: {} }));
@@ -3589,10 +3618,28 @@
     const hits = names.filter((n) => close(String(n).toLowerCase()));
     return hits.length === 1 ? hits[0] : null;
   }
-  // The Legacy board as the Legacy page shows it: the Nova bot's board with Admin -> Legacy Editor changes on top
+  // Board rows that are one player (a rename or fuse on Admin -> Players: "dokey" is splndd) become one row:
+  // their points, crowns and titles add up, and the tier follows the new total (Hall of Fame stays Hall of Fame)
+  function legacyFuse(rows) {
+    const groups = new Map();
+    rows.forEach((p) => { const k = legacyKey(p.name); groups.set(k, (groups.get(k) || []).concat(p)); });
+    if (groups.size === rows.length) return rows;
+    const out = [...groups.entries()].map(([k, list]) => {
+      if (list.length === 1) return list[0];
+      const name = (list.find((p) => p.name.toLowerCase() === k) || {}).name || (verifiedIdentity(list[0].name) || {}).name || aliasName(list[0].name);
+      const score = list.reduce((n, p) => n + p.score, 0);
+      const hof = list.find((p) => /hall|hof/i.test(p.tier));
+      return { name, rank: Math.min(...list.map((p) => p.rank)), score, crowns: list.reduce((n, p) => n + p.crowns, 0), titles: list.reduce((n, p) => n + p.titles, 0),
+        tier: hof ? hof.tier : LEGACY_TIER_TEXT[tierByScore(score)], fused: list.map((p) => p.name) };
+    });
+    return out.sort((a, b) => b.score - a.score || a.rank - b.rank).map((p, i) => ({ ...p, rank: i + 1 }));
+  }
+  // The Nova bot's board as it sent it, checked
+  const novaRawRows = () => (Array.isArray(novaLegacyData?.players) ? novaLegacyData.players.filter((p) => p && typeof p.name === "string" && Number.isSafeInteger(p.rank) && Number.isSafeInteger(p.score) && typeof p.tier === "string" && Number.isSafeInteger(p.crowns) && Number.isSafeInteger(p.titles)).sort((a, b) => a.rank - b.rank) : []);
+  // The Legacy board as the Legacy page shows it: the Nova bot's board, fused accounts joined, Admin -> Legacy Editor changes on top
   function legacyBoard() {
-    const raw = Array.isArray(novaLegacyData?.players) ? novaLegacyData.players.filter((p) => p && typeof p.name === "string" && Number.isSafeInteger(p.rank) && Number.isSafeInteger(p.score) && typeof p.tier === "string" && Number.isSafeInteger(p.crowns) && Number.isSafeInteger(p.titles)).sort((a, b) => a.rank - b.rank) : [];
-    return raw.length ? applyLegacyEdits(raw) : [];
+    const raw = novaRawRows();
+    return raw.length ? applyLegacyEdits(legacyFuse(raw)) : [];
   }
   // A player's spot on that board, with their class ("Pro", "Hall of Fame"...)
   function legacyBoardEntry(name) {
@@ -3644,7 +3691,7 @@
     const show = LEAGUE.legacy.showPlayers;
     legacyList = show ? computeLegacy() : [];
     const novaRowsRaw=Array.isArray(novaLegacyData?.players)?novaLegacyData.players.filter(p=>p&&typeof p.name==="string"&&Number.isSafeInteger(p.rank)&&Number.isSafeInteger(p.score)&&typeof p.tier==="string"&&Number.isSafeInteger(p.crowns)&&Number.isSafeInteger(p.titles)).sort((a,b)=>a.rank-b.rank):[];
-    const novaRows = novaRowsRaw.length ? applyLegacyEdits(novaRowsRaw) : [];
+    const novaRows = novaRowsRaw.length ? legacyBoard() : [];
     const points = LEAGUE.legacy.points.map((g) => `<div class="lgx-point"><b>${g.value}</b><span>${g.label}</span></div>`).join("");
     return `
       <div class="wrap">
@@ -4222,13 +4269,24 @@
 
   function playersAdminSection() {
     const edits = [
-      ...(SAVED.renames || []).filter((r) => r.admin).map((r) => ({ id: r.id, at: r.at, text: `Renamed <strong>${esc(r.from)}</strong> to ${playerLink(r.to)}` })),
+      ...(SAVED.renames || []).filter((r) => r.admin).map((r) => ({ id: r.id, at: r.at, text: `Renamed / fused <strong>${esc(r.from)}</strong> into ${playerLink(r.to)}` })),
       ...(SAVED.rosterMoves || []).map((m) => ({ id: m.id, at: m.at,
         text: `${playerLink(m.player)} ${m.team ? `put on the <strong>${esc(m.team)}</strong>` : "made a <strong>free agent</strong>"}` }))
     ].sort((a, b) => b.at - a.at);
     return `
       <section>
         <div class="section-head section-head--left"><h2>Players</h2></div>
+        <form class="card admin-card fuse" id="fuseForm" autocomplete="off">
+          <div class="admin-subhead">Fuse two players</div>
+          <p class="muted small admin-note">For one person with two accounts (or two names). Everything under the first name joins the player you keep: stats, honors, transactions, and their Legacy points, crowns and titles (added together). The first name then counts as the one you keep everywhere. Undo it below under "Changes made here".</p>
+          <div class="fuse-fields">
+            <label class="field"><span>Fold this account in</span><input name="from" list="playerNames" required placeholder="old or second account"></label>
+            <span class="fuse-arrow" aria-hidden="true">&rarr;</span>
+            <label class="field"><span>Into the player to keep</span><input name="into" list="playerNames" required placeholder="the name to keep"></label>
+            <button class="btn btn-primary" type="submit">Fuse</button>
+          </div>
+          <div class="fuse-preview" id="fusePreview"></div>
+        </form>
         <form class="card admin-card" id="playerForm" autocomplete="off">
           <p class="muted small admin-note">Change how a player's name shows on the site, or the team they're on. Their old name still counts as them, so their stats, honors and transactions stay with them. Renaming someone to a name another player already has merges the two into one player. A team change doesn't add a transaction. A player you put on a team stays there through the Discord bot's roster syncs until the bot lists them itself (or signs or promotes them), or you take them off (Free agent here, or Remove on the team's Roster tab).</p>
           <div class="admin-fields">
@@ -4378,6 +4436,48 @@
     const name = typed && (knownPlayers().find((n) => n.toLowerCase() === aliasName(typed).toLowerCase()) || "");
     const t = name && currentTeam(name);
     out.innerHTML = !typed ? "" : !name ? "Not a player the site knows yet." : `${esc(name)} is ${t ? `on the <strong>${esc(t.name)}</strong>` : "a <strong>free agent</strong>"} now.`;
+  }
+
+  // Fuse: one player's card for the preview (their Legacy board numbers and best all-time stat tab)
+  function fuseCard(typed) {
+    const name = String(typed || "").trim();
+    if (!name) return "";
+    const known = knownPlayers().find((n) => n.toLowerCase() === aliasName(name).toLowerCase());
+    const bd = legacyBoardEntry(name);
+    const best = allTimeRanks(name)[0];
+    const t = currentTeam(name);
+    return `<div class="fuse-card${known || bd ? "" : " is-unknown"}">
+      <strong>${esc(known || name)}</strong>
+      ${aliasName(name).toLowerCase() !== name.toLowerCase() ? `<small>already counts as ${esc(aliasName(name))}</small>` : ""}
+      <span>${t ? esc(t.name) : "No team"}</span>
+      <span>${bd ? `Legacy #${bd.rank} · ${bd.score} pts · ${bd.crowns} crowns · ${bd.titles} titles` : "Not on the Legacy board"}</span>
+      <span>${best ? `All-time ${esc(best.key)} #${best.rank}` : "No all-time stats"}</span>
+      ${known || bd ? "" : `<em>Not a player the site knows. Check the spelling.</em>`}
+    </div>`;
+  }
+  document.addEventListener("input", (e) => {
+    if (!e.target.closest || !e.target.closest("#fuseForm")) return;
+    const f = e.target.closest("#fuseForm");
+    const a = f.querySelector("[name=from]").value, b = f.querySelector("[name=into]").value;
+    const box = document.getElementById("fusePreview");
+    if (box) box.innerHTML = a.trim() || b.trim() ? `${fuseCard(a) || "<div></div>"}<span class="fuse-arrow">&rarr;</span>${fuseCard(b) || "<div></div>"}` : "";
+  });
+  async function saveFuse(form) {
+    const from = String(form.get("from") || "").trim(), intoTyped = String(form.get("into") || "").trim();
+    if (!from || !intoTyped) throw new Error("Type both players.");
+    const into = knownPlayers().find((n) => n.toLowerCase() === aliasName(intoTyped).toLowerCase()) || aliasName(intoTyped);
+    if (aliasName(from).toLowerCase() === aliasName(into).toLowerCase()) throw new Error(`${from} already counts as ${aliasName(into)}.`);
+    const fromKnown = knownPlayers().find((n) => n.toLowerCase() === aliasName(from).toLowerCase()) || novaBoardFind(from);
+    if (!fromKnown) throw new Error(`The site doesn't know a player called ${from}. Check the spelling.`);
+    if (!confirm(`Fuse ${from} into ${into}? Everything under ${from} becomes ${into}'s. You can undo it under "Changes made here".`)) {
+      const b = document.querySelector("#fuseForm button[type=submit]");
+      if (b) b.disabled = false;
+      return;
+    }
+    // The player's own name (not an older alias) is what gets renamed, so the fuse follows them
+    const player = knownPlayers().find((n) => n.toLowerCase() === aliasName(from).toLowerCase()) || from;
+    await adminCall({ action: "editPlayer", player, name: into });
+    reloadWithFlash(`Fused ${from} into ${into}. Their stats, honors and Legacy points are together now.`);
   }
 
   async function savePlayerEdit(form) {
@@ -5251,6 +5351,7 @@
     ["buildteam", "Build a Team", "star", () => btAdminSection()],
     ["lists", "Rankings, Rivalries & HOF", "awards", () => listsAdminSection()],
     ["legacy", "Legacy Editor", "legacy", () => legacyAdminSection()],
+    ["teamhof", "Team Hall of Fame", "awards", () => teamHofAdminSection()],
     ["backups", "Backups & Seasons", "shield", () => backupsAdminSection()],
     ["staff", "Staff & Settings", "shield", () => staffAdminSection()]
   ];
@@ -8626,7 +8727,8 @@
 
   // ---- Admin: Legacy Editor. Changes sit on top of the Nova legacy board; an empty box keeps the bot's number ----
   const LEGACY_TIERS = [["", "Auto (by points)"], ["hof", "Hall of Fame"], ["veteran", "Veteran (400+)"], ["allpro", "All-Pro (250+)"], ["pro", "Pro (100+)"], ["unranked", "Unranked"]];
-  const novaBoardRows = () => (Array.isArray(novaLegacyData?.players) ? novaLegacyData.players.filter((p) => p && typeof p.name === "string") : []);
+  // (fused accounts as one row, so the editor's grey numbers are their joined totals)
+  const novaBoardRows = () => legacyFuse(novaRawRows());
   // A player by any of their names (the board can use an older one: "biglester" is biglester1)
   const legacyKey = (n) => String((verifiedIdentity(n) || {}).name || aliasName(n)).toLowerCase();
   const novaBoardFind = (name) => {
@@ -8686,6 +8788,138 @@
       // a row with nothing changed is dropped
       return Object.keys(e).length > 1 ? e : null;
     }).filter(Boolean);
+  }
+
+  // ---- Admin: Team Hall of Fame. The saved list replaces data.js teamHof; nothing saved = data.js ----
+  // { team: { player: positions } }, the shape data.js uses
+  function teamHofMap() {
+    if (!Array.isArray(SAVED.teamHof)) return LEAGUE.teamHof || {};
+    const out = {};
+    SAVED.teamHof.forEach((e) => { if (e && e.team && e.player) (out[e.team] = out[e.team] || {})[e.player] = e.pos || ""; });
+    return out;
+  }
+  const teamHofRows = () => Object.entries(teamHofMap()).flatMap(([team, list]) => Object.entries(list).map(([player, pos]) => ({ team, player, pos })));
+  // A team's logo: today's team, else the old team's logo set here, else data.js pastTeams
+  const teamHofLogo = (name) => { const t = teamByName(name); return t ? t.logo : (SAVED.pastLogos || {})[name] || (LEAGUE.pastTeams || {})[name] || ""; };
+  // A logo that fails to load turns into the red "?" box
+  const THF_IMG_ERR = "this.parentNode.classList.add('is-none');this.replaceWith('?')";
+  // A logo box for each old team in the list: paste an image link (a Discord emoji link works)
+  function teamHofLogoBoxes(teams) {
+    if (!teams.length) return "";
+    return `<div class="thf-logos">
+      <div class="admin-subhead">Old team logos</div>
+      <p class="muted small admin-note">These old teams' logo files are missing from the site, so their badges show only a code. Paste a picture link for any of them (right-click a Discord emoji, Copy Link, then paste). Leave a box empty to keep it as it is.</p>
+      ${teams.map((n) => { const cur = (SAVED.pastLogos || {})[n] || ""; const logo = teamHofLogo(n); return `
+        <label class="thf-logorow" data-thf-logo="${esc(n)}">
+          <span class="thf-logo${logo ? "" : " is-none"}">${logo ? `<img src="${esc(logo)}" alt="" onerror="${THF_IMG_ERR}">` : "?"}</span>
+          <span class="thf-logoname">${esc(n)}</span>
+          <input type="url" name="logo" maxlength="2048" value="${esc(cur)}" placeholder="https://cdn.discordapp.com/emojis/….png">
+        </label>`; }).join("")}
+    </div>`;
+  }
+  function teamHofTeamNames() {
+    const current = TEAMS.filter((t) => !t.disbanded).map((t) => t.name).sort((a, b) => a.localeCompare(b));
+    const old = [...new Set([...Object.keys(LEAGUE.pastTeams || {}), ...Object.keys(LEAGUE.teamHof || {}), ...teamHofRows().map((r) => r.team), ...TEAMS.filter((t) => t.disbanded).map((t) => t.name)])]
+      .filter((n) => !current.includes(n)).sort((a, b) => a.localeCompare(b));
+    return { current, old };
+  }
+  function teamHofOptions(selected) {
+    const { current, old } = teamHofTeamNames();
+    const opt = (n) => `<option value="${esc(n)}"${n === selected ? " selected" : ""}>${esc(n)}</option>`;
+    return `<optgroup label="Current teams">${current.map(opt).join("")}</optgroup><optgroup label="Old teams">${old.map(opt).join("")}</optgroup>`;
+  }
+  function teamHofRow(e = {}) {
+    const logo = teamHofLogo(e.team || "");
+    const now = !!teamByName(e.team || "");
+    return `<div class="thf-row" data-thf-row>
+      <span class="thf-logo${logo ? "" : " is-none"}" title="${logo ? "" : "No logo for this team"}">${logo ? `<img src="${esc(logo)}" alt="" onerror="${THF_IMG_ERR}">` : "?"}</span>
+      <label class="field"><span>Team${e.team && !now ? ` <em class="thf-old">old team</em>` : ""}</span><select name="team"><option value="">Pick a team</option>${teamHofOptions(e.team || "")}</select></label>
+      <label class="field"><span>Player</span><input name="player" list="thfPlayers" maxlength="60" value="${esc(e.player || "")}" placeholder="Roblox username"></label>
+      <label class="field"><span>Positions</span><input name="pos" maxlength="30" value="${esc(e.pos || "")}" placeholder="QB/WR/DB"></label>
+      <button type="button" class="lge-remove" data-thf-remove title="Remove" aria-label="Remove this entry">&times;</button>
+    </div>`;
+  }
+  function teamHofAdminSection() {
+    const rows = teamHofRows().sort((a, b) => a.team.localeCompare(b.team) || a.player.localeCompare(b.player));
+    const { current, old } = teamHofTeamNames();
+    const usedOld = [...new Set(rows.map((r) => r.team))].filter((n) => !current.includes(n));
+    const people = [...new Set([...rows.map((r) => r.player), ...(verifiedRoster ? Object.values(verifiedRoster.teams).flat() : [])])].sort((a, b) => a.localeCompare(b));
+    return `
+      <section>
+        <div class="section-head section-head--left"><h2>Team Hall of Fame</h2></div>
+        <form class="card admin-card thf" id="teamHofForm" autocomplete="off">
+          <p class="muted small admin-note">Each team's Hall of Fame shows on the player's profile as a team badge. Old teams that aren't in the league any more show as a code with no logo, so move their players to the team they are now. Change a row's team, or use Move below to move a whole old team at once. Changes show for everyone after you Save.${Array.isArray(SAVED.teamHof) ? "" : " <strong>Right now these come from the site file (data.js).</strong>"}</p>
+          ${usedOld.length ? `<div class="thf-move">
+            <span class="thf-move-label">Move every player from</span>
+            <select data-thf-from>${usedOld.map((n) => `<option value="${esc(n)}">${esc(n)} (${rows.filter((r) => r.team === n).length})</option>`).join("")}</select>
+            <span class="thf-move-label">to</span>
+            <select data-thf-to>${current.map((n) => `<option value="${esc(n)}">${esc(n)}</option>`).join("")}</select>
+            <button type="button" class="btn" data-thf-move>Move</button>
+          </div>` : `<p class="thf-ok">Every team Hall of Fame entry is on a current team.</p>`}
+          ${teamHofLogoBoxes([...new Set([...usedOld, ...Object.keys(SAVED.pastLogos || {})])].sort((a, b) => a.localeCompare(b)))}
+          <div class="admin-subhead thf-entries-head">Entries</div>
+          <datalist id="thfPlayers">${people.map((n) => `<option value="${esc(n)}"></option>`).join("")}</datalist>
+          <div class="thf-list" id="thfList">${[...rows, {}].map(teamHofRow).join("")}</div>
+          <div class="admin-actions">
+            <button type="button" class="btn" data-thf-add>+ Add a player</button>
+            <button class="btn btn-primary" type="submit">Save</button>
+            ${Array.isArray(SAVED.teamHof) ? `<button type="button" class="btn btn-ghost" data-thf-reset>Reset to the site file</button>` : ""}
+          </div>
+        </form>
+      </section>`;
+  }
+  const thfRefreshRow = (row) => {
+    const team = row.querySelector("[name=team]").value, logo = teamHofLogo(team), box = row.querySelector(".thf-logo");
+    box.className = `thf-logo${logo ? "" : " is-none"}`;
+    box.innerHTML = logo ? `<img src="${esc(logo)}" alt="" onerror="${THF_IMG_ERR}">` : "?";
+    const label = row.querySelector("[name=team]").closest("label").querySelector("span");
+    label.innerHTML = `Team${team && !teamByName(team) ? ` <em class="thf-old">old team</em>` : ""}`;
+  };
+  document.addEventListener("change", (e) => { if (e.target.matches && e.target.matches("[data-thf-row] [name=team]")) thfRefreshRow(e.target.closest("[data-thf-row]")); });
+  // A pasted logo link shows right away (and on the rows of that team)
+  document.addEventListener("input", (e) => {
+    if (!e.target.matches || !e.target.matches("[data-thf-logo] [name=logo]")) return;
+    const row = e.target.closest("[data-thf-logo]"), team = row.dataset.thfLogo, link = e.target.value.trim();
+    const show = /^https:\/\/\S+$/.test(link) ? link : teamHofLogo(team);
+    const box = row.querySelector(".thf-logo");
+    box.className = `thf-logo${show ? "" : " is-none"}`;
+    box.innerHTML = show ? `<img src="${esc(show)}" alt="" onerror="${THF_IMG_ERR}">` : "?";
+    document.querySelectorAll("[data-thf-row]").forEach((r) => {
+      if (r.querySelector("[name=team]").value !== team) return;
+      const b = r.querySelector(".thf-logo");
+      b.className = `thf-logo${show ? "" : " is-none"}`;
+      b.innerHTML = show ? `<img src="${esc(show)}" alt="" onerror="${THF_IMG_ERR}">` : "?";
+    });
+  });
+  function teamHofFormLogos(form) {
+    const out = {};
+    form.querySelectorAll("[data-thf-logo]").forEach((row) => { const v = row.querySelector("[name=logo]").value.trim(); if (v) out[row.dataset.thfLogo] = v; });
+    return out;
+  }
+  document.addEventListener("click", (e) => {
+    const t = e.target.closest && e.target.closest("[data-thf-add], [data-thf-remove], [data-thf-move], [data-thf-reset]");
+    if (!t) return;
+    const listEl = document.getElementById("thfList");
+    if (t.matches("[data-thf-add]")) { listEl.insertAdjacentHTML("beforeend", teamHofRow()); listEl.lastElementChild.querySelector("select").focus(); }
+    else if (t.matches("[data-thf-remove]")) { t.closest("[data-thf-row]").remove(); if (!listEl.children.length) listEl.insertAdjacentHTML("beforeend", teamHofRow()); }
+    else if (t.matches("[data-thf-move]")) {
+      const from = document.querySelector("[data-thf-from]").value, to = document.querySelector("[data-thf-to]").value;
+      let n = 0;
+      listEl.querySelectorAll("[data-thf-row]").forEach((row) => { const s = row.querySelector("[name=team]"); if (s.value === from) { s.value = to; thfRefreshRow(row); n++; } });
+      adminFlash = `Moved ${n} player${n === 1 ? "" : "s"} from ${from} to ${to}. Press Save to keep it.`;
+      const note = document.querySelector(".thf-move");
+      note.insertAdjacentHTML("afterend", `<p class="thf-ok">${esc(adminFlash)}</p>`);
+      adminFlash = "";
+    } else if (t.matches("[data-thf-reset]")) {
+      if (!confirm("Go back to the team Halls of Fame in the site file? Your saved changes here are dropped.")) return;
+      adminSave(t, { action: "saveTeamHof", reset: true }, () => reloadWithFlash("The team Halls of Fame are back to the site file."));
+    }
+  });
+  function teamHofFormList(form) {
+    return [...form.querySelectorAll("[data-thf-row]")].map((row) => {
+      const v = (n) => row.querySelector(`[name=${n}]`).value.trim();
+      return { team: v("team"), player: v("player"), pos: v("pos") };
+    }).filter((e) => e.team || e.player);
   }
 
   // ---- Admin: backups, restore, seasons ----
@@ -8809,6 +9043,18 @@
       const newcomer = list.find((x) => !x.hide && !novaBoardFind(x.player) && x.score === undefined && novaBoardRows().length);
       if (newcomer) { adminError = `${newcomer.player} isn't on the Nova board. Give them points to add them, or check the spelling.`; return renderKeepScroll(); }
       return adminSave(btn, { action: "saveLegacyEdits", list }, () => reloadWithFlash(`Saved ${list.length} legacy change${list.length === 1 ? "" : "s"}. Everyone sees them on the Legacy page now.`));
+    }
+    if (id === "teamHofForm") {
+      const list = teamHofFormList(form);
+      const half = list.find((x) => !x.team || !x.player);
+      if (half) { adminError = half.player ? `Pick a team for ${half.player}.` : `A ${half.team} row has no player name.`; return renderKeepScroll(); }
+      const k = (x) => `${x.team}|${aliasName(x.player).toLowerCase()}`;
+      const twice = list.find((x, i) => list.findIndex((y) => k(y) === k(x)) !== i);
+      if (twice) { adminError = `${twice.player} is in the ${twice.team} Hall of Fame twice.`; return renderKeepScroll(); }
+      const logos = teamHofFormLogos(form);
+      const badLink = Object.entries(logos).find(([, u]) => !/^https:\/\/\S+$/.test(u));
+      if (badLink) { adminError = `The ${badLink[0]} logo needs a link that starts with https://`; return renderKeepScroll(); }
+      return adminSave(btn, { action: "saveTeamHof", list, logos }, () => reloadWithFlash(`Saved the team Halls of Fame (${list.length} entries). Everyone sees them now.`));
     }
     if (id === "hofForm") {
       const list = lines(f.get("text")).map((l) => { const [player, season, note] = parts(l); return { player, season: season ? Number(season) : undefined, note: note || "" }; });
@@ -10568,7 +10814,7 @@
       return adminSave(e.target.querySelector("button[type=submit]"), { action: "saveResult", result: r, label: `${resultLabel(g, r.score)} (Score Editor)` },
         () => reloadWithFlash(`Saved ${g.id}: ${g.teams[0]} ${r.score[0]}-${r.score[1]} ${g.teams[1]}. Everyone sees it now.`));
     }
-    if (["prForm", "rvForm", "hofForm", "legacyForm", "backupForm", "archiveForm", "settingsForm"].includes(id)) { e.preventDefault(); return leagueToolSubmit(e.target); }
+    if (["prForm", "rvForm", "hofForm", "legacyForm", "teamHofForm", "backupForm", "archiveForm", "settingsForm"].includes(id)) { e.preventDefault(); return leagueToolSubmit(e.target); }
     if (e.target.classList.contains("alltime-form")) {
       e.preventDefault();
       const form = new FormData(e.target), cat = e.target.dataset.cat;
@@ -10576,7 +10822,7 @@
       return adminSave(e.target.querySelector("button[type=submit]"), { action: "setAllTime", name: statsEditName, cat, stats },
         () => reloadWithFlash(`Saved ${statsEditName}'s all-time ${cat} totals. Everyone sees them now.`));
     }
-    if (!["posForm", "adminLogin", "streamForm", "teamForm", "statPick", "statForm", "vodForm", "playerForm", "awardForm", "recordForm"].includes(id)) return;
+    if (!["posForm", "adminLogin", "streamForm", "teamForm", "statPick", "statForm", "vodForm", "playerForm", "fuseForm", "awardForm", "recordForm"].includes(id)) return;
     e.preventDefault();
     const form = new FormData(e.target);
     const btn = e.target.querySelector("button[type=submit]");
@@ -10585,6 +10831,7 @@
     try {
       if (id === "posForm") await savePosition(form);
       else if (id === "playerForm") return await savePlayerEdit(form);
+      else if (id === "fuseForm") return await saveFuse(form);
       else if (id === "awardForm") return await saveAward(form);
       else if (id === "recordForm") return await saveRecord(form);
       else if (id === "statPick") {
