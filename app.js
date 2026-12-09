@@ -3534,10 +3534,39 @@
       </div>
       ${shown.length < list.length ? `<button type="button" class="lgx-more" data-nova-more="1">Show all ${list.length} players</button>` : ""}`;
   }
+  // Admin -> Legacy Editor changes over the Nova board: new numbers, a set tier, hidden players, players added by
+  // hand. A changed score re-tiers the player by points unless a tier was picked; the board re-orders by points.
+  const LEGACY_TIER_TEXT = { hof: "HALL OF FAME (INDUCTEES)", veteran: "VETERAN (400+)", allpro: "ALLPRO (250+)", pro: "PRO (100+)", unranked: "UNRANKED" };
+  const tierByScore = (s) => (s >= 400 ? "veteran" : s >= 250 ? "allpro" : s >= 100 ? "pro" : "unranked");
+  function applyLegacyEdits(rows) {
+    const edits = (SAVED.legacyEdits || []).filter((e) => e && typeof e.player === "string" && e.player);
+    if (!edits.length) return rows;
+    const keyOf = legacyKey;
+    const byName = new Map(edits.map((e) => [keyOf(e.player), e]));
+    const done = new Set();
+    const num = (v, keep) => (Number.isSafeInteger(v) && v >= 0 ? v : keep);
+    const out = rows.map((p) => {
+      const k = keyOf(p.name), e = byName.get(k);
+      if (!e) return p;
+      done.add(k);
+      if (e.hide) return null;
+      const score = num(e.score, p.score);
+      const tier = LEGACY_TIER_TEXT[e.tier] || (/hall|hof/i.test(p.tier) || score === p.score ? p.tier : LEGACY_TIER_TEXT[tierByScore(score)]);
+      return { ...p, score, crowns: num(e.crowns, p.crowns), titles: num(e.titles, p.titles), tier, tierSet: !!LEGACY_TIER_TEXT[e.tier] };
+    }).filter(Boolean);
+    edits.forEach((e) => {
+      const k = keyOf(e.player);
+      if (done.has(k) || e.hide || !Number.isSafeInteger(e.score)) return;
+      done.add(k);
+      out.push({ name: e.player, score: e.score, crowns: num(e.crowns, 0), titles: num(e.titles, 0), tier: LEGACY_TIER_TEXT[e.tier] || LEGACY_TIER_TEXT[tierByScore(e.score)], tierSet: !!LEGACY_TIER_TEXT[e.tier], rank: Infinity });
+    });
+    return out.sort((a, b) => b.score - a.score || a.rank - b.rank).map((p, i) => ({ ...p, rank: i + 1 }));
+  }
   function novaBoard(rows) {
     const hofNames = new Set((LEAGUE.legacy.boardHallOfFame || []).map((n) => aliasName(n).toLowerCase()));
     const isHof = (n) => hofNames.has(String((verifiedIdentity(n) || {}).name || aliasName(n)).toLowerCase());
-    nova.rows = rows.map((p) => ({ ...p, t: isHof(p.name) ? { cls: "hof", label: "Hall of Fame", min: "" } : novaTier(p.tier) }));
+    // a tier picked on Admin -> Legacy Editor wins over the board's Hall of Fame list
+    nova.rows = rows.map((p) => ({ ...p, t: !p.tierSet && isHof(p.name) ? { cls: "hof", label: "Hall of Fame", min: "" } : novaTier(p.tier) }));
     const counts = {};
     nova.rows.forEach((p) => { counts[p.t.cls] = counts[p.t.cls] || { t: p.t, n: 0 }; counts[p.t.cls].n++; });
     if (nova.tier !== "all" && !counts[nova.tier]) nova.tier = "all";
@@ -3573,7 +3602,8 @@
   function legacy() {
     const show = LEAGUE.legacy.showPlayers;
     legacyList = show ? computeLegacy() : [];
-    const novaRows=Array.isArray(novaLegacyData?.players)?novaLegacyData.players.filter(p=>p&&typeof p.name==="string"&&Number.isSafeInteger(p.rank)&&Number.isSafeInteger(p.score)&&typeof p.tier==="string"&&Number.isSafeInteger(p.crowns)&&Number.isSafeInteger(p.titles)).sort((a,b)=>a.rank-b.rank):[];
+    const novaRowsRaw=Array.isArray(novaLegacyData?.players)?novaLegacyData.players.filter(p=>p&&typeof p.name==="string"&&Number.isSafeInteger(p.rank)&&Number.isSafeInteger(p.score)&&typeof p.tier==="string"&&Number.isSafeInteger(p.crowns)&&Number.isSafeInteger(p.titles)).sort((a,b)=>a.rank-b.rank):[];
+    const novaRows = novaRowsRaw.length ? applyLegacyEdits(novaRowsRaw) : [];
     const points = LEAGUE.legacy.points.map((g) => `<div class="lgx-point"><b>${g.value}</b><span>${g.label}</span></div>`).join("");
     return `
       <div class="wrap">
@@ -5179,6 +5209,7 @@
     ["fantasy", "Fantasy Points", "trend", () => fantasyAdminSection()],
     ["buildteam", "Build a Team", "star", () => btAdminSection()],
     ["lists", "Rankings, Rivalries & HOF", "awards", () => listsAdminSection()],
+    ["legacy", "Legacy Editor", "legacy", () => legacyAdminSection()],
     ["backups", "Backups & Seasons", "shield", () => backupsAdminSection()],
     ["staff", "Staff & Settings", "shield", () => staffAdminSection()]
   ];
@@ -8552,6 +8583,69 @@
       </section>`;
   }
 
+  // ---- Admin: Legacy Editor. Changes sit on top of the Nova legacy board; an empty box keeps the bot's number ----
+  const LEGACY_TIERS = [["", "Auto (by points)"], ["hof", "Hall of Fame"], ["veteran", "Veteran (400+)"], ["allpro", "All-Pro (250+)"], ["pro", "Pro (100+)"], ["unranked", "Unranked"]];
+  const novaBoardRows = () => (Array.isArray(novaLegacyData?.players) ? novaLegacyData.players.filter((p) => p && typeof p.name === "string") : []);
+  // A player by any of their names (the board can use an older one: "biglester" is biglester1)
+  const legacyKey = (n) => String((verifiedIdentity(n) || {}).name || aliasName(n)).toLowerCase();
+  const novaBoardFind = (name) => {
+    const typed = String(name || "").trim();
+    if (!typed) return null;
+    const rows = novaBoardRows();
+    return rows.find((p) => p.name.toLowerCase() === typed.toLowerCase()) || rows.find((p) => legacyKey(p.name) === legacyKey(typed)) || null;
+  };
+  function legacyEditRow(e = {}) {
+    const base = novaBoardFind(e.player) || {};
+    const numBox = (name, label, max, val, ph) => `<label class="field lge-num"><span>${label}</span><input name="${name}" type="number" min="0" max="${max}" step="1" inputmode="numeric" value="${val ?? ""}" placeholder="${esc(String(ph ?? ""))}"></label>`;
+    return `<div class="lge-row" data-lge-row>
+      <label class="field lge-name"><span>Player</span><input name="player" list="lgePlayers" maxlength="60" value="${esc(e.player || "")}" placeholder="Roblox username"></label>
+      ${numBox("score", "Points", 100000, e.score, base.score)}
+      ${numBox("crowns", "Crowns", 999, e.crowns, base.crowns)}
+      ${numBox("titles", "Titles", 999, e.titles, base.titles)}
+      <label class="field lge-tier"><span>Tier</span><select name="tier">${LEGACY_TIERS.map(([v, l]) => `<option value="${v}"${(e.tier || "") === v ? " selected" : ""}>${l}</option>`).join("")}</select></label>
+      <label class="lge-hide"><input type="checkbox" name="hide"${e.hide ? " checked" : ""}><span>Hide</span></label>
+      <button type="button" class="lge-remove" data-lge-remove title="Remove this row" aria-label="Remove this row">&times;</button>
+    </div>`;
+  }
+  function legacyAdminSection() {
+    const edits = SAVED.legacyEdits || [];
+    const board = novaBoardRows();
+    return `
+      <section>
+        <div class="section-head section-head--left"><h2>Legacy Editor</h2></div>
+        <form class="card admin-card lge" id="legacyForm" autocomplete="off">
+          <p class="muted small admin-note">Change players on the Legacy rankings. Pick a player, then fill in only what you want to change: an empty box keeps what the Nova bot says (shown in grey). Set the tier to Hall of Fame to induct someone, or pick another tier to override theirs. Tick Hide to take a player off the board. A name that isn't on the board is added to it (give them points). The board re-orders by points.${board.length ? ` ${board.length} players are on the Nova board right now.` : " The Nova board can't be reached right now, so the current numbers aren't shown."}</p>
+          <datalist id="lgePlayers">${board.map((p) => `<option value="${esc(p.name)}"></option>`).join("")}</datalist>
+          <div class="lge-list" id="lgeList">${[...edits, {}].map(legacyEditRow).join("")}</div>
+          <div class="admin-actions"><button type="button" class="btn" data-lge-add>+ Add a player</button><button class="btn btn-primary" type="submit">Save</button></div>
+        </form>
+      </section>`;
+  }
+  document.addEventListener("click", (e) => {
+    const add = e.target.closest && e.target.closest("[data-lge-add]");
+    if (add) { document.getElementById("lgeList").insertAdjacentHTML("beforeend", legacyEditRow()); document.querySelector("#lgeList [data-lge-row]:last-child input[name=player]").focus(); return; }
+    const rm = e.target.closest && e.target.closest("[data-lge-remove]");
+    if (rm) { const row = rm.closest("[data-lge-row]"), list = row.parentNode; row.remove(); if (!list.children.length) list.insertAdjacentHTML("beforeend", legacyEditRow()); }
+  });
+  // Picking a player shows their current Nova numbers in the empty boxes
+  document.addEventListener("input", (e) => {
+    if (!e.target.matches || !e.target.matches("[data-lge-row] input[name=player]")) return;
+    const base = novaBoardFind(e.target.value) || {}, row = e.target.closest("[data-lge-row]");
+    ["score", "crowns", "titles"].forEach((k) => { row.querySelector(`input[name=${k}]`).placeholder = base[k] ?? ""; });
+  });
+  function legacyFormList(form) {
+    return [...form.querySelectorAll("[data-lge-row]")].map((row) => {
+      const v = (n) => row.querySelector(`[name=${n}]`).value.trim();
+      const e = { player: v("player") };
+      if (!e.player) return null;
+      ["score", "crowns", "titles"].forEach((k) => { if (v(k) !== "") e[k] = Number(v(k)); });
+      if (v("tier")) e.tier = v("tier");
+      if (row.querySelector("[name=hide]").checked) e.hide = true;
+      // a row with nothing changed is dropped
+      return Object.keys(e).length > 1 ? e : null;
+    }).filter(Boolean);
+  }
+
   // ---- Admin: backups, restore, seasons ----
   const kb = (n) => (n > 1048576 ? `${(n / 1048576).toFixed(1)} MB` : `${Math.max(1, Math.round(n / 1024))} KB`);
   function downloadJson(name, data) {
@@ -8665,6 +8759,14 @@
         });
         return adminSave(btn, { action: "saveRivalries", list }, () => reloadWithFlash("Saved the rivalries."));
       } catch (err) { adminError = err.message; return renderKeepScroll(); }
+    }
+    if (id === "legacyForm") {
+      const list = legacyFormList(form);
+      const twice = list.map((x) => legacyKey(x.player)).find((n, i, a) => a.indexOf(n) !== i);
+      if (twice) { adminError = `${list.find((x) => legacyKey(x.player) === twice).player} is listed twice.`; return renderKeepScroll(); }
+      const newcomer = list.find((x) => !x.hide && !novaBoardFind(x.player) && x.score === undefined && novaBoardRows().length);
+      if (newcomer) { adminError = `${newcomer.player} isn't on the Nova board. Give them points to add them, or check the spelling.`; return renderKeepScroll(); }
+      return adminSave(btn, { action: "saveLegacyEdits", list }, () => reloadWithFlash(`Saved ${list.length} legacy change${list.length === 1 ? "" : "s"}. Everyone sees them on the Legacy page now.`));
     }
     if (id === "hofForm") {
       const list = lines(f.get("text")).map((l) => { const [player, season, note] = parts(l); return { player, season: season ? Number(season) : undefined, note: note || "" }; });
@@ -9711,7 +9813,7 @@
       return adminSave(e.target.querySelector("button[type=submit]"), { action: "saveResult", result: r, label: `${resultLabel(g, r.score)} (Score Editor)` },
         () => reloadWithFlash(`Saved ${g.id}: ${g.teams[0]} ${r.score[0]}-${r.score[1]} ${g.teams[1]}. Everyone sees it now.`));
     }
-    if (["prForm", "rvForm", "hofForm", "backupForm", "archiveForm", "settingsForm"].includes(id)) { e.preventDefault(); return leagueToolSubmit(e.target); }
+    if (["prForm", "rvForm", "hofForm", "legacyForm", "backupForm", "archiveForm", "settingsForm"].includes(id)) { e.preventDefault(); return leagueToolSubmit(e.target); }
     if (e.target.classList.contains("alltime-form")) {
       e.preventDefault();
       const form = new FormData(e.target), cat = e.target.dataset.cat;

@@ -2135,6 +2135,24 @@ html body[data-page] #app #statsList .ref-stat-face { display: block; flex: none
 html body[data-page] #app #statsList .ref-stat-face:hover { box-shadow: 0 0 0 2px var(--crest-navy); }
 html body[data-page] #app #statsList .ref-stat-person .plink { padding: 6px 0; }
 html body[data-page] #app #statsList .ref-stat-person .plink:hover { color: var(--crest-navy) !important; text-decoration: underline; }
+/* Admin -> Legacy Editor rows */
+html body #app .lge-list { display: grid; gap: 10px; margin: 14px 0 6px; }
+html body #app .lge-row { display: grid; grid-template-columns: minmax(170px, 2fr) repeat(3, minmax(76px, 1fr)) minmax(150px, 1.4fr) auto 36px; gap: 10px; align-items: end; padding: 12px; border: 1px solid var(--fx-line, #e4e7ed); border-radius: 10px; background: #fafbfc; }
+html body #app .lge-row .field { margin: 0; min-width: 0; }
+html body #app .lge-row .field span { display: block; margin-bottom: 4px; font: 700 10.5px/1 var(--body); letter-spacing: .06em; text-transform: uppercase; color: #6a7085; }
+html body #app .lge-row input, html body #app .lge-row select { width: 100%; min-width: 0; }
+html body #app .lge-row input::placeholder { color: #a3a8b8; }
+html body #app .lge-hide { display: flex; align-items: center; gap: 6px; height: 40px; font: 600 13px/1 var(--body); color: var(--crest-ink); white-space: nowrap; cursor: pointer; }
+html body #app .lge-hide input { width: 16px; height: 16px; }
+html body #app .lge-remove { width: 36px; height: 40px; border: 1px solid var(--fx-line, #e4e7ed); border-radius: 8px; background: #fff; color: #8b90a2; font-size: 20px; line-height: 1; cursor: pointer; }
+html body #app .lge-remove:hover { color: #c8102e; border-color: #c8102e; }
+html body #app .lge .admin-actions { display: flex; gap: 10px; flex-wrap: wrap; }
+@media (max-width: 760px) {
+  html body #app .lge-row { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+  html body #app .lge-row .lge-name, html body #app .lge-row .lge-tier { grid-column: 1 / -1; }
+  html body #app .lge-hide { grid-column: 1 / 3; }
+  html body #app .lge-remove { grid-column: 3; justify-self: end; }
+}
 @media (prefers-reduced-motion: reduce) {
   html body .crest-hero-copy, html body .crest-hero-badge, html body .crest-hero-ring, html body .live-update .live-dot { animation: none !important; }
   html body .crest-hero-slides img { transform: none !important; transition: opacity .6s ease !important; }
