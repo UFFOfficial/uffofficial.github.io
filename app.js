@@ -4010,6 +4010,15 @@
           <select id="scheduleWeek" class="select" aria-label="Week">${picker}</select>
         </div>
         <nav class="division-tabs" aria-label="Series schedule">${groups.map(g=>`<a href="#/schedule/${g.weeks[0].week}" class="${g.weeks.some(w=>w.week===wk.week)?"active":""}">${g.series?`Series ${roman(g.series)}`:`Week ${g.weeks[0].week}`}</a>`).join("")}<a href="#/teams">Team schedules</a></nav>
+        ${(() => {
+          // The picked series' weeks, right under its tab
+          const cur = groups.find((g) => g.series && g.weeks.some((w) => w.week === wk.week));
+          if (!cur) return "";
+          return `<nav class="sched-weeks" aria-label="Series ${roman(cur.series)} weeks"><span class="sched-weeks-label">Series ${roman(cur.series)}</span>${cur.weeks.map((w) => {
+            const done = w.games.filter((g) => Array.isArray(g.score)).length;
+            return `<a href="#/schedule/${w.week}" class="sched-week${w.week === wk.week ? " active" : ""}"${w.week === wk.week ? ' aria-current="page"' : ""}><b>Week ${w.week}</b><small>${done ? `${done}/${w.games.length} final` : `${w.games.length} games`}</small></a>`;
+          }).join("")}</nav>`;
+        })()}
         ${dl ? deadlineBar(dl) : ""}
         ${ptStrip(wk.series || wk.week)}
         <div class="game-grid">${[...wk.games].sort((a, b) => !!ptGame(b.id) - !!ptGame(a.id)).map(gameCard).join("")}</div>
