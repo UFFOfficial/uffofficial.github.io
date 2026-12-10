@@ -232,7 +232,10 @@
   }
 
   /* ---------- Cards ease in as they scroll into view; table rows open their player/team ---------- */
-  const REVEAL = [".card", ".fv-card", ".directory-card", ".ps-card", ".player-section", ".fv-conf > header", ".award-card", ".game-card", ".uff-news-mast"].map((s) => `#app ${s}`).join(",");
+  const REVEAL = [".card", ".fv-card", ".directory-card", ".ps-card", ".player-section", ".fv-conf > header", ".award-card", ".game-card", ".uff-news-mast",
+    // home, news, standings, legacy, tables
+    ".fx-h", ".fx-sc", ".fx-chips > a", ".fx-fcard", ".fx-game", ".fx-gfx", ".fx-more > li", ".fx-ranks > li", ".uff-media-card",
+    ".nw-lead", ".nw-card", ".nw-row", ".conf-block", ".lgx-podium-card", ".lgx-row", "tbody > tr"].map((s) => `#app ${s}`).join(",");
   const seen = new IntersectionObserver((entries) => {
     entries.forEach((en) => {
       if (!en.isIntersecting) return;
@@ -242,6 +245,12 @@
   }, { rootMargin: "0px 0px -6% 0px" });
 
   let lastPage = "";
+  // Pages often draw twice (a first pass, then again when league data or news arrives). Anything that shows up in
+  // the first few seconds after a page change eases in, but a card that was already shown and is only redrawn
+  // (same link or text) stays put instead of flashing in again.
+  let revealUntil = 0, staggered = 0;
+  const shown = new Map();
+  const sig = (el) => el.className + "|" + (el.getAttribute("href") || el.querySelector("a")?.getAttribute("href") || el.textContent.trim().slice(0, 80));
   function decorate() {
     if (adminPage()) return;
     const page = location.hash.split("/").slice(0, 3).join("/");
@@ -251,16 +260,28 @@
       app.classList.remove("uffx-enter");
       void app.offsetWidth;
       app.classList.add("uffx-enter");
+      revealUntil = Date.now() + 3000;
+      staggered = 0;
+      shown.clear();
+      app.querySelectorAll("h1").forEach((h) => h.classList.add("uffx-title"));
     }
-    if (!reduced && fresh) {
-      let n = 0;
+    if (!reduced && Date.now() < revealUntil) {
+      // Cards go to their hidden start at once (no fade-out first, even if one frame already showed them)
+      const snapped = [];
       app.querySelectorAll(REVEAL).forEach((el) => {
-        if (el.classList.contains("uffx-reveal") || el.parentElement.closest(".uffx-reveal")) return;
-        const r = el.getBoundingClientRect();
+        if (!el.classList.contains("uffx-reveal")) { el.classList.add("uffx-snap"); snapped.push(el); }
+        if (el.classList.contains("uffx-reveal")) return;
+        const key = sig(el), first = shown.get(key);
         el.classList.add("uffx-reveal");
-        if (r.top < innerHeight) el.style.setProperty("--uffx-delay", `${Math.min(n++, 8) * 45}ms`);
+        // drawn again after its own ease-in finished: show it as it was; redrawn mid-ease: ease in again
+        if (first && Date.now() - first > 900) { el.classList.add("uffx-in", "uffx-now"); return; }
+        if (!first) shown.set(key, Date.now());
+        const r = el.getBoundingClientRect();
+        if (r.top < innerHeight && r.left < innerWidth) el.style.setProperty("--uffx-delay", `${Math.min(staggered++, 8) * 30}ms`);
         seen.observe(el);
       });
+      if (snapped.length) { void app.offsetWidth; snapped.forEach((el) => el.classList.remove("uffx-snap")); }
+      if (!app.querySelector("h1.uffx-title")) app.querySelectorAll("h1").forEach((h) => h.classList.add("uffx-title"));
     }
     app.querySelectorAll("table tbody tr").forEach((tr) => {
       if (tr.dataset.uffxRow) return;
@@ -270,7 +291,12 @@
       tr.classList.add("uffx-row");
     });
     leaderBars();
-    if (!reduced) app.querySelectorAll(COUNT).forEach((el) => { if (!el.dataset.uffxCount) { el.dataset.uffxCount = "1"; counter.observe(el); } });
+    // numbers count up when a page opens, not every time a live refresh redraws them
+    if (!reduced) app.querySelectorAll(COUNT).forEach((el) => {
+      if (el.dataset.uffxCount) return;
+      el.dataset.uffxCount = "1";
+      if (Date.now() < revealUntil || !el.matches("td.sorted, .game-score, .fx-sc-team i")) counter.observe(el);
+    });
     shareButtons();
     teamPage();
   }
@@ -550,7 +576,7 @@
   }
 
   /* ---------- Big numbers count up when they come into view ---------- */
-  const COUNT = ".hx-lead-val, .ph-stat-v, .tp-tile-num, .ld-num, .ref-side-score";
+  const COUNT = ".hx-lead-val, .ph-stat-v, .tp-tile-num, .ld-num, .ref-side-score, .game-score, .fx-sc-team i, td.sorted";
   const counter = new IntersectionObserver((entries) => {
     entries.forEach((en) => {
       if (!en.isIntersecting) return;
@@ -668,8 +694,11 @@
     }
     if (k === "g") gAt = Date.now();
   });
+  // Right after a page draws (before the browser paints it), so new cards start hidden instead of flashing first.
+  // After the first seconds of a page, batch to one pass per frame as before.
   let queued = false;
   new MutationObserver(() => {
+    if (Date.now() < revealUntil) { decorate(); return; }
     if (queued) return;
     queued = true;
     requestAnimationFrame(() => { queued = false; decorate(); });
