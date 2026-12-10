@@ -321,6 +321,16 @@
         }
       }
     }
+    // Recaps saved in Admin -> Stat Adder (score, date, player of the game, box score) go on the schedule's games
+    // by id. Done again here because Nova's schedule above replaces the weeks they were first put on; the admin's
+    // recap wins over a bare Discord score for the same game.
+    {
+      const byId = new Map(LEAGUE.schedule.flatMap((w) => w.games).map((g) => [g.id, g]));
+      (SAVED.results || []).forEach((r) => {
+        const g = r && byId.get(r.id);
+        if (g && Array.isArray(r.score)) Object.assign(g, { score: r.score, date: r.date, potg: r.potg, box: r.box });
+      });
+    }
     // Retired franchises must not appear in upcoming fixtures. Keep completed results for historical statistics.
     const retiredTeams = new Set(LEAGUE.retiredSeason8Teams || []);
     LEAGUE.schedule = LEAGUE.schedule.map(w=>({...w,games:w.games.filter(g=>Array.isArray(g.score)||!g.teams.some(t=>retiredTeams.has(t)))}));
