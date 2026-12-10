@@ -2319,7 +2319,7 @@
     ["passing", "Passing", [["GP", "gp"], ["CMP", "comp"], ["ATT", "att"], ["YDS", "yds"], ["TD", "td"], ["INT", "int"]]],
     ["rushing", "Rushing", [["GP", "gp"], ["ATT", "att"], ["YDS", "yds"], ["TD", "td"], ["FUM", "fum"], ["PRE", "pre"]]],
     ["receiving", "Receiving", [["GP", "gp"], ["TGT", "tgt"], ["REC", "rec"], ["YDS", "yds"], ["TD", "td"], ["DROP", "drop"]]],
-    ["defense", "Defense", [["GP", "gp"], ["TAK", "tak"], ["TFL", "tfl"], ["SCK", "sck"], ["SAF", "saf"], ["INT", "int"], ["PBU", "pbu"], ["SWAT", "swat"], ["TD", "td"], ["YDA", "yda"], ["TDA", "tda"]]]
+    ["defense", "Defense", [["GP", "gp"], ["TAK", "tak"], ["TFL", "tfl"], ["SCK", "sck"], ["SAF", "saf"], ["INT", "int"], ["PBU", "pbu"], ["TD", "td"], ["YDA", "yda"], ["TDA", "tda"]]]
   ];
 
   // Where a player ranks in each All-Time stat tab (same order as the Stats page), best ranks first
@@ -2471,7 +2471,7 @@
     Tackles: [["TAK", "tak", 1], ["TFL", "tfl", 1], ["SCK", "sck", 1], ["INT", "int", 1]],
     LB: [["TAK", "tak", 1], ["TFL", "tfl", 1], ["SCK", "sck", 1], ["INT", "int", 1]],
     DE: [["SCK", "sck", 1], ["TFL", "tfl", 1], ["TAK", "tak", 1], ["SAF", "saf", 1]],
-    DB: [["INT", "int", 1], ["PBU", "pbu", 1], ["TAK", "tak", 1], ["SWAT", "swat", 1]]
+    DB: [["INT", "int", 1], ["PBU", "pbu", 1], ["TAK", "tak", 1]]
   };
   // Short codes for past teams (current teams use their own code)
   const PAST_CODES = { "Virginia Venom": "VV", "Vicksburg Vortex": "VIC", "Savannah Raiders": "SAV", "New York Dragons": "NY", "Laredo Longhorns": "LAR",
@@ -2616,7 +2616,7 @@
 
     // This season's rank in each counting stat (everyone with that box score section), shown under the number
     const RANKED = { passing: ["comp", "att", "yds", "td"], rushing: ["att", "yds", "td"], receiving: ["tgt", "rec", "yds", "td"],
-      defense: ["tak", "tfl", "sck", "saf", "int", "pbu", "swat", "td"] };
+      defense: ["tak", "tfl", "sck", "saf", "int", "pbu", "td"] };
     const seasonRank = (k, f, v) => {
       if (!(RANKED[k] || []).includes(f) || !(v > 0)) return 0;
       return Object.values(seasonTotals(season)[k] || {}).filter((r) => aliasName(r.player).toLowerCase() !== aliasName(name).toLowerCase() && (r[f] || 0) > v).length + 1;
@@ -2827,7 +2827,7 @@
     if (listed.length) return listed;
     const w = (LEAGUE.fantasy || {}).defense || {};
     const pts = (keys) => keys.reduce((n, k) => n + (r[k] || 0) * (w[k] || 0), 0);
-    return [pts(["sck", "tfl", "saf", "pre"]) > pts(["int", "pbu", "swat"]) ? "DE" : "DB"];
+    return [pts(["sck", "tfl", "saf", "pre"]) > pts(["int", "pbu"]) ? "DE" : "DB"];
   }
   function hasPos(r, from, pos) {
     if (from === "defense") return defensePositions(r).includes(pos);
@@ -3778,7 +3778,7 @@
     passing: { label: "Passing", cols: [["C/ATT", (r) => `${r.comp}/${r.att}`], ["YDS", "yds"], ["TD", "td"], ["INT", "int"], ["RTG", "rtg"], ["CMP%", "cmpPct"], ["AVG", "avg"], ["LNG", "lng"], ["SCKD", "sacked"]] },
     rushing: { label: "Rushing", cols: [["ATT", "att"], ["YDS", "yds"], ["TD", "td"], ["YPC", "ypc"], ["FUM", "fum"], ["20+", "plus20"], ["LNG", "lng"], ["PRE", "pre"]] },
     receiving: { label: "Receiving", cols: [["TGT", "tgt"], ["REC", "rec"], ["YDS", "yds"], ["TD", "td"], ["DROP", "drop"], ["LNG", "lng"]] },
-    defense: { label: "Defense", cols: [["TAK", "tak"], ["TFL", "tfl"], ["SCK", "sck"], ["SAF", "saf"], ["SWAT", "swat"], ["INT", "int"], ["PBU", "pbu"], ["PRE", "pre"], ["TD", "td"], ["YDA", "yda"], ["TDA", "tda"], ["DB RTG", "dbRtg"]] }
+    defense: { label: "Defense", cols: [["TAK", "tak"], ["TFL", "tfl"], ["SCK", "sck"], ["SAF", "saf"], ["INT", "int"], ["PBU", "pbu"], ["PRE", "pre"], ["TD", "td"], ["YDA", "yda"], ["TDA", "tda"], ["DB RTG", "dbRtg"]] }
   };
 
   function boxScore(g, teams, open) {
@@ -8263,7 +8263,7 @@
     passing: [["comp", "CMP"], ["att", "ATT"], ["yds", "YDS"], ["td", "TD"], ["int", "INT"], ["lng", "LNG"], ["sacked", "SCKD"]],
     rushing: [["att", "ATT"], ["yds", "YDS"], ["td", "TD"], ["fum", "FUM"], ["lng", "LNG"], ["pre", "PRE"]],
     receiving: [["tgt", "TGT"], ["rec", "REC"], ["yds", "YDS"], ["td", "TD"], ["drop", "DROP"], ["lng", "LNG"]],
-    defense: [["tak", "TAK"], ["tfl", "TFL"], ["sck", "SCK"], ["saf", "SAF"], ["swat", "SWAT"], ["int", "INT"], ["pbu", "PBU"], ["pre", "PRE"], ["td", "TD"], ["yda", "YDA"], ["tda", "TDA"]]
+    defense: [["tak", "TAK"], ["tfl", "TFL"], ["sck", "SCK"], ["saf", "SAF"], ["int", "INT"], ["pbu", "PBU"], ["pre", "PRE"], ["td", "TD"], ["yda", "YDA"], ["tda", "TDA"]]
   };
   // The player loaded on Admin -> Player Stats stays loaded after a save reloads the page
   let statsEditName = "";

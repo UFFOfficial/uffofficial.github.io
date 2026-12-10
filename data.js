@@ -248,12 +248,12 @@ const LEAGUE = {
         allTime: { sort: "fpts", fpts: { yds: 0.1, td: 6 }, columns: [["fpts", "FPTS"], ["gp", "GP"], ["tgt", "TGT"], ["rec", "REC"], ["yds", "YDS"], ["td", "TD"], ["drop", "DROP"]] } },
       { key: "Tackles", from: "defense", sort: "tak", columns: [["tak", "TAK"], ["tfl", "TFL"], ["sck", "SCK"], ["pbu", "PBU"], ["int", "INT"]],
         allTime: { sort: "fpts", fpts: { tak: 1, tfl: 2 }, columns: [["fpts", "FPTS"], ["gp", "GP"], ["tak", "TAK"], ["tfl", "TFL"]] } },
-      { key: "DE", from: "defense", pos: "DE", sort: "fpts", columns: [["fpts", "FPTS"], ["sck", "SCK"], ["tfl", "TFL"], ["pre", "PRE"], ["saf", "SAF"], ["tak", "TAK"], ["swat", "SWAT"]],
+      { key: "DE", from: "defense", pos: "DE", sort: "fpts", columns: [["fpts", "FPTS"], ["sck", "SCK"], ["tfl", "TFL"], ["pre", "PRE"], ["saf", "SAF"], ["tak", "TAK"], ["pbu", "PBU"]],
         allTime: { sort: "fpts", fpts: { sck: 1, saf: 2 }, columns: [["fpts", "FPTS"], ["gp", "GP"], ["sck", "SCK"], ["saf", "SAF"]] } },
-      { key: "DB", from: "defense", pos: "DB", sort: "fpts", columns: [["fpts", "FPTS"], ["tak", "TAK"], ["tfl", "TFL"], ["sck", "SCK"], ["saf", "SAF"], ["swat", "SWAT"], ["int", "INT"], ["pbu", "PBU"], ["pre", "PRE"], ["td", "TD"], ["yda", "YDA"], ["tda", "TDA"]],
+      { key: "DB", from: "defense", pos: "DB", sort: "fpts", columns: [["fpts", "FPTS"], ["tak", "TAK"], ["tfl", "TFL"], ["sck", "SCK"], ["saf", "SAF"], ["int", "INT"], ["pbu", "PBU"], ["pre", "PRE"], ["td", "TD"], ["yda", "YDA"], ["tda", "TDA"]],
         allTime: { sort: "fpts", fpts: { int: 1, pbu: 0.5 }, columns: [["fpts", "FPTS"], ["gp", "GP"], ["int", "INT"], ["pbu", "PBU"]] } },
       // The old LB sheet's FPTS used stats it didn't show, so this season's LB points are a best guess
-      { key: "LB", from: "defense", pos: "LB", sort: "fpts", columns: [["fpts", "FPTS"], ["tak", "TAK"], ["tfl", "TFL"], ["sck", "SCK"], ["saf", "SAF"], ["swat", "SWAT"], ["int", "INT"], ["pbu", "PBU"], ["pre", "PRE"], ["td", "TD"], ["yda", "YDA"], ["tda", "TDA"]],
+      { key: "LB", from: "defense", pos: "LB", sort: "fpts", columns: [["fpts", "FPTS"], ["tak", "TAK"], ["tfl", "TFL"], ["sck", "SCK"], ["saf", "SAF"], ["int", "INT"], ["pbu", "PBU"], ["pre", "PRE"], ["td", "TD"], ["yda", "YDA"], ["tda", "TDA"]],
         allTime: { sort: "fpts", fpts: { tak: 1, tfl: 2, sck: 1, saf: 2, int: 1, pbu: 0.5 }, columns: [["fpts", "FPTS"], ["gp", "GP"], ["tak", "TAK"], ["tfl", "TFL"], ["sck", "SCK"], ["int", "INT"]] } }
     ],
     season: { QB: [], RB: [], WR: [], TE: [], Tackles: [], DE: [], DB: [], LB: [] },
@@ -323,7 +323,7 @@ const LEAGUE = {
     passing: { yds: 0.04, td: 4, int: -2, sacked: -1 },
     rushing: { yds: 0.1, td: 6, fum: -2, pre: 0.5 },
     receiving: { rec: 1, yds: 0.1, td: 6, drop: -1 },
-    defense: { tak: 1, tfl: 1.5, sck: 3, saf: 2, swat: 1, int: 4, pbu: 1.5, pre: 0.5, td: 6, yda: -0.02, tda: -2 }
+    defense: { tak: 1, tfl: 1.5, sck: 3, saf: 2, int: 4, pbu: 1.5, pre: 0.5, td: 6, yda: -0.02, tda: -2 }
   },
   // Award Candidates: which box score sections count for each award, and (optional) position.
   candidates: [
