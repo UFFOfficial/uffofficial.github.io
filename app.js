@@ -10686,7 +10686,9 @@
     lastSection = section;
     if (section === "updates") updatesFilter = sub === "archive" || UPDATE_TYPES[sub] ? sub : "all";
     if (section === "stats") {
-      statsScope = sub === "season" ? "season" : "alltime";
+      // #/stats with no choice opens on this season once it has a box score (All-Time while it has none)
+      const seasonHasStats = LEAGUE.schedule.some((w) => w.games.some((g) => Array.isArray(g.box) && g.box.length));
+      statsScope = sub === "season" ? "season" : sub === "alltime" ? "alltime" : seasonHasStats ? "season" : "alltime";
       const pos = parts[2] && LEAGUE.stats.categories.find((c) => c.key.toLowerCase() === parts[2].toLowerCase());
       if (pos) statsPos = pos.key;
       // #/stats/season/DB/int = ranked by INT; "-yda" = lowest YDA first; none = the tab's usual order
