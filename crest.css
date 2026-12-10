@@ -2538,3 +2538,76 @@ html body .uff-intro h1.ui-name span:nth-child(2) { color: #f2c45a !important; }
   html body #app .nw-spin { animation-duration: 2.4s; }
   html body #app :is(.fx-fcard > img, .fx-gfx img) { transition: none !important; }
 }
+
+/* ===== Playoff page: United Flag Bowl VIII is in Iceland. Polar night, northern lights, falling snow and snowy
+   mountains behind the bracket; icy glass on the bracket itself. (Replaces the UFB VII Shanghai skyline.) ===== */
+html body.is-playoff {
+  --ice: #d9f2ff; --ice-2: #9fd8f5; --aurora: #3ef0b0; --aurora-2: #19c3c9; --aurora-3: #7b5cff; --polar: #061024;
+  background: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 1600 400' preserveAspectRatio='xMidYMax slice'%3E%3Cpath fill='%23112a4f' d='M0 400V250l120-60 90 40 120-110 100 80 130-60 120 80 120-110 130 100 130-60 120 80 120-100 120 80 100-40 80 30v200z'/%3E%3Cpath fill='%23d6ecff' opacity='.75' d='M300 148l30-28 32 30-17-5-15 11-14-10zM768 140l32-30 34 32-18-6-16 14-14-12zM1270 158l30-28 32 30-18-6-14 12-14-11zM535 158l25-18 27 20-14-4-13 10-12-9zM1036 167l24-17 25 18-13-4-12 8-12-7z'/%3E%3Cpath fill='%230a1a36' d='M0 400V300l150-50 110 40 140-60 120 70 130-40 110 50 140-70 140 60 110-35 130 45 140-55 180 45v100z'/%3E%3Cpath fill='%23e8f5ff' opacity='.8' d='M378 245l22-15 24 17-14-3-10 8-10-7zM876 256l24-16 26 18-15-4-11 8-11-7zM1398 270l22-15 24 17-14-4-10 8-12-7z'/%3E%3C/svg%3E") center bottom / max(100%, 1100px) auto no-repeat fixed,
+    radial-gradient(ellipse 80% 45% at 70% 0%, rgba(25, 195, 201, .16), transparent 70%) fixed,
+    linear-gradient(180deg, #030817 0%, #061531 42%, #0a2443 78%, #0c2a4b 100%) fixed, var(--polar) !important;
+}
+html body.is-playoff #app { position: relative; z-index: 0; overflow: hidden; }
+/* northern lights across the top of the page */
+html body.is-playoff #app::before { content: ""; position: absolute; z-index: -1; left: -10%; right: -10%; top: -60px; height: 560px; pointer-events: none;
+  background: radial-gradient(42% 38% at 18% 42%, rgba(62, 240, 176, .34), transparent 72%), radial-gradient(38% 30% at 46% 22%, rgba(25, 195, 201, .3), transparent 72%),
+    radial-gradient(40% 36% at 78% 38%, rgba(123, 92, 255, .26), transparent 72%), radial-gradient(30% 22% at 62% 55%, rgba(62, 240, 176, .18), transparent 72%);
+  filter: blur(26px); -webkit-mask-image: linear-gradient(180deg, #000 45%, transparent); mask-image: linear-gradient(180deg, #000 45%, transparent);
+  animation: ice-aurora 16s ease-in-out infinite alternate; }
+@keyframes ice-aurora { 0% { transform: translateX(-3%) skewX(-6deg) scaleY(.92); opacity: .75; } 50% { opacity: 1; } 100% { transform: translateX(4%) skewX(5deg) scaleY(1.08); opacity: .85; } }
+/* snow, two layers drifting at different speeds */
+html body.is-playoff #app::after { content: ""; position: absolute; z-index: -1; inset: 0; pointer-events: none; opacity: .7;
+  background-image: radial-gradient(2px 2px at 20px 30px, #fff, transparent), radial-gradient(1.5px 1.5px at 130px 80px, #e8f6ff, transparent),
+    radial-gradient(2.5px 2.5px at 210px 160px, #fff, transparent), radial-gradient(1.5px 1.5px at 60px 210px, #fff, transparent),
+    radial-gradient(2px 2px at 270px 240px, #e8f6ff, transparent), radial-gradient(1px 1px at 170px 280px, #fff, transparent),
+    radial-gradient(1px 1px at 40px 90px, rgba(255, 255, 255, .7), transparent), radial-gradient(1.2px 1.2px at 120px 40px, rgba(255, 255, 255, .7), transparent),
+    radial-gradient(1px 1px at 160px 150px, rgba(255, 255, 255, .6), transparent);
+  background-size: 300px 300px, 300px 300px, 300px 300px, 300px 300px, 300px 300px, 300px 300px, 180px 180px, 180px 180px, 180px 180px;
+  animation: ice-snow 22s linear infinite; }
+@keyframes ice-snow { to { background-position: 80px 600px, 80px 600px, 80px 600px, 80px 600px, 80px 600px, 80px 600px, -40px 360px, -40px 360px, -40px 360px; } }
+
+/* title: glacier white to ice blue, with a faint aurora glow */
+html body.is-playoff #app .page-head h1 { color: var(--ice) !important; background: linear-gradient(180deg, #ffffff 10%, #cdeeff 55%, #7fd3f7 100%);
+  -webkit-background-clip: text; background-clip: text; -webkit-text-fill-color: transparent; filter: drop-shadow(0 0 22px rgba(62, 240, 176, .28)); }
+html body.is-playoff #app .page-head p, html body.is-playoff #app .page-head p * { color: var(--ice-2) !important; }
+html body.is-playoff #app .page-head::after, html body.is-playoff #app .page-head h1::after { background: linear-gradient(90deg, var(--aurora), var(--aurora-2), var(--aurora-3)) !important; }
+html body.is-playoff #app .page-head { border-bottom-color: rgba(159, 216, 245, .22) !important; }
+html body.is-playoff #app .muted, html body.is-playoff #app .bracket-swipe { color: #a9cbe0 !important; }
+html body.is-playoff #app a.link { color: var(--aurora) !important; text-decoration: underline; text-underline-offset: 3px; }
+
+/* round names: frosted glass */
+html body.is-playoff #app .lb-heads { background: linear-gradient(90deg, rgba(25, 195, 201, .14), rgba(123, 92, 255, .14)) !important; border: 1px solid rgba(190, 235, 255, .28) !important;
+  border-radius: 12px; backdrop-filter: blur(8px); box-shadow: 0 8px 24px rgba(0, 8, 24, .35); }
+html body.is-playoff #app .lb-heads > div { color: var(--ice-2) !important; border-right-color: rgba(190, 235, 255, .16) !important; }
+html body.is-playoff #app .lb-heads > div:last-child { color: #fff !important; text-shadow: 0 0 12px rgba(62, 240, 176, .55); }
+/* lines between rounds glow like ice */
+html body.is-playoff #app .lb-lines path { stroke: rgba(180, 232, 255, .6); stroke-width: 2; }
+html body.is-playoff #app .lb-lines { filter: drop-shadow(0 0 4px rgba(62, 240, 176, .45)); }
+html body.is-playoff #app .lb-num { color: #8fbfdc; }
+/* games: team colors stay; frosted edges, TBD slots are ice glass */
+html body.is-playoff #app .lb .card.match { border: 1px solid rgba(200, 238, 255, .4) !important; border-radius: 10px; overflow: hidden;
+  box-shadow: 0 10px 26px rgba(0, 8, 24, .5), inset 0 1px 0 rgba(255, 255, 255, .25), 0 0 20px rgba(62, 240, 176, .08) !important;
+  transition: transform .25s ease, box-shadow .25s ease; }
+html body.is-playoff #app .lb .card.match:hover { transform: translateY(-3px); box-shadow: 0 14px 30px rgba(0, 8, 24, .55), inset 0 1px 0 rgba(255, 255, 255, .3), 0 0 26px rgba(62, 240, 176, .3) !important; }
+html body.is-playoff #app .lb .match-team:not(.tinted) { background: linear-gradient(180deg, rgba(214, 240, 255, .13), rgba(160, 215, 245, .06)) !important; color: #cfe6f5 !important; backdrop-filter: blur(6px); }
+html body.is-playoff #app .lb .match-team + .match-team { border-top: 1px solid rgba(200, 238, 255, .22) !important; }
+/* champion: glacier glass with a moving aurora border */
+html body.is-playoff #app .bracket-champ { border: 2px solid transparent !important; border-radius: 14px;
+  background: linear-gradient(180deg, rgba(8, 22, 46, .88), rgba(10, 34, 64, .88)) padding-box,
+    linear-gradient(120deg, var(--aurora), var(--aurora-2), var(--aurora-3), var(--aurora)) border-box !important;
+  background-size: 100% 100%, 300% 100% !important; animation: ice-border 6s linear infinite; box-shadow: 0 0 30px rgba(62, 240, 176, .2); color: #fff !important; }
+@keyframes ice-border { to { background-position: 0 0, 300% 0; } }
+html body.is-playoff #app .bracket-champ .eyebrow { color: var(--aurora) !important; letter-spacing: .2em; }
+html body.is-playoff #app .bracket-champ .muted { color: var(--ice-2) !important; }
+/* the bowl logo floats in the northern lights */
+html body.is-playoff #app .lb-logo { filter: drop-shadow(0 0 24px rgba(62, 240, 176, .4)) drop-shadow(0 10px 18px rgba(0, 8, 24, .6)); animation: ice-float 5s ease-in-out infinite; }
+@keyframes ice-float { 50% { translate: 0 -8px; } }
+html body.is-playoff .uff-footer { position: relative; z-index: 1; }
+@media (max-width: 760px) {
+  html body.is-playoff { background-attachment: scroll, scroll, scroll !important; background-size: 1100px auto, auto, auto !important; }
+  html body.is-playoff #app::before { height: 380px; }
+}
+@media (prefers-reduced-motion: reduce) {
+  html body.is-playoff #app::before, html body.is-playoff #app::after, html body.is-playoff #app .lb-logo, html body.is-playoff #app .bracket-champ { animation: none; }
+  html body.is-playoff #app .lb .card.match { transition: none; }
+}

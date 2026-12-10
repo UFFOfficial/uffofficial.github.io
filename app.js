@@ -5570,13 +5570,13 @@
     return TOP10_PREVIEW && started ? top10Bracket(po) : null;
   };
 
-  // Until a bracket is posted on Admin -> Playoffs, the top 10 teams in the standings make one (TOP10_PREVIEW = false turns it off).
+  // Until a bracket is posted on Admin -> Playoffs, the top 10 teams in the Power Rankings make one (TOP10_PREVIEW = false turns it off).
   // Seeds 1-6 get a bye; Wild Card 8v9 and 7v10; Quarterfinals 1 v 8/9 winner, 4v5, 2 v 7/10 winner, 3v6;
   // Semifinals, then the United Flag Bowl. Seeds update as games finish.
   const TOP10_PREVIEW = true;
+  // Seeds follow the Power Rankings (the same order as the home page list), skipping disbanded and playoff-ineligible teams
   function top10Seeds() {
-    return TEAMS.filter((t) => !t.disbanded && !playoffOut(t))
-      .sort((a, b) => standingSort(a, b) || b.w - a.w || a.name.localeCompare(b.name))
+    return powerRankingOrder().list.filter((t) => !t.disbanded && !playoffOut(t))
       .slice(0, 10).map((t) => t.name);
   }
   function top10Bracket(saved) {
@@ -5765,8 +5765,8 @@
       </div>`;
     return `
       <div class="wrap">
-        ${bracketHead(po, po.preview ? `Top 10 teams in the standings right now · seeds 1–6 get a bye` : `Season ${LEAGUE.season} playoff bracket`)}
-        ${po.preview ? `<p class="muted small">Seeded from the current standings; it updates as games finish. <a class="link" href="#/predictions">Make your picks</a> (no account needed).</p>` : ""}
+        ${bracketHead(po, po.preview ? `Top 10 teams in the Power Rankings right now · seeds 1–6 get a bye` : `Season ${LEAGUE.season} playoff bracket`)}
+        ${po.preview ? `<p class="muted small">Seeded from the <a class="link" href="#/">Power Rankings</a>; it updates as games finish. <a class="link" href="#/predictions">Make your picks</a> (no account needed).</p>` : ""}
         ${ladderBoard(po.rounds, (g) => match(g).replace(/^<div class="card match">|<\/div>$/g, ""), champ, po.rounds, po.logo)
           || bracketBoard(po, po.rounds, match, champ)}
       </div>`;
@@ -10712,7 +10712,7 @@
     else { if (statAvatarObserver) statAvatarObserver.disconnect(); fillAvatars(); }
     document.body.classList.toggle("is-home", page === home);
     document.body.classList.toggle("is-shop", section === "shop");
-    document.body.classList.toggle("is-playoff", page === playoffPage); // UFB VII is in Shanghai: its skyline behind the bracket
+    document.body.classList.toggle("is-playoff", page === playoffPage); // UFB VIII is in Iceland: aurora, snow and mountains behind the bracket (crest.css)
     [nav, topnav, bottomNav].forEach((list) => list.querySelectorAll("a").forEach((a) => {
       const active = a.dataset.path === (section || "");
       a.classList.toggle("active", active);
