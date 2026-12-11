@@ -5714,15 +5714,21 @@
     const lay = ladderLayout(shape, M, G);
     if (!lay) return null;
     const X = (r) => NUM + r * (W + CG);
-    let num = 0;
+    // Game numbers, and which game's winner fills each open spot (rows gets fed("a"|"b") -> that number)
+    let n = 0;
+    const nums = rounds.map((round) => round.games.map(() => ++n));
+    const fedFrom = (r, gi) => (s) => { const f = r && lay.feeds[r].find((x) => x[0] === gi && x[1] === s); return f ? nums[r - 1][f[2]] : null; };
     const games = rounds.map((round, r) => round.games.map((g, gi) => `
       <div class="lb-game" style="left:${X(r)}px;top:${lay.tops[r][gi]}px;width:${W}px">
-        <span class="lb-num">${++num}</span><div class="card match">${rows(g, r, gi)}</div>
+        <span class="lb-num">${nums[r][gi]}</span><div class="card match">${rows(g, r, gi, fedFrom(r, gi))}</div>
       </div>`).join("")).join("");
+    // Lines with rounded corners into the spot each winner goes to
     const lines = lay.feeds.flatMap((f, r) => f.map(([gi, s, k]) => {
       const x1 = X(r - 1) + W, y1 = lay.tops[r - 1][k] + M / 2;
       const x2 = X(r), y2 = lay.tops[r][gi] + (s === "a" ? ROW / 2 : ROW + 2 + ROW / 2), xm = x1 + CG / 2;
-      return `<path d="M${x1} ${y1}H${xm}V${y2}H${x2}"/>`;
+      if (Math.abs(y2 - y1) < 1) return `<path d="M${x1} ${y1}H${x2}"/>`;
+      const d = y2 > y1 ? 1 : -1, rr = Math.min(10, Math.abs(y2 - y1) / 2);
+      return `<path d="M${x1} ${y1}H${xm - rr}Q${xm} ${y1} ${xm} ${y1 + d * rr}V${y2 - d * rr}Q${xm} ${y2} ${xm + rr} ${y2}H${x2}"/>`;
     })).join("");
     // The champion sits under the final game, in the last column
     const last = rounds.length - 1, width = X(last) + W, finalTop = lay.tops[last][0], champTop = finalTop + M + 16;
@@ -5758,8 +5764,30 @@
       };
       return `<div class="card match">${row("a")}${row("b")}</div>`;
     };
+    // The ladder's rows: seed chip, logo, code over the full name, and the score (the team's record before the game is played).
+    // An open spot says whose winner goes there.
+    const ladderRows = (g, r, gi, fed) => {
+      const win = winnerSide(g);
+      return ["a", "b"].map((s) => {
+        const name = g[s], seed = seedOf(g, s), tint = teamTint(name);
+        const score = s === "a" ? g.sa : g.sb;
+        if (!name) {
+          const from = fed && fed(s);
+          return `<div class="match-team po-row tbd"><span class="po-seed">${seed ? esc(seed) : ""}</span><span class="po-open">${from ? `Winner of Game ${from}` : "TBD"}</span></div>`;
+        }
+        const t = TEAMS.find((x) => x.name === name);
+        const right = score !== "" && score != null ? `<span class="match-score">${esc(score)}</span>`
+          : t && t.w + t.l ? `<span class="po-rec">${t.w}-${t.l}</span>` : "";
+        return `
+        <div class="match-team po-row ${tint.cls} ${win === s ? "win" : win ? "lose" : ""}" style="${tint.style}" title="${esc(name)}">
+          <span class="po-seed">${esc(seed)}</span>${anyTeamLogo(name)}
+          <span class="po-name"><b>${esc(teamShort(name))}</b><small>${esc(name)}</small></span>${right}
+        </div>`;
+      }).join("");
+    };
     const champ = `
       <div class="card bracket-champ">
+        ${NEWS_TROPHY.replace('class="nw-trophy"', 'class="po-trophy"')}
         <span class="eyebrow">Champion</span>
         ${final ? bracketTeam(final.champion) : `<span class="muted">To be decided</span>`}
       </div>`;
@@ -5767,7 +5795,7 @@
       <div class="wrap">
         ${bracketHead(po, po.preview ? `Top 10 teams in the Power Rankings right now · seeds 1–6 get a bye` : `Season ${LEAGUE.season} playoff bracket`)}
         ${po.preview ? `<p class="muted small">Seeded from the <a class="link" href="#/">Power Rankings</a>; it updates as games finish. <a class="link" href="#/predictions">Make your picks</a> (no account needed).</p>` : ""}
-        ${ladderBoard(po.rounds, (g) => match(g).replace(/^<div class="card match">|<\/div>$/g, ""), champ, po.rounds, po.logo)
+        ${ladderBoard(po.rounds, ladderRows, champ, po.rounds, po.logo)
           || bracketBoard(po, po.rounds, match, champ)}
       </div>`;
   }

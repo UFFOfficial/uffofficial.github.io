@@ -2543,16 +2543,17 @@ html body .uff-intro h1.ui-name span:nth-child(2) { color: #f2c45a !important; }
    mountains behind the bracket; icy glass on the bracket itself. (Replaces the UFB VII Shanghai skyline.) ===== */
 html body.is-playoff {
   --ice: #d9f2ff; --ice-2: #9fd8f5; --aurora: #3ef0b0; --aurora-2: #19c3c9; --aurora-3: #7b5cff; --polar: #061024;
-  background: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 1600 400' preserveAspectRatio='xMidYMax slice'%3E%3Cpath fill='%23112a4f' d='M0 400V250l120-60 90 40 120-110 100 80 130-60 120 80 120-110 130 100 130-60 120 80 120-100 120 80 100-40 80 30v200z'/%3E%3Cpath fill='%23d6ecff' opacity='.75' d='M300 148l30-28 32 30-17-5-15 11-14-10zM768 140l32-30 34 32-18-6-16 14-14-12zM1270 158l30-28 32 30-18-6-14 12-14-11zM535 158l25-18 27 20-14-4-13 10-12-9zM1036 167l24-17 25 18-13-4-12 8-12-7z'/%3E%3Cpath fill='%230a1a36' d='M0 400V300l150-50 110 40 140-60 120 70 130-40 110 50 140-70 140 60 110-35 130 45 140-55 180 45v100z'/%3E%3Cpath fill='%23e8f5ff' opacity='.8' d='M378 245l22-15 24 17-14-3-10 8-10-7zM876 256l24-16 26 18-15-4-11 8-11-7zM1398 270l22-15 24 17-14-4-10 8-12-7z'/%3E%3C/svg%3E") center bottom / max(100%, 1100px) auto no-repeat fixed,
+  background: url("ice-scene.svg") center bottom / max(100%, 1200px) auto no-repeat fixed,
+    radial-gradient(ellipse 70% 40% at 50% 100%, rgba(62, 240, 176, .1), transparent 70%) fixed,
+    url("ice-stars.svg") 0 0 / 480px 480px repeat fixed,
     radial-gradient(ellipse 80% 45% at 70% 0%, rgba(25, 195, 201, .16), transparent 70%) fixed,
-    linear-gradient(180deg, #030817 0%, #061531 42%, #0a2443 78%, #0c2a4b 100%) fixed, var(--polar) !important;
+    linear-gradient(180deg, #020611 0%, #04102a 40%, #082040 75%, #0c2a4b 100%) fixed, var(--polar) !important;
 }
 html body.is-playoff #app { position: relative; z-index: 0; overflow: hidden; }
 /* northern lights across the top of the page */
-html body.is-playoff #app::before { content: ""; position: absolute; z-index: -1; left: -10%; right: -10%; top: -60px; height: 560px; pointer-events: none;
-  background: radial-gradient(42% 38% at 18% 42%, rgba(62, 240, 176, .34), transparent 72%), radial-gradient(38% 30% at 46% 22%, rgba(25, 195, 201, .3), transparent 72%),
-    radial-gradient(40% 36% at 78% 38%, rgba(123, 92, 255, .26), transparent 72%), radial-gradient(30% 22% at 62% 55%, rgba(62, 240, 176, .18), transparent 72%);
-  filter: blur(26px); -webkit-mask-image: linear-gradient(180deg, #000 45%, transparent); mask-image: linear-gradient(180deg, #000 45%, transparent);
+html body.is-playoff #app::before { content: ""; position: absolute; z-index: -1; left: -10%; right: -10%; top: -40px; height: 640px; pointer-events: none; transform-origin: 50% 0;
+  background: url("ice-aurora.svg") center top / max(100%, 1300px) auto no-repeat;
+  filter: blur(1px); -webkit-mask-image: linear-gradient(180deg, #000 45%, transparent 85%); mask-image: linear-gradient(180deg, #000 45%, transparent 85%);
   animation: ice-aurora 16s ease-in-out infinite alternate; }
 @keyframes ice-aurora { 0% { transform: translateX(-3%) skewX(-6deg) scaleY(.92); opacity: .75; } 50% { opacity: 1; } 100% { transform: translateX(4%) skewX(5deg) scaleY(1.08); opacity: .85; } }
 /* snow, two layers drifting at different speeds */
@@ -2603,11 +2604,42 @@ html body.is-playoff #app .bracket-champ .muted { color: var(--ice-2) !important
 html body.is-playoff #app .lb-logo { filter: drop-shadow(0 0 24px rgba(62, 240, 176, .4)) drop-shadow(0 10px 18px rgba(0, 8, 24, .6)); animation: ice-float 5s ease-in-out infinite; }
 @keyframes ice-float { 50% { translate: 0 -8px; } }
 html body.is-playoff .uff-footer { position: relative; z-index: 1; }
+
+/* bracket cards: dark ice glass with the team's color glowing in from a stripe on the left (no more flat color blocks) */
+html body.is-playoff #app .lb { margin: 0 auto; }
+html body.is-playoff #app .lb .card.match { background: rgba(6, 18, 40, .82) !important; }
+html body.is-playoff #app .lb .match-team.po-row { gap: 9px; padding: 0 12px 0 10px; justify-content: flex-start; color: #fff !important; position: relative; }
+html body.is-playoff #app .lb .match-team.po-row.tinted {
+  background: linear-gradient(90deg, color-mix(in srgb, var(--team) 62%, #061024) 0%, color-mix(in srgb, var(--team) 26%, #071630) 55%, rgba(7, 20, 44, .6) 100%) !important;
+  box-shadow: inset 4px 0 0 var(--team), inset 0 1px 0 rgba(255, 255, 255, .08); }
+html body.is-playoff #app .lb .po-row .team-logo { width: 30px; height: 30px; flex: none; filter: drop-shadow(0 2px 3px rgba(0, 0, 0, .5)); }
+html body.is-playoff #app .lb .po-seed { flex: none; display: grid; place-items: center; width: 20px; height: 20px; border-radius: 6px;
+  font: 700 11px/1 var(--head); color: #fff; background: rgba(255, 255, 255, .14); box-shadow: inset 0 0 0 1px rgba(255, 255, 255, .18); }
+html body.is-playoff #app .lb .po-seed:empty { visibility: hidden; }
+html body.is-playoff #app .lb .po-name { display: flex; flex-direction: column; min-width: 0; flex: 1; line-height: 1.05; }
+html body.is-playoff #app .lb .po-name b { font: 700 17px/1 var(--head); letter-spacing: .05em; text-shadow: 0 1px 2px rgba(0, 0, 0, .55); }
+html body.is-playoff #app .lb .po-name small { margin-top: 3px; font: 500 11px/1.1 var(--body, inherit); letter-spacing: 0; color: rgba(225, 242, 255, .72);
+  overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+html body.is-playoff #app .lb .po-rec { flex: none; font: 600 12px/1 var(--head); color: rgba(225, 242, 255, .7); letter-spacing: .04em; }
+html body.is-playoff #app .lb .po-row .match-score { flex: none; font-size: 20px; min-width: 24px; text-align: right; }
+html body.is-playoff #app .lb .po-row.win { box-shadow: inset 4px 0 0 var(--aurora), 0 0 18px rgba(62, 240, 176, .25) !important; }
+html body.is-playoff #app .lb .po-row.win .match-score { color: var(--aurora); text-shadow: 0 0 10px rgba(62, 240, 176, .5); }
+html body.is-playoff #app .lb .po-row.lose { opacity: .45; }
+/* open spots: dashed ice, saying whose winner goes there */
+html body.is-playoff #app .lb .match-team.po-row.tbd { background: repeating-linear-gradient(135deg, rgba(160, 215, 245, .07) 0 8px, rgba(160, 215, 245, .03) 8px 16px) !important; }
+html body.is-playoff #app .lb .po-open { font: italic 500 13px/1 var(--body, inherit); letter-spacing: .02em; color: #9fc6de; text-transform: none; }
+/* game numbers: small ice badges */
+html body.is-playoff #app .lb-num { left: -27px; width: 20px; height: 20px; display: grid; place-items: center; text-align: center; border-radius: 50%;
+  font: 700 10px/1 var(--head); color: var(--ice) !important; background: rgba(10, 34, 64, .9); box-shadow: 0 0 0 1px rgba(180, 232, 255, .45), 0 0 10px rgba(62, 240, 176, .25); }
+/* champion: the trophy over it */
+html body.is-playoff #app .bracket-champ .po-trophy { width: 40px; height: 40px; color: #f2c45a; filter: drop-shadow(0 0 12px rgba(242, 196, 90, .45)); animation: uffx-glint 4.5s ease-in-out infinite; }
+html body.is-playoff #app .bracket-champ .eyebrow { font-size: 12px; }
+html body.is-playoff #app .bracket-champ .muted { font-size: 15px; font-weight: 600; }
 @media (max-width: 760px) {
   html body.is-playoff { background-attachment: scroll, scroll, scroll !important; background-size: 1100px auto, auto, auto !important; }
   html body.is-playoff #app::before { height: 380px; }
 }
 @media (prefers-reduced-motion: reduce) {
-  html body.is-playoff #app::before, html body.is-playoff #app::after, html body.is-playoff #app .lb-logo, html body.is-playoff #app .bracket-champ { animation: none; }
+  html body.is-playoff #app::before, html body.is-playoff #app::after, html body.is-playoff #app .lb-logo, html body.is-playoff #app .bracket-champ, html body.is-playoff #app .bracket-champ .po-trophy { animation: none; }
   html body.is-playoff #app .lb .card.match { transition: none; }
 }
