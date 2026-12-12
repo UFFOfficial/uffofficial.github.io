@@ -1913,7 +1913,9 @@
   // = free agent), otherwise the team they played for as a stats-only player,
   // otherwise the team they're head coach of, otherwise their latest staff promotion
   function currentTeam(name) {
-    if(verifiedRoster){const p=verifiedIdentity(name);return p?TEAMS.find(t=>t.name===p.team)||null:null;}
+    // Nova's roster first; someone it doesn't list (no linked Roblox account, an alt, not in the Discord yet)
+    // keeps the team they played for in their latest game, so their stats never say N/A
+    if(verifiedRoster){const p=verifiedIdentity(name);if(p)return TEAMS.find(t=>t.name===p.team)||null;const so=statsOnlyPlayers().get(String(name).toLowerCase());return so?so.t:null;}
     const key = name.toLowerCase();
     const slugOn = Object.keys(ROSTERS).find((s) => ROSTERS[s].has(key));
     if (slugOn) return TEAMS.find((t) => t.slug === slugOn);
