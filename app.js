@@ -5457,6 +5457,8 @@
     ["backups", "Backups & Seasons", "shield", () => backupsAdminSection()],
     ["staff", "Staff & Settings", "shield", () => staffAdminSection()]
   ];
+  // Overview stays first (it's where Admin opens); every other tab is in A-Z order by its name
+  ADMIN_TABS.splice(1, ADMIN_TABS.length, ...ADMIN_TABS.slice(1).sort((a, b) => a[1].localeCompare(b[1], undefined, { sensitivity: "base" })));
   let adminTab = "overview";
 
   function adminOverview() {
