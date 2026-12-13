@@ -4814,6 +4814,47 @@
       </section>`;
   }
 
+  // Admin -> Box Score Editor: pick a game, see its score and every stat line, and take the whole game off the site
+  // (every player's stats for it and its score, the recap's and the Discord bot's /score both). To fix one line
+  // instead, use Player Stats. Admins and the owner only.
+  let boxEditId = "";
+  function boxScoreEditorSection() {
+    const pick = allGames().find(({ g }) => g.id === boxEditId);
+    const g = pick && pick.g;
+    const saved = g && SAVED.results.find((r) => r.id === g.id);
+    const lines = g ? statLines(g.box) : 0;
+    const hasScore = g && Array.isArray(g.score);
+    const from = !hasScore ? "" : saved && Array.isArray(saved.score) ? "from the saved recap" : "from the Discord bot (/score)";
+    const sides = g && Array.isArray(g.box) ? g.box.map((side, i) => {
+      const names = [...new Set(Object.values(side || {}).flatMap((list) => (Array.isArray(list) ? list.map((x) => x && x.player).filter(Boolean) : [])))];
+      return `<div><strong>${esc(g.teams[i])}</strong> <span class="muted small">&middot; ${names.length} player${names.length === 1 ? "" : "s"}</span>
+        <div class="muted small">${names.length ? names.map(esc).join(", ") : "No stat lines."}</div></div>`;
+    }).join("") : "";
+    return `
+      <section>
+        <div class="section-head section-head--left"><h2>Box Score Editor</h2></div>
+        <div class="card admin-card">
+          <p class="muted small admin-note">Pick a game to see its score and box score. <strong>Remove this game's stats and score</strong> takes every player's stats for that game off the site, and its score too (a pasted recap's score and a Discord /score both). Season totals, standings, leaders and awards are worked out again without it. To fix one player's line instead, use Player Stats.</p>
+          <label class="field"><span>Game</span>
+            <select id="boxPick" class="select">
+              <option value="">Pick a game</option>
+              ${LEAGUE.schedule.map((wk) => `<optgroup label="Week ${wk.week}">${wk.games.map((x) => `<option value="${esc(x.id)}" ${x.id === boxEditId ? "selected" : ""}>${esc(x.id)} &middot; ${esc(x.teams[0])} vs ${esc(x.teams[1])}${Array.isArray(x.score) ? ` (${x.score[0]}-${x.score[1]})` : ""}${statLines(x.box) ? ` &middot; ${statLines(x.box)} stat lines` : ""}</option>`).join("")}</optgroup>`).join("")}
+            </select>
+          </label>
+          ${g ? `
+          <div class="list-row recorded-row">
+            <div>
+              <strong>${hasScore ? `${esc(g.teams[0])} ${g.score[0]} &mdash; ${g.score[1]} ${esc(g.teams[1])}` : `${esc(g.teams[0])} vs ${esc(g.teams[1])} <span class="muted">&middot; no score</span>`}</strong>
+              <div class="muted small">${[`Week ${pick.wk.week}`, from, `${lines} stat line${lines === 1 ? "" : "s"}`].filter(Boolean).join(" &middot; ")}</div>
+            </div>
+            <button class="btn btn-ghost btn-sm warn-text" data-clear-game="${esc(g.id)}" ${hasScore || lines ? "" : "disabled"}>Remove this game's stats and score</button>
+          </div>
+          ${sides ? `<div class="admin-fields box-editor-sides">${sides}</div>` : ""}
+          ${lines ? `<div class="admin-preview">${gameCard(g, true)}</div>` : ""}` : ""}
+        </div>
+      </section>`;
+  }
+
   // ---- Admin -> Stats Adder (Pictures): screenshots of the in-game stat boards, read right in this browser by
   // stat-shots.js (Tesseract + the game's number font). Anything it can't read for sure is left empty, and the game
   // can't be saved until every empty cell is typed in (or the screenshot retaken).
@@ -5391,6 +5432,7 @@
     ["stats", "Stat Adder", "scores", () => resultsSection()],
     ["pictures", "Stats Adder (Pictures)", "image", () => picStatsSection()],
     ["scores", "Score Editor", "football", () => scoreEditorSection()],
+    ["boxscores", "Box Score Editor", "scores", () => boxScoreEditorSection()],
     ["playerstats", "Player Stats", "trend", () => playerStatsAdminSection()],
     ["transactions", "Transactions", "updates", () => transactionsSection()],
     ["players", "Players", "legacy", () => playersAdminSection()],
@@ -8854,7 +8896,7 @@
   }
 
   const ACTIVITY_LABELS = {
-    saveResult: "Results", deleteResult: "Results", saveUpdates: "Transactions", deleteUpdate: "Transactions",
+    saveResult: "Results", deleteResult: "Results", clearGame: "Results", saveUpdates: "Transactions", deleteUpdate: "Transactions",
     setPosition: "Positions", addStream: "Live stream", removeStream: "Live stream", savePlayoffs: "Playoffs", saveBowls: "Bowl history", saveSchedule: "Schedule", renamePlayers: "Player names", syncRosters: "Rosters", editPlayer: "Players", undoPlayerEdit: "Players", giveAward: "Honors", giveRecord: "Honors", undoHonor: "Honors",
     deadlines: "Deadlines", setDeadline: "Deadlines", recalcDeadlines: "Deadlines", resetDeadline: "Deadlines",
     primetime: "Primetime", ptSettings: "Primetime", ptStar: "Primetime", ptLabel: "Primetime", ptReset: "Primetime",
@@ -11472,6 +11514,24 @@
       }
       return;
     }
+    if (t.dataset.clearGame) {
+      const id = t.dataset.clearGame;
+      const e2 = allGames().find(({ g }) => g.id === id);
+      const label = e2 ? (Array.isArray(e2.g.score) ? resultLabel(e2.g, e2.g.score) : `${id}: ${e2.g.teams[0]} vs ${e2.g.teams[1]}`) : id;
+      if (!confirm(`Remove ${label}?\n\nEvery player's stats for this game and its score come off the site. The game goes back to not played.`)) return;
+      t.disabled = true;
+      try {
+        await adminCall({ action: "clearGame", id, label });
+        boxEditId = "";
+        reloadWithFlash(`Removed every stat and the score of ${label}.`);
+      } catch (err) {
+        adminFlash = "";
+        adminError = err.message;
+        t.disabled = false;
+        render();
+      }
+      return;
+    }
     if (t.id === "resSave" || t.dataset.delResult) {
       const del = t.dataset.delResult;
       if (del && !confirm(`Remove the result for ${del}? Its score and stats come off the site.`)) return;
@@ -11578,6 +11638,7 @@
     const el = e.target;
     if (el.id === "recordPick") return recordPicked();
     if (el.id === "scorePick") { scoreEditId = el.value; return renderKeepScroll(); }
+    if (el.id === "boxPick") { boxEditId = el.value; return renderKeepScroll(); }
     if (el.dataset.seedConf) {
       const state = loadPred();
       const list = (state.seeds[el.dataset.seedConf] = (state.seeds[el.dataset.seedConf] || []).slice());
