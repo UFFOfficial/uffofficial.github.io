@@ -5433,6 +5433,7 @@
     ["pictures", "Stats Adder (Pictures)", "image", () => picStatsSection()],
     ["scores", "Score Editor", "football", () => scoreEditorSection()],
     ["boxscores", "Box Score Editor", "scores", () => boxScoreEditorSection()],
+    ["undo", "Undo Changes", "shield", () => undoChangesSection()],
     ["playerstats", "Player Stats", "trend", () => playerStatsAdminSection()],
     ["transactions", "Transactions", "updates", () => transactionsSection()],
     ["players", "Players", "legacy", () => playersAdminSection()],
@@ -8904,14 +8905,27 @@
     addSuspension: "Suspensions", serveSuspension: "Suspensions", undoServe: "Suspensions", clearSuspension: "Suspensions", removeSuspension: "Suspensions",
     setRating: "Build a Team", saveFantasy: "Fantasy points", saveAllFlag: "All-Flag", deleteAllFlag: "All-Flag", saveHallOfFame: "Hall of Fame",
     savePowerRankings: "Power rankings", saveRivalries: "Rivalries", backupNow: "Backups", restoreBackup: "Backups", archiveSeason: "Seasons",
-    deleteArchive: "Seasons", saveSettings: "Settings", ptLock: "Primetime", setAllTime: "All-time stats"
+    deleteArchive: "Seasons", saveSettings: "Settings", ptLock: "Primetime", setAllTime: "All-time stats", revertChange: "Undo"
   };
-  function activitySection(limit = 100) {
+  function activitySection(limit = 100, undo = false) {
     return `
       <section>
         <div class="section-head section-head--left"><h2>Recent Activity</h2></div>
-        <div class="card list-card" id="activityList" data-limit="${limit}"><p class="muted admin-pad">Loading...</p></div>
+        <div class="card list-card" id="activityList" data-limit="${limit}"${undo ? ` data-undo="1"` : ""}><p class="muted admin-pad">Loading...</p></div>
       </section>`;
+  }
+  // ---- Admin: Undo Changes. Any save in the activity log can be put back the way it was right before it ----
+  const OWNER_UNDO = new Set(["restoreBackup", "saveSettings", "archiveSeason", "deleteArchive"]);
+  const canUndo = (a) => (a.changed || []).some(Boolean) && (adminRole() === "owner" || (!OWNER_UNDO.has(a.action) && !(a.changed || []).includes("settings")));
+  function undoChangesSection() {
+    return `
+      <section>
+        <div class="section-head section-head--left"><h2>Undo Changes</h2></div>
+        <div class="card admin-card">
+          <p class="muted small admin-note">Every save made in this panel is listed here, newest first. <strong>Undo</strong> puts what that save changed back the way it was right before it, for everyone. If the same thing was changed again later, undo the newer change first. An undo shows up in this list too, so you can undo the undo. Entries with no Undo button didn't save anything that can be put back here (use Backups &amp; Seasons for those).</p>
+        </div>
+      </section>
+      ${activitySection(300, true)}`;
   }
   async function loadActivity() {
     const box = document.getElementById("activityList");
@@ -8927,7 +8941,7 @@
             <div class="activity-text">${esc(a.text)}</div>
             <div class="muted small">by ${esc(a.by)}</div>
           </div>
-          <span class="muted small activity-time">${new Date(a.at).toLocaleString()}</span>
+          <span class="muted small activity-time">${new Date(a.at).toLocaleString()}${box.dataset.undo && canUndo(a) ? `<br><button type="button" class="btn btn-ghost btn-sm" data-undo-change="${esc(String(a.id))}" data-undo-text="${esc(a.text)}" data-undo-action="${esc(a.action)}">Undo</button>` : ""}</span>
         </div>`).join("") : `<p class="muted admin-pad">Nothing yet. Admin saves will be listed here.</p>`;
     } catch (err) {
       box.innerHTML = `<p class="login-error admin-pad">${esc(err.message)}</p>`;
@@ -11524,6 +11538,22 @@
       } catch (err) {
         adminFlash = "";
         adminError = err.message;
+        render();
+      }
+      return;
+    }
+    if (t.dataset.undoChange) {
+      const what = t.dataset.undoText;
+      const extra = t.dataset.undoAction === "clearGame" ? "\n\nThe recap and its stats come back. A Discord /score that was removed stays removed: post /score again for it." : "";
+      if (!confirm(`Undo this change?\n\n"${what}"\n\nWhat it changed goes back to how it was right before it, for everyone.${extra}`)) return;
+      t.disabled = true;
+      try {
+        await adminCall({ action: "revertChange", id: Number(t.dataset.undoChange) });
+        reloadWithFlash(`Undone: ${what}`);
+      } catch (err) {
+        adminFlash = "";
+        adminError = err.message;
+        t.disabled = false;
         render();
       }
       return;
