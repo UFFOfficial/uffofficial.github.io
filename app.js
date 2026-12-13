@@ -9932,7 +9932,13 @@
   const frValue = (p) => Math.exp((p.ovr - 60) / 8);
   const frOvrClass = (r) => (r >= 90 ? "elite" : r >= 80 ? "good" : r >= 70 ? "ok" : "low");
 
-  // Every player's 55-99 rating at each position: their all-time stat sheets, legacy and Build a Team rating
+  // Every player's 55-99 rating at each position, from two things only: all-time stats and past awards.
+  //  Stats (up to +32): where they rank in that position's All-Time stat tab by fantasy points, blended with how close
+  //    their career total is to the leader's (a nearby position's tab counts for less, see FR_CATS).
+  //  Awards (up to +16): that position's award of the year (QBOTY, WROTY ...), MVP, OPOTY / DPOTY, UFB MVP,
+  //    All-Flag teams, ROTY / MIPOTY and the Hall of Fame.
+  const FR_AWARD = { QB: "QBOTY", WR: "WROTY", TE: "TEOTY", DE: "DEOTY", LB: "LBOTY", DB: "DBOTY" };
+  const FR_SIDE_AWARD = { QB: "OPOTY", WR: "OPOTY", TE: "OPOTY", DE: "DPOTY", LB: "DPOTY", DB: "DPOTY" };
   let frRateCache = null;
   function frRatings() {
     if (frRateCache) return frRateCache;
@@ -9941,27 +9947,35 @@
       const c = allTimeCat(cat);
       if (!c) return (pct[cat] = new Map());
       const rows = statRowsFor(c, "alltime").filter((r) => (r.fpts || 0) > 0).sort((a, b) => a.fpts - b.fpts);
+      const top = rows.length ? rows[rows.length - 1].fpts : 1;
       pct[cat] = new Map(rows.map((r, i) => {
         const nm = aliasName(r.player);
         names.set(nm.toLowerCase(), nm);
-        return [nm.toLowerCase(), rows.length > 1 ? i / (rows.length - 1) : 1];
+        const rank = rows.length > 1 ? i / (rows.length - 1) : 1;
+        return [nm.toLowerCase(), 0.6 * rank + 0.4 * Math.sqrt(r.fpts / top)];
       }));
     });
     const legacy = new Map(computeLegacy().map((p) => [aliasName(p.name).toLowerCase(), p]));
-    const maxLeg = Math.max(1, ...[...legacy.values()].map((p) => p.score));
-    const legends = legendRatings();
+    const hofNames = new Set([...(LEAGUE.legacy.hallOfFame || []), ...(LEAGUE.legacy.boardHallOfFame || [])].map((n) => aliasName(n).toLowerCase()));
     const rate = (name) => {
-      const key = aliasName(name).toLowerCase();
+      name = String(name);
+      const key = String(aliasName(name)).toLowerCase();
       const leg = legacy.get(key);
-      const legPart = leg ? 8 * Math.sqrt(Math.max(0, leg.score) / maxLeg) : 0;
-      const jitter = frHash(key) % 5;
+      const won = Object.fromEntries(playerHonors(leg ? leg.name : name, leg).map((h) => [h.code, h.n]));
+      const n = (code, max) => Math.min(max, won[code] || 0);
+      const stat = Object.fromEntries(FR_POS.map((pos) => [pos, Math.max(0, ...FR_CATS[pos].map(([c, w]) => ((pct[c] && pct[c].get(key)) || 0) * w))]));
+      // Award of the year at this position (a nearby position's counts for less)
+      const posAward = Object.fromEntries(FR_POS.map((pos) => [pos, Math.max(0, ...FR_CATS[pos].map(([c, w]) => (FR_AWARD[c] ? 4 * w * n(FR_AWARD[c], 3) : 0)))]));
+      // MVP, All-Flag, Hall of Fame ... count at the positions they actually played (all of them if there's no stat line)
+      const played = FR_POS.filter((pos) => stat[pos] > 0 || posAward[pos] > 0);
+      const common = 3 * n("MVP", 2) + 2 * n("UFB_MVP", 2) + Math.min(4, 1.5 * (won.FIRST_TEAM || 0) + 0.75 * (won.SECOND_TEAM || 0) + 0.5 * (won.THIRD_TEAM || 0))
+        + n("ROTY", 1) + n("MIPOTY", 1) + (hofNames.has(key) || (leg && leg.hof) ? 3 : 0);
       const r = {};
       FR_POS.forEach((pos) => {
-        const best = Math.max(0, ...FR_CATS[pos].map(([c, w]) => ((pct[c] && pct[c].get(key)) || 0) * w));
-        r[pos] = Math.round(Math.min(99, Math.max(55, 57 + 30 * best + legPart + jitter)));
+        const counts = !played.length || played.includes(pos);
+        const awards = Math.min(16, posAward[pos] + (counts ? common + 2 * n(FR_SIDE_AWARD[pos], 2) : 0));
+        r[pos] = Math.round(Math.min(99, Math.max(55, 56 + 32 * stat[pos] + awards)));
       });
-      const bt = legends.get(key);
-      if (bt) ["QB", "WR", "TE"].forEach((p) => { if (bt.ratings[p]) r[p] = Math.max(r[p], bt.ratings[p]); });
       return r;
     };
     frRateCache = { rate, names: [...names.values()] };
@@ -10396,7 +10410,7 @@
         <div class="fr-block">
           <h2 class="fr-h">Choose your franchise</h2>
           <div class="fr-teams">${cards}</div>
-          <p class="muted small">You play the whole UFF league: ${frActiveTeams().length} teams, a ${FR_WEEKS}-week season, then the top ${FR_PLAYOFF} play the Elite 8, Final 4 and United Flag Bowl. Ratings come from each player's all-time stats, legacy and Build a Team rating.</p>
+          <p class="muted small">You play the whole UFF league: ${frActiveTeams().length} teams, a ${FR_WEEKS}-week season, then the top ${FR_PLAYOFF} play the Elite 8, Final 4 and United Flag Bowl. Ratings come from each player's all-time stats and past awards (position awards, MVP, OPOTY / DPOTY, All-Flag, Hall of Fame).</p>
         </div>
       </section>`;
   }
