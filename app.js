@@ -4381,10 +4381,10 @@
       <section>
         <div class="section-head section-head--left"><h2>Franchise Mode Overalls</h2></div>
         <form class="card admin-card" id="frOvrForm" autocomplete="off">
-          <p class="muted small admin-note">Set a player's overall (55-99) at any position. Leave a position empty to keep working it out from their all-time stats and awards. Typing a player fills in what they have now. Everyone sees the change once you save, and franchises people already started pick it up the next time they open Franchise Mode.</p>
+          <p class="muted small admin-note">Set a player's overall (55-99) at any position. Typing a player fills in the overalls they have now; change the ones you want and save. Numbers you don't change keep being worked out from their all-time stats and awards (hand-set ones are in bold). Empty a box to put that position back on the formula. Everyone sees the change once you save, and franchises people already started pick it up the next time they open Franchise Mode.</p>
           <div class="admin-fields">
             <label class="field admin-grow"><span>Player</span><input name="player" id="frOvrPlayer" list="frOvrNames" required></label>
-            ${FR_POS.map((p) => `<label class="field"><span>${p}</span><input name="${p}" id="frOvr${p}" type="number" min="55" max="99" step="1" placeholder="auto"></label>`).join("")}
+            ${FR_POS.map((p) => `<label class="field"><span>${p}</span><input name="${p}" id="frOvr${p}" class="fr-ovrbox" type="number" min="55" max="99" step="1" placeholder="&ndash;"></label>`).join("")}
             <button class="btn btn-primary" type="submit">Save</button>
           </div>
           <p class="muted small" id="frOvrNow"></p>
@@ -11431,9 +11431,15 @@
       const typed = String(form.get("player") || "").trim();
       const pool = [...new Set([...knownPlayers(), ...frRatings().names])];
       const name = pool.find((n) => n.toLowerCase() === String(aliasName(typed)).toLowerCase()) || aliasName(typed);
-      const ratings = Object.fromEntries(FR_POS.filter((p) => String(form.get(p) || "").trim()).map((p) => [p, Number(form.get(p))]));
+      // A box counts as hand-set if it was already set by hand, or its number differs from the formula's.
+      // Unchanged formula numbers stay on the formula; an emptied box goes back to the formula.
+      const ratings = Object.fromEntries(FR_POS.filter((p) => {
+        const v = String(form.get(p) || "").trim(), box = document.getElementById(`frOvr${p}`);
+        if (!v) return false;
+        return !box || box.dataset.set === "1" || box.dataset.auto === "" || box.dataset.auto === undefined || Number(v) !== Number(box.dataset.auto);
+      }).map((p) => [p, Number(form.get(p))]));
       if (!Object.keys(ratings).length) {
-        if (!frRatings().editOf(name)) { adminError = "Type an overall for at least one position."; adminFlash = ""; return render(); }
+        if (!frRatings().editOf(name)) { adminError = "Change at least one overall before saving."; adminFlash = ""; return render(); }
         if (!confirm(`Clear ${name}'s hand-set overalls and go back to the formula?`)) return;
         return adminSave(e.target.querySelector("button[type=submit]"), { action: "setFrRating", name, reset: true }, () =>
           reloadWithFlash(`${name}'s Franchise Mode overalls are back to the formula.`));
@@ -12018,11 +12024,20 @@
     if (e.target.id === "frOvrPlayer") {
       // Fill in the hand-set overalls (formula positions stay empty) and show what the player has now
       const name = e.target.value.trim(), now = document.getElementById("frOvrNow");
-      const { editOf, rate, names } = frRatings();
-      const known = name && [...names, ...knownPlayers()].some((n) => n.toLowerCase() === String(aliasName(name)).toLowerCase());
+      const { editOf, rate, auto, names } = frRatings();
+      const known = name && [...names.values(), ...knownPlayers()].some((n) => n.toLowerCase() === String(aliasName(name)).toLowerCase());
       const ed = known ? editOf(name) : null;
-      FR_POS.forEach((p) => { document.getElementById(`frOvr${p}`).value = ed && p in ed.r ? ed.r[p] : ""; });
-      if (now) now.textContent = known ? `Now: ${FR_POS.map((p) => `${p} ${rate(name)[p]}`).join(" · ")}` : "";
+      const r = known ? rate(name) : null, a = known ? auto(name) : null;
+      // Every box shows the overall the player has now; data-auto = the formula's number, data-set = set by hand
+      FR_POS.forEach((p) => {
+        const box = document.getElementById(`frOvr${p}`);
+        box.value = r ? r[p] : "";
+        box.dataset.auto = a ? a[p] : "";
+        box.dataset.set = ed && p in ed.r ? "1" : "";
+        box.classList.toggle("is-set", !!(ed && p in ed.r));
+      });
+      // With hand-set overalls, show what the formula would give (what an emptied box goes back to)
+      if (now) now.textContent = ed ? `Formula without the hand edits: ${FR_POS.map((p) => `${p} ${a[p]}`).join(" · ")}` : "";
       return;
     }
     if (e.target.id === "posPlayer") {

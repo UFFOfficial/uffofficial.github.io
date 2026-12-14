@@ -2522,6 +2522,8 @@ html body #app .fr-plays.is-fresh li { opacity: 0; animation: frPlayIn .35s ease
 /* Admin -> Franchise Mode: top overalls preview */
 #frTopCard { margin-top: 16px; }
 .fr-admincard > .admin-subhead { padding: 14px 16px 8px; }
+#frOvrForm .fr-ovrbox { font-weight: 600; }
+#frOvrForm .fr-ovrbox.is-set { font-weight: 800; color: var(--crest-night, #141a33); border-color: var(--crest-gold, #b8892f); }
 #frTopCard .fr-topfilter { display: flex; flex-wrap: wrap; gap: 6px; padding: 4px 16px 10px; }
 #frTopCard .fr-toprow { display: grid; grid-template-columns: 28px minmax(140px, 1.2fr) 70px 2fr auto; align-items: center; gap: 10px; }
 #frTopCard .fr-toprank { font-weight: 700; color: var(--crest-gold, #b8892f); text-align: right; }
