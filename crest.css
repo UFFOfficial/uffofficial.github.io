@@ -2519,6 +2519,19 @@ html body #app .fr-plays.is-fresh li { opacity: 0; animation: frPlayIn .35s ease
   html body #app .fr-prow--team { flex-wrap: wrap; }
   html body #app .fr-prow--team .btn { margin-left: auto; }
 }
+/* Admin -> Franchise Mode: top overalls preview */
+#frTopCard { margin-top: 16px; }
+.fr-admincard > .admin-subhead { padding: 14px 16px 8px; }
+#frTopCard .fr-topfilter { display: flex; flex-wrap: wrap; gap: 6px; padding: 4px 16px 10px; }
+#frTopCard .fr-toprow { display: grid; grid-template-columns: 28px minmax(140px, 1.2fr) 70px 2fr auto; align-items: center; gap: 10px; }
+#frTopCard .fr-toprank { font-weight: 700; color: var(--crest-gold, #b8892f); text-align: right; }
+#frTopCard .fr-topname { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+#frTopCard .fr-topovr strong { font-size: 1.15em; }
+@media (max-width: 700px) {
+  #frTopCard .fr-toprow { grid-template-columns: 24px 1fr auto auto; }
+  #frTopCard .fr-topall { grid-column: 2 / -1; grid-row: 2; }
+}
+
 /* First visit: the intro (crest splash, then a welcome card) */
 html.uff-intro-open, html.uff-intro-open body { overflow: hidden; }
 .uff-intro { position: fixed; inset: 0; z-index: 10000; display: grid; place-items: center; padding: 20px; overflow: hidden auto; color: #fff; font-family: Inter, system-ui, sans-serif;

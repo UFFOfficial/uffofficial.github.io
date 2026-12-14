@@ -4344,6 +4344,35 @@
 
   // ---- Admin -> Franchise Mode: set a player's overall at any position by hand ----
 
+  // Top overalls preview: which position it ranks by ("ALL" = each player's best) and how many rows show
+  let frTopPos = "ALL", frTopShow = 25;
+  function frTopList() {
+    const { rate, editOf, names } = frRatings();
+    const rows = [...names.values()].map((name) => {
+      const r = rate(name), ed = editOf(name);
+      const best = FR_POS.reduce((b, p) => (r[p] > r[b] ? p : b), FR_POS[0]);
+      const pos = frTopPos === "ALL" ? best : frTopPos;
+      return { name, r, pos, ovr: r[pos], ed, sum: FR_POS.reduce((s, p) => s + r[p], 0) };
+    }).sort((a, b) => b.ovr - a.ovr || b.sum - a.sum || a.name.localeCompare(b.name));
+    const shown = rows.slice(0, frTopShow);
+    return `
+      <div class="card list-card admin-list fr-admincard" id="frTopCard">
+        <div class="admin-subhead">Top overalls<span class="muted small">${rows.length} players &middot; tap Edit to change one</span></div>
+        <div class="fr-topfilter">
+          ${["ALL", ...FR_POS].map((p) => `<button type="button" class="btn btn-sm ${p === frTopPos ? "btn-primary" : "btn-ghost"}" data-fr-top-pos="${p}">${p === "ALL" ? "Best" : p}</button>`).join("")}
+        </div>
+        ${shown.map((l, i) => `
+          <div class="list-row fr-toprow">
+            <span class="fr-toprank">${i + 1}</span>
+            <span class="fr-topname">${playerLink(l.name)}${l.ed ? ` <span class="pill">Set by hand</span>` : ""}</span>
+            <span class="fr-topovr"><strong>${l.ovr}</strong> <span class="muted small">${l.pos}</span></span>
+            <span class="muted small fr-topall">${FR_POS.map((p) => (l.ed && p in l.ed.r ? `<strong>${p} ${l.r[p]}</strong>` : `${p} ${l.r[p]}`)).join(" &middot; ")}</span>
+            <span><button type="button" class="btn btn-ghost btn-sm" data-fr-ovr-edit="${esc(l.name)}">Edit</button></span>
+          </div>`).join("")}
+        ${rows.length > frTopShow ? `<div class="list-row"><button type="button" class="btn btn-ghost btn-sm" data-fr-top-more="1">Show 25 more</button></div>` : ""}
+      </div>`;
+  }
+
   function frAdminSection() {
     const { auto, set } = frRatings();
     const edited = [...set.entries()].map(([k, s]) => ({ name: s.name, auto: auto(s.name), r: s.r }))
@@ -4361,7 +4390,7 @@
           <p class="muted small" id="frOvrNow"></p>
           <datalist id="frOvrNames">${[...new Set([...knownPlayers(), ...frRatings().names])].sort((a, b) => a.localeCompare(b)).map((n) => `<option value="${esc(n)}">`).join("")}</datalist>
         </form>
-        <div class="card list-card admin-list">
+        <div class="card list-card admin-list fr-admincard">
           <div class="admin-subhead">Set by hand<span class="muted small">${edited.length} player${edited.length === 1 ? "" : "s"} &middot; hand-set overalls in bold</span></div>
           ${edited.length ? edited.map((l) => `
             <div class="list-row">
@@ -4370,6 +4399,7 @@
               <span><button type="button" class="btn btn-ghost btn-sm" data-fr-ovr-reset="${esc(l.name)}">Undo edit</button></span>
             </div>`).join("") : `<div class="list-row"><span class="muted small">No overalls set by hand yet. Every player's overall comes from their all-time stats and awards.</span></div>`}
         </div>
+        ${frTopList()}
       </section>`;
   }
 
@@ -11651,6 +11681,19 @@
       if (t.dataset.btRemove && !confirm(`Take ${name} out of Build a Team?`)) return;
       return adminSave(t, { action: "setRating", name, [t.dataset.btRemove ? "remove" : "reset"]: true }, () =>
         reloadWithFlash(t.dataset.btRemove ? `${name} is out of Build a Team.` : `${name}'s Build a Team overall is back to the original.`));
+    }
+    if (t.dataset && t.dataset.frTopPos) { frTopPos = t.dataset.frTopPos; frTopShow = 25; return renderKeepScroll(); }
+    if (t.dataset && t.dataset.frTopMore) { frTopShow += 25; return renderKeepScroll(); }
+    if (t.dataset && t.dataset.frOvrEdit) {
+      // Load the player into the form above (fills their hand-set overalls and the "Now:" line)
+      const input = document.getElementById("frOvrPlayer");
+      if (!input) return;
+      input.value = t.dataset.frOvrEdit;
+      input.dispatchEvent(new Event("input", { bubbles: true }));
+      document.getElementById("frOvrForm").scrollIntoView({ behavior: "smooth", block: "center" });
+      const first = document.getElementById(`frOvr${frTopPos === "ALL" ? FR_POS[0] : frTopPos}`);
+      if (first) setTimeout(() => first.focus({ preventScroll: true }), 300);
+      return;
     }
     if (t.dataset && t.dataset.frOvrReset) {
       const name = t.dataset.frOvrReset;
