@@ -2777,17 +2777,35 @@
   }
   const BOX_TOTALS = boxTotalsFor(LEAGUE.schedule);
 
-  // Stats edited by hand (Admin -> Player Stats) replace that player's box score totals
+  // Stats edited by hand (Admin -> Player Stats) replace that player's box score totals.
+  // An edit is out of date once the box scores have more games for the player than the edit's Games number
+  // (it was typed before a newer game was played): then the box scores are used again.
   const statSeasonEdited = (name) => !!statEditFor(name);
   const statEditFor = (name) => seasonEditFor(name, LEAGUE.season);
-  // A player's hand edits for a season (this one, or an archived one)
-  function seasonEditFor(name, season) {
+  const STALE_EDITS = {}; // season -> Set of lowercase names whose hand edit is out of date
+  const editKey = (season) => (!season || Number(season) === LEAGUE.season ? LEAGUE.season : Number(season));
+  // A player's saved hand edit for a season, used or not
+  function seasonEditRaw(name, season) {
     const edits = !season || Number(season) === LEAGUE.season ? SAVED.statEdits || {} : (((LEAGUE.pastSeasons || {})[season] || {}).statEdits) || {};
     const k = Object.keys(edits).find((n) => n.toLowerCase() === String(name).toLowerCase());
     return k ? edits[k] : null;
   }
-  const applyEdits = (totals, edits) => Object.entries(edits || {}).forEach(([name, edit]) => {
+  const statEditStale = (name, season) => {
+    seasonTotals(season); // works out which edits are out of date
+    return !!(STALE_EDITS[editKey(season)] && STALE_EDITS[editKey(season)].has(String(name).toLowerCase()));
+  };
+  // A player's hand edits for a season (this one, or an archived one); null if none or out of date
+  function seasonEditFor(name, season) {
+    const e = seasonEditRaw(name, season);
+    return e && !statEditStale(name, season) ? e : null;
+  }
+  const applyEdits = (totals, edits, season) => Object.entries(edits || {}).forEach(([name, edit]) => {
     const key = name.toLowerCase();
+    const boxGp = Math.max(0, ...Object.keys(totals).map((g) => (totals[g][key] && totals[g][key].gp) || 0));
+    if (edit.gp != null && boxGp > edit.gp) {
+      (STALE_EDITS[editKey(season)] = STALE_EDITS[editKey(season)] || new Set()).add(key);
+      return;
+    }
     Object.keys(totals).forEach((g) => {
       const vals = edit[g];
       if (!vals) return;
@@ -2799,17 +2817,17 @@
       else totals[g][key] = out;
     });
   });
-  applyEdits(BOX_TOTALS, SAVED.statEdits);
+  applyEdits(BOX_TOTALS, SAVED.statEdits, LEAGUE.season);
   // A past season's totals (its box scores plus its hand edits), worked out once when first asked for
   const pastTotals = {};
-  const seasonTotals = (season) => {
+  function seasonTotals(season) {
     if (!season || Number(season) === LEAGUE.season) return BOX_TOTALS;
     if (!pastTotals[season]) {
       const p = (LEAGUE.pastSeasons || {})[season] || { weeks: [], statEdits: {} };
-      applyEdits((pastTotals[season] = boxTotalsFor(p.weeks)), p.statEdits);
+      applyEdits((pastTotals[season] = boxTotalsFor(p.weeks)), p.statEdits, season);
     }
     return pastTotals[season];
-  };
+  }
 
   function listedPositions(player) {
     const map = LEAGUE.stats.positions || {};
@@ -8487,6 +8505,7 @@
     const name = statsEditName;
     const key = name.toLowerCase();
     const edit = name && statEditFor(name);
+    const staleEdit = name && !edit && seasonEditRaw(name) ? seasonEditRaw(name) : null; // saved, but older than the box scores
     const rows = Object.fromEntries(Object.keys(STAT_EDIT).map((g) => [g, BOX_TOTALS[g][key] || {}]));
     const gp = edit && edit.gp != null ? edit.gp : Math.max(0, ...Object.values(rows).map((r) => r.gp || 0));
     const editedNames = Object.keys(SAVED.statEdits || {}).sort((a, b) => a.localeCompare(b, undefined, { sensitivity: "base" }));
@@ -8503,7 +8522,8 @@
         </form>
         ${name ? `
           <form class="card admin-card admin-list" id="statForm" autocomplete="off">
-            <div class="admin-subhead">${esc(name)}${edit ? `<span class="pill">Edited by hand</span>` : `<span class="muted small">from box scores</span>`}</div>
+            <div class="admin-subhead">${esc(name)}${edit ? `<span class="pill">Edited by hand</span>` : staleEdit ? `<span class="pill pill--warn">Hand edit out of date</span>` : `<span class="muted small">from box scores</span>`}</div>
+            ${staleEdit ? `<p class="muted small admin-note">These stats were typed in by hand for ${staleEdit.gp} game${staleEdit.gp === 1 ? "" : "s"}, but the box scores now have more games, so the site uses the box scores (shown below). "Clear the old hand edit" removes it; saving types them in by hand again.</p>` : ""}
             <div class="stat-edit-group">
               <label class="field"><span>Games</span><input name="gp" value="${gp}" inputmode="numeric"></label>
             </div>
@@ -8514,7 +8534,7 @@
               </div>`).join("")}
             <div class="admin-actions">
               <button class="btn btn-primary" type="submit">Save stats</button>
-              ${edit ? `<button type="button" class="btn btn-ghost" id="statReset">Undo &mdash; use the box scores</button>` : ""}
+              ${edit || staleEdit ? `<button type="button" class="btn btn-ghost" id="statReset">${staleEdit ? "Clear the old hand edit" : "Undo &mdash; use the box scores"}</button>` : ""}
             </div>
           </form>
           ${allTimeSection(name)}
@@ -8522,7 +8542,7 @@
         ${editedNames.length ? `
           <div class="card admin-card admin-list">
             <div class="admin-subhead admin-subhead--small">Edited by hand (${editedNames.length})</div>
-            ${editedNames.map((n) => `<div class="list-row"><span>${playerLink(n)}</span><button type="button" class="btn btn-ghost btn-sm" data-stat-load="${esc(n)}">Edit</button></div>`).join("")}
+            ${editedNames.map((n) => `<div class="list-row"><span>${playerLink(n)}${statEditStale(n) ? ` <span class="muted small">&middot; out of date, box scores used</span>` : ""}</span><button type="button" class="btn btn-ghost btn-sm" data-stat-load="${esc(n)}">Edit</button></div>`).join("")}
           </div>` : ""}
       </section>`;
   }

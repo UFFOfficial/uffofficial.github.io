@@ -423,6 +423,7 @@ html body:not(.is-playoff) .page-head .btn-ghost { color: var(--crest-ink) !impo
 html body:not(.is-playoff) .page-head .btn-ghost:hover { background: rgba(40, 48, 80, .07) !important; border-color: var(--crest-ink) !important; }
 html body:not(.is-playoff) .pill { border-radius: 999px !important; }
 html body:not(.is-playoff) .pill-navy { background: var(--crest-navy) !important; color: var(--crest-cream) !important; }
+html body .pill.pill--warn { background: #fdecea !important; color: #b42318 !important; }
 
 html body:not(.is-playoff) .division-tabs, html body:not(.is-playoff) .segmented {
   background: rgba(255, 255, 255, .7) !important;
