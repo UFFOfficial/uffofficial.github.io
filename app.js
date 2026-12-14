@@ -4324,6 +4324,37 @@
       </section>`;
   }
 
+  // ---- Admin -> Franchise Mode: set a player's overall at any position by hand ----
+
+  function frAdminSection() {
+    const { auto, set } = frRatings();
+    const edited = [...set.entries()].map(([k, s]) => ({ name: s.name, auto: auto(s.name), r: s.r }))
+      .sort((a, b) => a.name.localeCompare(b.name));
+    return `
+      <section>
+        <div class="section-head section-head--left"><h2>Franchise Mode Overalls</h2></div>
+        <form class="card admin-card" id="frOvrForm" autocomplete="off">
+          <p class="muted small admin-note">Set a player's overall (55-99) at any position. Leave a position empty to keep working it out from their all-time stats and awards. Typing a player fills in what they have now. Everyone sees the change once you save, and franchises people already started pick it up the next time they open Franchise Mode.</p>
+          <div class="admin-fields">
+            <label class="field admin-grow"><span>Player</span><input name="player" id="frOvrPlayer" list="frOvrNames" required></label>
+            ${FR_POS.map((p) => `<label class="field"><span>${p}</span><input name="${p}" id="frOvr${p}" type="number" min="55" max="99" step="1" placeholder="auto"></label>`).join("")}
+            <button class="btn btn-primary" type="submit">Save</button>
+          </div>
+          <p class="muted small" id="frOvrNow"></p>
+          <datalist id="frOvrNames">${[...new Set([...knownPlayers(), ...frRatings().names])].sort((a, b) => a.localeCompare(b)).map((n) => `<option value="${esc(n)}">`).join("")}</datalist>
+        </form>
+        <div class="card list-card admin-list">
+          <div class="admin-subhead">Set by hand<span class="muted small">${edited.length} player${edited.length === 1 ? "" : "s"} &middot; hand-set overalls in bold</span></div>
+          ${edited.length ? edited.map((l) => `
+            <div class="list-row">
+              <span>${playerLink(l.name)}</span>
+              <span class="muted small">${FR_POS.map((p) => p in l.r ? `<strong>${p} ${l.r[p]}</strong>` : `${p} ${l.auto[p]}`).join(" &middot; ")}</span>
+              <span><button type="button" class="btn btn-ghost btn-sm" data-fr-ovr-reset="${esc(l.name)}">Undo edit</button></span>
+            </div>`).join("") : `<div class="list-row"><span class="muted small">No overalls set by hand yet. Every player's overall comes from their all-time stats and awards.</span></div>`}
+        </div>
+      </section>`;
+  }
+
   // ---- Admin -> Players: how a player's name shows, and the team they're on ----
 
   function playersAdminSection() {
@@ -5451,6 +5482,7 @@
     ["positions", "Positions", "compare", () => positionsSection()],
     ["fantasy", "Fantasy Points", "trend", () => fantasyAdminSection()],
     ["buildteam", "Build a Team", "star", () => btAdminSection()],
+    ["franchiseovr", "Franchise Mode", "football", () => frAdminSection()],
     ["lists", "Rankings, Rivalries & HOF", "awards", () => listsAdminSection()],
     ["legacy", "Legacy Editor", "legacy", () => legacyAdminSection()],
     ["teamhof", "Team Hall of Fame", "awards", () => teamHofAdminSection()],
@@ -8905,7 +8937,7 @@
     primetime: "Primetime", ptSettings: "Primetime", ptStar: "Primetime", ptLabel: "Primetime", ptReset: "Primetime",
     saveTeam: "Teams", removeTeam: "Teams", setStats: "Player stats", editGameLine: "Player stats", addVod: "VODs", removeVod: "VODs",
     addSuspension: "Suspensions", serveSuspension: "Suspensions", undoServe: "Suspensions", clearSuspension: "Suspensions", removeSuspension: "Suspensions",
-    setRating: "Build a Team", saveFantasy: "Fantasy points", saveAllFlag: "All-Flag", deleteAllFlag: "All-Flag", saveHallOfFame: "Hall of Fame",
+    setRating: "Build a Team", setFrRating: "Franchise Mode", saveFantasy: "Fantasy points", saveAllFlag: "All-Flag", deleteAllFlag: "All-Flag", saveHallOfFame: "Hall of Fame",
     savePowerRankings: "Power rankings", saveRivalries: "Rivalries", backupNow: "Backups", restoreBackup: "Backups", archiveSeason: "Seasons",
     deleteArchive: "Seasons", saveSettings: "Settings", ptLock: "Primetime", setAllTime: "All-time stats", revertChange: "Undo"
   };
@@ -9973,7 +10005,12 @@
     });
     const legacy = new Map(computeLegacy().map((p) => [aliasName(p.name).toLowerCase(), p]));
     const hofNames = new Set([...(LEAGUE.legacy.hallOfFame || []), ...(LEAGUE.legacy.boardHallOfFame || [])].map((n) => aliasName(n).toLowerCase()));
-    const rate = (name) => {
+    // Overalls set by hand on Admin -> Franchise Mode (only the positions set there)
+    const set = new Map();
+    Object.entries(SAVED.frRatings || {}).forEach(([raw, r]) => {
+      if (r && typeof r === "object") set.set(String(aliasName(raw)).toLowerCase(), { name: aliasName(raw), r });
+    });
+    const auto = (name) => {
       name = String(name);
       const key = String(aliasName(name)).toLowerCase();
       const leg = legacy.get(key);
@@ -9994,8 +10031,35 @@
       });
       return r;
     };
-    frRateCache = { rate, names: [...names.values()] };
+    const editOf = (name) => set.get(String(aliasName(String(name))).toLowerCase()) || null;
+    const rate = (name) => {
+      const r = auto(name), e = editOf(name);
+      if (e) FR_POS.forEach((p) => { if (Number.isFinite(Number(e.r[p]))) r[p] = Math.max(55, Math.min(99, Math.round(Number(e.r[p])))); });
+      return r;
+    };
+    set.forEach((e) => names.set(e.name.toLowerCase(), e.name)); // a hand-rated player is in the player pool even without stats
+    frRateCache = { rate, auto, set, editOf, names: [...names.values()] };
     return frRateCache;
+  }
+  // What an admin edit looks like on a player (so a franchise in progress picks up each new edit once)
+  const frEditSig = (name) => { const e = frRatings().editOf(name); return e ? JSON.stringify(FR_POS.filter((p) => p in e.r).map((p) => [p, e.r[p]])) : ""; };
+  // Franchises already in progress: put each new admin edit on the player (positions an edit stops covering go back to the formula)
+  function frSyncEdits() {
+    if (!fr || !fr.players) return;
+    let changed = false;
+    Object.values(fr.players).forEach((p) => {
+      const sig = frEditSig(p.name);
+      if (sig === (p.es || "")) return;
+      const before = p.es ? JSON.parse(p.es) : [], e = frRatings().editOf(p.name), base = frRatings().auto(p.name);
+      before.forEach(([pos]) => { if (!e || !(pos in e.r)) p.r[pos] = base[pos]; });
+      if (e) FR_POS.forEach((pos) => { if (pos in e.r) p.r[pos] = frRatings().rate(p.name)[pos]; });
+      p.pos = FR_POS.reduce((b, x) => (p.r[x] > p.r[b] ? x : b), p.pos);
+      p.ovr = p.r[p.pos];
+      p.sal = frSalary(p.ovr);
+      p.es = sig;
+      changed = true;
+    });
+    if (changed) frSave();
   }
   const frActiveTeams = () => expectedRosterTeams.map((n) => TEAMS.find((t) => t.name === n)).filter((t) => t && !t.disbanded);
   const frRealRoster = (t) => (verifiedRoster ? (verifiedRoster.teams[t.name] || []).slice() : [...(ROSTERS[t.slug] || [])]).map((n) => aliasName(n));
@@ -10003,7 +10067,7 @@
     const r = frRatings().rate(name);
     const pos = FR_POS.reduce((b, p) => (r[p] > r[b] ? p : b), "QB");
     const id = `p${fr.nextId++}`;
-    fr.players[id] = { id, name, r, pos, ovr: r[pos], sal: frSalary(r[pos]) };
+    fr.players[id] = { id, name, r, pos, ovr: r[pos], sal: frSalary(r[pos]), es: frEditSig(name) };
     return id;
   }
 
@@ -10021,6 +10085,26 @@
   const frPayroll = (tm) => tm.roster.reduce((n, id) => n + frP(id).sal, 0);
   const frCapRoom = (tm) => (fr.settings.cap ? fr.settings.capSize - frPayroll(tm) : Infinity);
   const frFreeAgents = () => { const on = new Set(fr.teams.flatMap((t) => t.roster)); return Object.values(fr.players).filter((p) => !on.has(p.id)).sort((a, b) => b.ovr - a.ovr); };
+  // Injuries: fr.inj[id] = games still to miss
+  const frHurt = (id) => !!(fr && fr.inj && fr.inj[id] > 0);
+  const frHurtTag = (id) => (frHurt(id) ? `<span class="fr-inj" title="Injured">OUT ${fr.inj[id]}</span>` : "");
+  const frTeamOf = (id) => (fr.teams.find((t) => t.roster.includes(id)) || {}).name || "";
+  // Fantasy-style points for awards and Player of the Week
+  const frOffPts = (s) => (s.pyds || 0) * 0.04 + (s.ptd || 0) * 4 - (s.int || 0) * 2 + (s.ryds || 0) * 0.1 + (s.rtd || 0) * 6 + (s.rec || 0) * 0.5;
+  const frDefPts = (s) => (s.tak || 0) + (s.sck || 0) * 3 + (s.dint || 0) * 5;
+  const frPts = (s) => frOffPts(s) + frDefPts(s);
+  function frLineOf(s) {
+    const parts = [];
+    if (s.att) parts.push(`${s.comp}/${s.att} · ${s.pyds} yds · ${s.ptd} TD · ${s.int} INT`);
+    if (s.rec) parts.push(`${s.rec} rec · ${s.ryds} yds · ${s.rtd} TD`);
+    if (s.tak || s.sck || s.dint) parts.push(`${s.tak} tkl · ${s.sck} sck · ${s.dint} INT`);
+    return parts.join(" · ");
+  }
+  // The best (healthy if possible) player left on a roster for a spot
+  const frBestFor = (tm, pos, used) => {
+    const pool = tm.roster.filter((id) => !used.has(id)), healthy = pool.filter((id) => !frHurt(id));
+    return (healthy.length ? healthy : pool).sort((a, b) => frP(b).r[pos] - frP(a).r[pos])[0];
+  };
 
   function frNew(teamName, setup) {
     fr = { v: 1, me: teamName, season: 1, week: 0, settings: { cap: setup.cap, capSize: setup.capSize, diff: setup.diff, deadline: setup.deadline }, nextId: 1, players: {}, teams: [], schedule: [], results: [], stats: {}, news: [], last: null, playoffs: null, history: [], draft: null };
@@ -10068,11 +10152,24 @@
     [FR_OFF, FR_DEF].forEach((slots) => {
       const used = new Set();
       [...slots].sort((a, b) => (b.w || 1) - (a.w || 1)).forEach((s) => {
-        const best = tm.roster.filter((id) => !used.has(id)).sort((a, b) => frP(b).r[s.pos] - frP(a).r[s.pos])[0];
+        const best = frBestFor(tm, s.pos, used);
         if (best) { lu[s.id] = best; used.add(best); }
       });
     });
     tm.lineup = lu;
+  }
+  // The lineup that actually plays: injured starters sit and the best healthy player left takes the spot
+  function frGameLineup(tm) {
+    const lu = { ...(tm.lineup || {}) };
+    [FR_OFF, FR_DEF].forEach((slots) => {
+      const used = new Set(slots.map((s) => lu[s.id]).filter((id) => id && !frHurt(id)));
+      slots.forEach((s) => {
+        if (lu[s.id] && !frHurt(lu[s.id])) return;
+        const best = tm.roster.filter((id) => !used.has(id) && !frHurt(id)).sort((a, b) => frP(b).r[s.pos] - frP(a).r[s.pos])[0];
+        if (best) { lu[s.id] = best; used.add(best); } else if (lu[s.id]) used.add(lu[s.id]); // nobody healthy left: he plays hurt
+      });
+    });
+    return lu;
   }
   // Players who left are taken out of the lineup and the open spots filled with the best player left
   function frFixLineup(tm) {
@@ -10082,7 +10179,7 @@
       const used = new Set(slots.map((s) => lu[s.id]).filter(Boolean));
       slots.forEach((s) => {
         if (lu[s.id]) return;
-        const best = tm.roster.filter((id) => !used.has(id)).sort((a, b) => frP(b).r[s.pos] - frP(a).r[s.pos])[0];
+        const best = frBestFor(tm, s.pos, used);
         if (best) { lu[s.id] = best; used.add(best); }
       });
     });
@@ -10118,6 +10215,7 @@
     fr.week = 0;
     fr.last = null;
     fr.playoffs = null;
+    fr.inj = {}; fr.injNew = {}; fr.offer = null; fr.pr = null; fr.prPrev = null; // everyone heals over the offseason
     fr.news = [`Season ${fr.season} is here. ${fr.teams.length} teams, ${fr.schedule.length} weeks, then the top ${FR_PLAYOFF} play for the United Flag Bowl.`];
     frAiOffseason();
   }
@@ -10128,18 +10226,19 @@
   function frSimGame(home, away, detail) {
     const tms = [frTeam(home), frTeam(away)];
     tms.forEach((tm) => (tm.name === fr.me ? frFixLineup(tm) : frAutoLineup(tm)));
+    const lus = tms.map(frGameLineup); // injured starters sit this one out
     // Every game each side has a good or bad day (about ±4 either way), so a better team can still lose
     const form = () => (Math.random() + Math.random() + Math.random() - 1.5) * 5;
-    const rt = tms.map(frRatingOf).map((r) => { const f = form(); return { ...r, off: r.off + f, def: r.def + f }; });
+    const rt = lus.map((lineup) => frRatingOf({ lineup })).map((r) => { const f = form(); return { ...r, off: r.off + f, def: r.def + f }; });
     const ctx = { s: [0, 0], plays: [], st: {} };
     const nm = (id) => (id ? frP(id).name : "a teammate");
-    const offense = (i) => FR_OFF.filter((s) => s.pos !== "QB").map((s) => tms[i].lineup[s.id]).filter(Boolean);
-    const defense = (i) => FR_DEF.map((s) => tms[i].lineup[s.id]).filter(Boolean);
+    const offense = (i) => FR_OFF.filter((s) => s.pos !== "QB").map((s) => lus[i][s.id]).filter(Boolean);
+    const defense = (i) => FR_DEF.map((s) => lus[i][s.id]).filter(Boolean);
     const recW = (i) => (id) => Math.exp((frP(id).r[frP(id).pos === "TE" ? "TE" : "WR"] - 75) / 8);
     const tackW = (id) => ({ LB: 1.4, DB: 1, DE: 0.6 }[frP(id).pos] || 0.8);
     const intW = (id) => ({ DB: 1.3, LB: 0.8 }[frP(id).pos] || 0.3) * Math.exp((frP(id).r.DB - 75) / 10);
     const drive = (i) => {
-      const o = rt[i], d = rt[1 - i], qb = tms[i].lineup.QB;
+      const o = rt[i], d = rt[1 - i], qb = lus[i].QB;
       const pTD = Math.min(0.64, Math.max(0.2, 0.42 + (o.off - d.def) / 95 + (i === 0 ? 0.02 : 0)));
       const pINT = Math.min(0.16, Math.max(0.03, 0.08 + (d.def - o.off) / 220));
       const q = qb ? frStat(ctx, qb) : { comp: 0, att: 0, pyds: 0, ptd: 0, int: 0, sk: 0 };
@@ -10155,7 +10254,7 @@
       q.att += Math.floor(Math.random() * 3);
       if (Math.random() < Math.min(0.3, Math.max(0.05, 0.13 + (d.def - o.off) / 150))) {
         q.sk++;
-        const de = tms[1 - i].lineup.DE || frPick(defense(1 - i), () => 1);
+        const de = lus[1 - i].DE || frPick(defense(1 - i), () => 1);
         if (de) frStat(ctx, de).sck++;
       }
       if (roll < pINT) {
@@ -10178,9 +10277,17 @@
     while (ctx.s[0] === ctx.s[1] && ot < 8) { ot++; drive(ot % 2 ? 0 : 1); drive(ot % 2 ? 1 : 0); }
     if (ctx.s[0] === ctx.s[1]) ctx.s[Math.random() < 0.5 ? 0 : 1] += 7;
     // Season totals
-    tms.forEach((tm) => new Set(Object.values(tm.lineup)).forEach((id) => { (fr.stats[id] = fr.stats[id] || { gp: 0 }).gp++; }));
+    lus.forEach((lu) => new Set(Object.values(lu)).forEach((id) => { (fr.stats[id] = fr.stats[id] || { gp: 0 }).gp++; }));
     Object.entries(ctx.st).forEach(([id, s]) => { const t = (fr.stats[id] = fr.stats[id] || { gp: 0 }); Object.entries(s).forEach(([k, v]) => (t[k] = (t[k] || 0) + v)); });
-    const g = { h: home, a: away, s: ctx.s, ot };
+    // About 1 in 80 starters gets hurt in a game and misses 1-3 games
+    const hurt = [];
+    lus.forEach((lu, k) => new Set(Object.values(lu)).forEach((id) => {
+      if (frHurt(id) || Math.random() >= 0.0125) return;
+      const wk = 1 + Math.floor(Math.random() * 3);
+      (fr.injNew = fr.injNew || {})[id] = wk;
+      hurt.push({ id, team: tms[k].name, wk });
+    }));
+    const g = { h: home, a: away, s: ctx.s, ot, st: ctx.st, hurt };
     if (detail) g.detail = { plays: ctx.plays, box: tms.map((tm) => ({ team: tm.name, lines: Object.entries(ctx.st).filter(([id]) => tm.roster.includes(id)).map(([id, s]) => ({ id, ...s })) })) };
     return g;
   }
@@ -10204,16 +10311,75 @@
       const mine = g.h === fr.me || g.a === fr.me;
       const out = frSimGame(g.h, g.a, mine);
       frRecord(out);
-      if (mine) fr.last = { ...out, week: fr.week + 1 };
+      if (mine) { const { st, hurt, ...keep } = out; fr.last = { ...keep, week: fr.week + 1 }; }
       return out;
     });
-    fr.results[fr.week] = games.map(({ detail, ...g }) => g);
-    const notes = games.map(frNews).filter(Boolean).slice(0, 2).map((t) => `Week ${fr.week + 1}: ${t}`);
+    fr.results[fr.week] = games.map(({ detail, st, hurt, ...g }) => g);
+    const wk = fr.week + 1;
+    const notes = games.map(frNews).filter(Boolean).slice(0, 2).map((t) => `Week ${wk}: ${t}`);
+    // Player of the Week: the best game anyone had
+    const potw = games.flatMap((g) => Object.entries(g.st)).map(([id, s]) => ({ id, s, pts: frPts(s) })).sort((a, b) => b.pts - a.pts)[0];
+    if (potw && fr.players[potw.id]) {
+      fr.potw = [{ week: wk, id: potw.id, team: frTeamOf(potw.id), line: frLineOf(potw.s) }, ...(fr.potw || [])].slice(0, 30);
+      notes.unshift(`Week ${wk} Player of the Week: ${frP(potw.id).name} (${frTeamOf(potw.id) || "free agent"}), ${frLineOf(potw.s)}.`);
+    }
+    notes.push(...frHurtNews(games));
     fr.news = notes.concat(fr.news).slice(0, 14);
+    frHeal();
     // Other teams keep working free agency all season (they made their big signings before week 1)
     frAiSign(fr.week === 0 ? 2 : 0.3);
     fr.week++;
+    fr.prPrev = fr.pr; fr.pr = frPowerOrder();
+    frMaybeOffer();
     if (fr.week >= fr.schedule.length) frStartPlayoffs();
+  }
+  // Injury news: anyone on your team, and the other teams' stars
+  const frHurtNews = (games) => games.flatMap((g) => g.hurt || []).filter((h) => h.team === fr.me || frP(h.id).ovr >= 84)
+    .map((h) => `${h.team === fr.me ? "Injury: " : ""}${frP(h.id).name} (${h.team}) is hurt and out ${h.wk} game${h.wk === 1 ? "" : "s"}.`);
+  // A week passes: the injured get a game closer to coming back, then this week's new injuries start
+  function frHeal() {
+    const inj = fr.inj || {};
+    Object.keys(inj).forEach((id) => { if (--inj[id] <= 0) delete inj[id]; });
+    Object.assign(inj, fr.injNew || {});
+    fr.inj = inj; fr.injNew = {};
+  }
+  // Power rankings: record, point differential and how good the lineup is
+  function frPowerOrder() {
+    const score = (t) => { const gp = t.w + t.l; return (gp ? (t.w / gp) * 40 + ((t.pf - t.pa) / gp) * 0.35 : 20) + frRatingOf(t).ovr * 0.75; };
+    return [...fr.teams].sort((a, b) => score(b) - score(a)).map((t) => t.name);
+  }
+
+  // Other teams sometimes call with a trade offer for one of your players (it lasts until you play the next week)
+  function frMaybeOffer() {
+    if (fr.offer) { fr.news.unshift(`${fr.offer.from}'s trade offer expired.`); fr.offer = null; }
+    if (!frTradeOpen() || Math.random() > 0.35) return;
+    const me = frMe();
+    const mine = [...me.roster].sort((a, b) => frP(b).ovr - frP(a).ovr).slice(0, 8);
+    if (!mine.length) return;
+    const val = (ids) => ids.reduce((n, id) => n + frValue(frP(id)), 0);
+    for (const them of shuffle(fr.teams.filter((t) => t.name !== fr.me)).slice(0, 5)) {
+      const want = mine[Math.floor(Math.random() * mine.length)], v = val([want]) * rnd(0.92, 1.12);
+      const ids = them.roster, cands = ids.map((id) => [id]);
+      for (let a = 0; a < ids.length; a++) for (let b = a + 1; b < ids.length; b++) cands.push([ids[a], ids[b]]);
+      const best = cands.map((c) => ({ c, v: val(c) })).filter((x) => x.v >= v * 0.85 && x.v <= v * 1.25 && !frTradeProblem(me, them, [want], x.c))
+        .sort((x, y) => Math.abs(x.v - v) - Math.abs(y.v - v))[0];
+      if (best) {
+        fr.offer = { from: them.name, give: best.c, get: [want] };
+        fr.news.unshift(`${them.name} called with a trade offer for ${frP(want).name}.`);
+        return;
+      }
+    }
+  }
+  function frAcceptOffer() {
+    const o = fr.offer, me = frMe(), them = o && frTeam(o.from);
+    if (!o) return;
+    fr.offer = null;
+    const still = them && o.get.every((id) => me.roster.includes(id)) && o.give.every((id) => them.roster.includes(id));
+    const why = !still ? "That offer isn't there anymore." : !frTradeOpen() ? "The trade deadline has passed." : frTradeProblem(me, them, o.get, o.give);
+    if (why) return (frUi.msg = why);
+    frSwap(me, them, o.get, o.give);
+    frUi.msg = `Done. You traded ${o.get.map((id) => frP(id).name).join(", ")} to ${them.name}.`;
+    frSave();
   }
 
   // Other teams sign the best free agent they can afford: into an open spot, or (with a full roster)
@@ -10256,35 +10422,56 @@
   function frPlayRound() {
     const po = fr.playoffs;
     if (!po || po.champion) return;
-    const games = [], next = [];
+    const games = [], next = [], full = [];
     for (let k = 0; k < po.alive.length; k += 2) {
       const [a, b] = [po.alive[k], po.alive[k + 1]];
       if (!b) { next.push(a); continue; }
       const mine = a === fr.me || b === fr.me;
       const g = frSimGame(a, b, mine);
-      if (mine) fr.last = { ...g, week: FR_ROUNDS[po.rounds.length] };
-      const { detail, ...plain } = g;
+      const { detail, st, hurt, ...plain } = g;
+      if (mine) fr.last = { ...plain, detail, week: FR_ROUNDS[po.rounds.length] };
       games.push(plain);
+      full.push(g);
       next.push(g.s[0] > g.s[1] ? a : b);
     }
     po.rounds.push(games);
     po.alive = next;
-    if (next.length === 1) frEndSeason(next[0]);
+    const hurtNews = frHurtNews(full);
+    if (hurtNews.length) fr.news = hurtNews.concat(fr.news).slice(0, 14);
+    frHeal();
+    if (next.length === 1) {
+      // Finals MVP: the best game on the winning side of the United Flag Bowl
+      const g = full[full.length - 1], champRoster = new Set(frTeam(next[0]).roster);
+      const best = g ? Object.entries(g.st).filter(([id]) => champRoster.has(id)).map(([id, s]) => ({ id, pts: frPts(s) })).sort((x, y) => y.pts - x.pts)[0] : null;
+      frEndSeason(next[0], best ? best.id : null);
+    }
   }
-  function frSeasonMvp() {
-    const ptsOf = (s) => (s.pyds || 0) * 0.04 + (s.ptd || 0) * 4 - (s.int || 0) * 2 + (s.ryds || 0) * 0.1 + (s.rtd || 0) * 6 + (s.rec || 0) * 0.5 + (s.tak || 0) + (s.sck || 0) * 3 + (s.dint || 0) * 5;
-    const best = Object.entries(fr.stats).filter(([id]) => fr.players[id]).map(([id, s]) => ({ id, pts: ptsOf(s) })).sort((a, b) => b.pts - a.pts)[0];
-    return best ? frP(best.id).name : "";
+  // The season's best by a points formula (all of it, offense only or defense only)
+  function frSeasonBest(pts, skip) {
+    const best = Object.entries(fr.stats).filter(([id]) => fr.players[id] && id !== skip).map(([id, s]) => ({ id, pts: pts(s) })).sort((a, b) => b.pts - a.pts)[0];
+    return best && best.pts > 0 ? best.id : null;
   }
-  function frEndSeason(champ) {
+  function frSeasonMvp() { const id = frSeasonBest(frPts); return id ? frP(id).name : ""; }
+  function frEndSeason(champ, fmvpId) {
     const po = fr.playoffs;
     po.champion = champ;
     const me = frMe();
     const lostAt = po.rounds.findIndex((r) => r.some((g) => (g.h === fr.me || g.a === fr.me) && (g.s[0] > g.s[1] ? g.a : g.h) === fr.me));
     const finish = champ === fr.me ? "Won the United Flag Bowl" : !po.seeds.includes(fr.me) ? "Missed the playoffs" : lostAt >= 0 ? `Lost in the ${FR_ROUNDS[lostAt]}` : "Lost in the playoffs";
-    po.mvp = frSeasonMvp();
-    fr.history.unshift({ season: fr.season, w: me.w, l: me.l, finish, champion: champ, mvp: po.mvp });
-    fr.news.unshift(`${champ} won the Season ${fr.season} United Flag Bowl. MVP: ${po.mvp}.`);
+    // Season awards: MVP, Offensive and Defensive Player of the Year, Finals MVP
+    const mvpId = frSeasonBest(frPts), opId = frSeasonBest(frOffPts, mvpId), dpId = frSeasonBest(frDefPts, mvpId);
+    const nameOf = (id) => (id && fr.players[id] ? frP(id).name : "");
+    po.mvp = nameOf(mvpId);
+    po.awards = { mvp: nameOf(mvpId), opoty: nameOf(opId), dpoty: nameOf(dpId), fmvp: nameOf(fmvpId) };
+    fr.honors = fr.honors || {};
+    [[mvpId, "MVP"], [opId, "OPOTY"], [dpId, "DPOTY"], [fmvpId, "Finals MVP"]].forEach(([id, a]) => { if (id) (fr.honors[id] = fr.honors[id] || []).push(`S${fr.season} ${a}`); });
+    frTeam(champ).roster.forEach((id) => (fr.honors[id] = fr.honors[id] || []).push(`S${fr.season} Champion`));
+    // Career totals across every season of this franchise
+    fr.career = fr.career || {};
+    Object.entries(fr.stats).forEach(([id, s]) => { const c = (fr.career[id] = fr.career[id] || { seasons: 0 }); c.seasons++; Object.entries(s).forEach(([k, v]) => (c[k] = (c[k] || 0) + v)); });
+    fr.offer = null;
+    fr.history.unshift({ season: fr.season, w: me.w, l: me.l, finish, champion: champ, mvp: po.mvp, opoty: po.awards.opoty, dpoty: po.awards.dpoty, fmvp: po.awards.fmvp });
+    fr.news.unshift(`${champ} won the Season ${fr.season} United Flag Bowl. MVP: ${po.mvp}.${po.awards.fmvp ? ` Finals MVP: ${po.awards.fmvp}.` : ""}`);
   }
   function frNextSeason() {
     fr.season++;
@@ -10327,23 +10514,35 @@
 
   /* --- trades and signings --- */
   const frTradeOpen = () => !fr.playoffs && !(fr.settings.deadline && fr.week >= FR_DEADLINE);
+  // Roster size, salary cap and QB rules for a trade (you give `give`, they give `get`); "" when it's allowed
+  function frTradeProblem(me, them, give, get) {
+    const sizeMe = me.roster.length - give.length + get.length, sizeThem = them.roster.length - get.length + give.length;
+    // (a real roster can start above the limit; a trade just can't make an over-full roster bigger)
+    if ((sizeMe > FR_MAX_ROSTER && sizeMe > me.roster.length) || (sizeThem > FR_MAX_ROSTER && sizeThem > them.roster.length)) return `Rosters can have ${FR_MAX_ROSTER} players at most.`;
+    if (sizeMe < 7 || sizeThem < 7) return "Both teams need at least 7 players after the trade.";
+    const sal = (ids) => ids.reduce((n, id) => n + frP(id).sal, 0);
+    // Over the cap is allowed only when the trade doesn't add salary
+    if (fr.settings.cap && sal(get) > sal(give) && frPayroll(me) - sal(give) + sal(get) > fr.settings.capSize) return "That trade puts you over the salary cap.";
+    if (fr.settings.cap && sal(give) > sal(get) && frPayroll(them) - sal(get) + sal(give) > fr.settings.capSize) return `That trade puts ${them.name} over the salary cap.`;
+    // A team won't trade away its only QB unless it gets one back
+    const qbs = (ids) => ids.filter((id) => frP(id).pos === "QB").length;
+    if (qbs(get) && them.roster.filter((id) => frP(id).pos === "QB").length - qbs(get) + qbs(give) < 1) return `${them.name} won't give up their only QB.`;
+    return "";
+  }
+  function frSwap(me, them, give, get) {
+    me.roster = me.roster.filter((id) => !give.includes(id)).concat(get);
+    them.roster = them.roster.filter((id) => !get.includes(id)).concat(give);
+    frFixLineup(me); frAutoLineup(them);
+    fr.news.unshift(`Trade: ${fr.me} get ${get.map((id) => frP(id).name).join(", ")} from ${them.name} for ${give.map((id) => frP(id).name).join(", ")}.`);
+  }
   function frTryTrade() {
     const me = frMe(), them = frTeam(frUi.tradeWith);
     const give = [...frUi.give].filter((id) => me.roster.includes(id)), get = [...frUi.get].filter((id) => them && them.roster.includes(id));
     if (!them || !give.length || !get.length) return (frUi.msg = "Pick at least one of your players and one of theirs.");
     if (!frTradeOpen()) return (frUi.msg = "The trade deadline has passed.");
-    const sizeMe = me.roster.length - give.length + get.length, sizeThem = them.roster.length - get.length + give.length;
-    // (a real roster can start above the limit; a trade just can't make an over-full roster bigger)
-    if ((sizeMe > FR_MAX_ROSTER && sizeMe > me.roster.length) || (sizeThem > FR_MAX_ROSTER && sizeThem > them.roster.length)) return (frUi.msg = `Rosters can have ${FR_MAX_ROSTER} players at most.`);
-    if (sizeMe < 7 || sizeThem < 7) return (frUi.msg = "Both teams need at least 7 players after the trade.");
-    const sal = (ids) => ids.reduce((n, id) => n + frP(id).sal, 0);
-    // Over the cap is allowed only when the trade doesn't add salary
-    if (fr.settings.cap && sal(get) > sal(give) && frPayroll(me) - sal(give) + sal(get) > fr.settings.capSize) return (frUi.msg = "That trade puts you over the salary cap.");
-    if (fr.settings.cap && sal(give) > sal(get) && frPayroll(them) - sal(get) + sal(give) > fr.settings.capSize) return (frUi.msg = `That trade puts ${them.name} over the salary cap.`);
+    const problem = frTradeProblem(me, them, give, get);
+    if (problem) return (frUi.msg = problem);
     const val = (ids) => ids.reduce((n, id) => n + frValue(frP(id)), 0);
-    // A team won't trade away its only QB unless it gets one back
-    const qbs = (ids) => ids.filter((id) => frP(id).pos === "QB").length;
-    if (qbs(get) && them.roster.filter((id) => frP(id).pos === "QB").length - qbs(get) + qbs(give) < 1) return (frUi.msg = `${them.name} won't give up their only QB.`);
     // They want more back for their two best players, and for a trade that makes their lineup worse
     const theirBest = them.roster.map(frP).sort((a, b) => b.ovr - a.ovr).slice(0, 2).map((p) => p.id);
     const star = get.some((id) => theirBest.includes(id)) ? 1.2 : 1;
@@ -10351,10 +10550,7 @@
     const drop = Math.max(0, ratingWith(them.roster) - ratingWith(them.roster.filter((id) => !get.includes(id)).concat(give)));
     const need = val(get) * FR_DIFF[fr.settings.diff][1] * star * (1 + 0.12 * drop);
     if (val(give) < need) return (frUi.msg = `${them.name} said no. They want more value back (${Math.round((val(give) / need) * 100)}% of what they're asking)${drop ? `: this trade makes their lineup ${drop} point${drop === 1 ? "" : "s"} worse` : star > 1 ? ": that's one of their best players" : ""}.`);
-    me.roster = me.roster.filter((id) => !give.includes(id)).concat(get);
-    them.roster = them.roster.filter((id) => !get.includes(id)).concat(give);
-    frFixLineup(me); frAutoLineup(them);
-    fr.news.unshift(`Trade: ${fr.me} get ${get.map((id) => frP(id).name).join(", ")} from ${them.name} for ${give.map((id) => frP(id).name).join(", ")}.`);
+    frSwap(me, them, give, get);
     frUi.give.clear(); frUi.get.clear();
     frUi.msg = `Done. ${them.name} accepted the trade.`;
     frSave();
@@ -10387,11 +10583,7 @@
   function frStatLine(id) {
     const s = fr.stats[id];
     if (!s || !s.gp) return "no stats yet";
-    const parts = [];
-    if (s.att) parts.push(`${s.comp}/${s.att} · ${s.pyds} yds · ${s.ptd} TD · ${s.int} INT`);
-    if (s.rec) parts.push(`${s.rec} rec · ${s.ryds} yds · ${s.rtd} TD`);
-    if (s.tak || s.sck || s.dint) parts.push(`${s.tak} tkl · ${s.sck} sck · ${s.dint} INT`);
-    return parts.join(" · ") || `${s.gp} GP`;
+    return frLineOf(s) || `${s.gp} GP`;
   }
 
   function frSetupPage() {
@@ -10464,12 +10656,15 @@
     if (!g) return "";
     const box = g.detail ? g.detail.box : [];
     const side = (name, pts, won) => `<span class="fr-side${won ? " is-win" : ""}">${frLogo(name)}<b>${esc(frCode(name))}</b><i>${pts}</i></span>`;
+    // A game you just played comes in play by play
+    const fresh = frUi.fresh;
+    frUi.fresh = false;
     const lines = (b) => b.lines.filter((l) => l.att || l.rec || l.tak || l.sck || l.dint).sort((x, y) => (y.att - x.att) || (y.ryds - x.ryds)).map((l) => `<li><span>${esc(frP(l.id).name)}</span><small>${[l.att ? `${l.comp}/${l.att}, ${l.pyds} yds, ${l.ptd} TD, ${l.int} INT` : "", l.rec ? `${l.rec} rec, ${l.ryds} yds${l.rtd ? `, ${l.rtd} TD` : ""}` : "", l.tak || l.sck || l.dint ? `${l.tak} tkl${l.sck ? `, ${l.sck} sck` : ""}${l.dint ? `, ${l.dint} INT` : ""}` : ""].filter(Boolean).join(" · ")}</small></li>`).join("");
     return `
       <div class="fr-block fr-game">
         <span class="fr-kick">Last game · ${typeof g.week === "number" ? `Week ${g.week}` : esc(g.week)}${g.ot ? ` · ${g.ot > 1 ? `${g.ot}OT` : "OT"}` : ""}</span>
         <div class="fr-score">${side(g.h, g.s[0], g.s[0] > g.s[1])}<span class="fr-final">Final</span>${side(g.a, g.s[1], g.s[1] > g.s[0])}</div>
-        ${g.detail ? `<ol class="fr-plays">${g.detail.plays.map((p) => `<li class="${p.kind === "int" ? "is-int" : ""}"><b>${p.s[0]}–${p.s[1]}</b><span>${esc(p.text)}</span></li>`).join("")}</ol>
+        ${g.detail ? `<ol class="fr-plays${fresh ? " is-fresh" : ""}">${g.detail.plays.map((p, i) => `<li class="${p.kind === "int" ? "is-int" : ""}"${fresh ? ` style="animation-delay:${(i * 0.28).toFixed(2)}s"` : ""}><b>${p.s[0]}–${p.s[1]}</b><span>${esc(p.text)}</span></li>`).join("")}</ol>
         <details class="fr-box"><summary>Box score</summary><div class="fr-boxcols">${box.map((b) => `<div><h4>${esc(b.team)}</h4><ul>${lines(b)}</ul></div>`).join("")}</div></details>` : ""}
       </div>`;
   }
@@ -10503,11 +10698,16 @@
         <div class="fr-block fr-next fr-champ${po.champion === fr.me ? " is-me" : ""}">
           <span class="fr-kick">Season ${fr.season} is over</span>
           <div class="fr-champline">${frLogo(po.champion)}<span><small>United Flag Bowl champions</small><b>${esc(po.champion)}</b></span></div>
-          <p>${esc(fr.me)}: ${h.w}-${h.l} · ${esc(h.finish)}. Season MVP: <b>${esc(po.mvp || "")}</b>.</p>
+          <p>${esc(fr.me)}: ${h.w}-${h.l} · ${esc(h.finish)}.</p>
+          <div class="fr-awards">${[["MVP", h.mvp], ["Offensive Player of the Year", h.opoty], ["Defensive Player of the Year", h.dpoty], ["Finals MVP", h.fmvp]].filter(([, n]) => n).map(([a, n]) => `<span><small>${a}</small><b>${esc(n)}</b></span>`).join("")}</div>
           <div class="fr-actions"><button type="button" class="btn btn-primary" data-fr="nextseason">Start Season ${fr.season + 1} →</button></div>
         </div>`;
     }
-    return `${next}${frBracket()}${frGameCard(fr.last)}
+    // Hurt starters: who's out and who fills in
+    const lu = me.lineup || {}, game = frGameLineup(me);
+    const out = [...FR_OFF, ...FR_DEF].filter((s) => lu[s.id] && frHurt(lu[s.id]));
+    const hurtBox = out.length && !(po && po.champion) ? `<div class="fr-block fr-hurt"><span class="fr-kick">Injury report</span><ul>${out.map((s) => `<li>${frHurtTag(lu[s.id])}<b>${esc(frP(lu[s.id]).name)}</b> (${s.id.replace(/\d$/, "")}) misses ${fr.inj[lu[s.id]] === 1 ? "the next game" : `the next ${fr.inj[lu[s.id]]} games`}${game[s.id] && game[s.id] !== lu[s.id] ? `. ${esc(frP(game[s.id]).name)} starts in his place.` : "."}</li>`).join("")}</ul></div>` : "";
+    return `${frOfferCard()}${next}${hurtBox}${frBracket()}${frGameCard(fr.last)}
       <div class="fr-block"><h3 class="fr-h3">League news</h3><ul class="fr-news">${fr.news.slice(0, 8).map((n) => `<li>${esc(n)}</li>`).join("")}</ul></div>`;
   }
   function frBracket() {
@@ -10530,10 +10730,65 @@
     return `<div class="fr-block"><h3 class="fr-h3">Playoff bracket</h3><div class="fr-bracket">${rounds}</div></div>`;
   }
   function frStandingsTab() {
-    return `<div class="fr-block"><div class="table-scroll"><table class="fr-table">
-      <thead><tr><th>#</th><th class="team-col">Team</th><th>W</th><th>L</th><th>PF</th><th>PA</th><th>DIFF</th><th>RTG</th></tr></thead>
-      <tbody>${frStandings().map((t, i) => `<tr class="${t.name === fr.me ? "is-me" : ""}${i === FR_PLAYOFF - 1 ? " fr-cut" : ""}"><td>${i + 1}</td><td class="team-col"><span class="fr-tm">${frLogo(t.name)}${esc(t.name)}</span></td><td>${t.w}</td><td>${t.l}</td><td>${t.pf}</td><td>${t.pa}</td><td>${t.pf - t.pa > 0 ? "+" : ""}${t.pf - t.pa}</td><td>${frRatingOf(t).ovr}</td></tr>`).join("")}</tbody>
-    </table></div><p class="muted small">The top ${FR_PLAYOFF} make the playoffs.</p></div>`;
+    const pr = fr.pr || frPowerOrder(), prev = fr.prPrev || null;
+    const move = (name, i) => {
+      const was = prev ? prev.indexOf(name) : -1;
+      if (was < 0 || was === i) return `<span class="fr-move">–</span>`;
+      return was > i ? `<span class="fr-move is-up">▲${was - i}</span>` : `<span class="fr-move is-down">▼${i - was}</span>`;
+    };
+    return `<div class="fr-grid">
+      <div class="fr-block"><h3 class="fr-h3">Standings</h3><div class="table-scroll"><table class="fr-table">
+        <thead><tr><th>#</th><th class="team-col">Team</th><th>W</th><th>L</th><th>PF</th><th>PA</th><th>DIFF</th><th>RTG</th></tr></thead>
+        <tbody>${frStandings().map((t, i) => `<tr class="${t.name === fr.me ? "is-me" : ""}${i === FR_PLAYOFF - 1 ? " fr-cut" : ""}"><td>${i + 1}</td><td class="team-col"><button type="button" class="fr-tm fr-link" data-fr="viewteam" data-arg="${esc(t.name)}">${frLogo(t.name)}${esc(t.name)}</button></td><td>${t.w}</td><td>${t.l}</td><td>${t.pf}</td><td>${t.pa}</td><td>${t.pf - t.pa > 0 ? "+" : ""}${t.pf - t.pa}</td><td>${frRatingOf(t).ovr}</td></tr>`).join("")}</tbody>
+      </table></div><p class="muted small">The top ${FR_PLAYOFF} make the playoffs. Tap a team to see its roster.</p></div>
+      <div class="fr-block"><h3 class="fr-h3">Power rankings${fr.week ? ` · after week ${fr.week}` : " · preseason"}</h3>
+        <ol class="fr-power">${pr.map((n, i) => { const t = frTeam(n); return t ? `<li class="${n === fr.me ? "is-me" : ""}"><b>${i + 1}</b>${move(n, i)}<button type="button" class="fr-tm fr-link" data-fr="viewteam" data-arg="${esc(n)}">${frLogo(n)}<span>${esc(n)}</span></button><small>${t.w}-${t.l} · ${frRatingOf(t).ovr}</small></li>` : ""; }).join("")}</ol>
+      </div>
+    </div>`;
+  }
+
+  // Any team's roster, lineup and season
+  function frTeamsTab() {
+    if (!frTeam(frUi.viewTeam || "")) frUi.viewTeam = (fr.teams.find((t) => t.name !== fr.me) || fr.teams[0]).name;
+    const tm = frTeam(frUi.viewTeam), rt = frRatingOf(tm), mine = tm.name === fr.me;
+    const rank = frStandings().findIndex((t) => t.name === tm.name) + 1, pwr = (fr.pr || frPowerOrder()).indexOf(tm.name) + 1;
+    const titles = fr.history.filter((h) => h.champion === tm.name).length;
+    const lu = frGameLineup(tm), open = frTradeOpen();
+    const slot = (s) => { const id = lu[s.id]; return `<div class="fr-mini"><span class="fr-pos">${s.id.replace(/\d$/, "")}</span><span>${id ? esc(frP(id).name) : `<span class="muted">Empty</span>`}</span>${id ? frOvr(frP(id).r[s.pos]) : ""}</div>`; };
+    const row = (id) => {
+      const p = frP(id), hon = (fr.honors && fr.honors[id]) || [];
+      return `<div class="fr-prow fr-prow--team"><span class="fr-pos">${p.pos}</span><span class="fr-pname">${playerLink(p.name)} ${frHurtTag(id)}${hon.length ? ` <span class="fr-hon" title="${esc(hon.join(", "))}">${hon.length > 1 ? `${hon.length}×` : ""}🏆</span>` : ""}<small>${frStatLine(id)}</small><span class="fr-rats">${FR_POS.map((x) => `<i class="${x === p.pos ? "is-main" : ""}">${x} ${p.r[x]}</i>`).join("")}</span></span>${frOvr(p.ovr)}<span class="fr-sal">${frMoney(p.sal)}</span>${mine ? "" : `<button type="button" class="btn btn-sm" data-fr="tradefor" data-arg="${id}"${open ? "" : " disabled"}>Trade for</button>`}</div>`;
+    };
+    return `
+      <div class="fr-block">
+        <div class="fr-teampick">${[...fr.teams].sort((a, b) => a.name.localeCompare(b.name)).map((t) => `<button type="button" data-fr="viewteam" data-arg="${esc(t.name)}" aria-pressed="${t.name === tm.name}" title="${esc(t.name)}">${frLogo(t.name)}<span>${esc(frCode(t.name))}</span></button>`).join("")}</div>
+      </div>
+      <div class="fr-teambar fr-teambar--view" style="--club:${(TEAMS.find((t) => t.name === tm.name) || {}).color || "#283050"}">${frLogo(tm.name)}<span><b>${esc(tm.name)}${mine ? " (you)" : ""}</b><small>${tm.w}-${tm.l} · #${rank} in the standings · #${pwr} in the power rankings · rating ${rt.ovr} (offense ${Math.round(rt.off)}, defense ${Math.round(rt.def)})${fr.settings.cap ? ` · payroll ${frMoney(frPayroll(tm))}` : ""}${titles ? ` · ${titles} title${titles === 1 ? "" : "s"}` : ""}</small></span></div>
+      <div class="fr-grid">
+        <div class="fr-block">
+          <h3 class="fr-h3">Roster · ${tm.roster.length} players</h3>
+          ${mine ? `<p class="muted small">Set your lineup and release players on the Roster tab.</p>` : open ? `<p class="muted small">Tap Trade for to start a trade with ${esc(tm.name)}.</p>` : `<p class="muted small">Trades are closed right now.</p>`}
+          <div class="fr-list">${[...tm.roster].sort((a, b) => frP(b).ovr - frP(a).ovr).map(row).join("")}</div>
+        </div>
+        <div class="fr-block">
+          <h3 class="fr-h3">Starting lineup</h3>
+          <div class="fr-unit"><h4>Offense</h4>${FR_OFF.map(slot).join("")}</div>
+          <div class="fr-unit"><h4>Defense</h4>${FR_DEF.map(slot).join("")}</div>
+        </div>
+      </div>`;
+  }
+
+  // A trade another team offered you
+  function frOfferCard() {
+    const o = fr.offer;
+    if (!o || !frTeam(o.from)) return "";
+    const list = (ids) => ids.map((id) => { const p = frP(id); return `<div class="fr-mini"><span class="fr-pos">${p.pos}</span><span>${esc(p.name)} ${frHurtTag(id)}<small class="muted"> ${frMoney(p.sal)}</small></span>${frOvr(p.ovr)}</div>`; }).join("");
+    return `<div class="fr-block fr-offer">
+      <span class="fr-kick">Trade offer</span>
+      <div class="fr-offerhead">${frLogo(o.from)}<b>${esc(o.from)}</b><span class="muted small">want to make a deal. It's on the table until you play the next game.</span></div>
+      <div class="fr-grid fr-grid--even"><div><h4>You give</h4>${list(o.get)}</div><div><h4>You get</h4>${list(o.give)}</div></div>
+      <div class="fr-actions"><button type="button" class="btn btn-primary" data-fr="offeryes">Accept</button><button type="button" class="btn" data-fr="offerno">Decline</button><button type="button" class="btn btn-ghost" data-fr="offercounter">Counter in Trades</button></div>
+    </div>`;
   }
   function frScheduleTab() {
     return `<div class="fr-block"><ol class="fr-sched">${fr.schedule.map((wk, i) => {
@@ -10549,7 +10804,7 @@
     const slotRow = (s) => {
       const cur = lu[s.id];
       const opts = [...me.roster].sort((a, b) => frP(b).r[s.pos] - frP(a).r[s.pos]);
-      return `<label class="fr-slot"><span class="fr-pos">${s.id.replace(/\d$/, "")}</span><select data-fr-slot="${s.id}">${cur ? "" : `<option value="">Empty</option>`}${opts.map((id) => `<option value="${id}"${id === cur ? " selected" : ""}>${esc(frP(id).name)} · ${frP(id).r[s.pos]}</option>`).join("")}</select>${cur ? frOvr(frP(cur).r[s.pos]) : ""}</label>`;
+      return `<label class="fr-slot"><span class="fr-pos">${s.id.replace(/\d$/, "")}</span><select data-fr-slot="${s.id}">${cur ? "" : `<option value="">Empty</option>`}${opts.map((id) => `<option value="${id}"${id === cur ? " selected" : ""}>${esc(frP(id).name)} · ${frP(id).r[s.pos]}${frHurt(id) ? ` (hurt, out ${fr.inj[id]})` : ""}</option>`).join("")}</select>${cur ? frHurtTag(cur) + frOvr(frP(cur).r[s.pos]) : ""}</label>`;
     };
     const rt = frRatingOf(me);
     return `
@@ -10564,7 +10819,7 @@
         <div class="fr-block">
           <h3 class="fr-h3">Roster · ${me.roster.length}/${FR_MAX_ROSTER}${fr.settings.cap ? ` · payroll ${frMoney(frPayroll(me))} of ${frMoney(fr.settings.capSize)}` : ""}</h3>
           <div class="fr-list">${[...me.roster].sort((a, b) => frP(b).ovr - frP(a).ovr).map((id) => { const p = frP(id); return `
-            <div class="fr-prow"><span class="fr-pos">${p.pos}</span><span class="fr-pname">${playerLink(p.name)}<small>${frStatLine(id)}</small></span>${frOvr(p.ovr)}<span class="fr-sal">${frMoney(p.sal)}</span><button type="button" class="btn btn-sm" data-fr="release" data-arg="${id}">Release</button></div>`; }).join("")}
+            <div class="fr-prow"><span class="fr-pos">${p.pos}</span><span class="fr-pname">${playerLink(p.name)} ${frHurtTag(id)}<small>${frStatLine(id)}</small></span>${frOvr(p.ovr)}<span class="fr-sal">${frMoney(p.sal)}</span><button type="button" class="btn btn-sm" data-fr="release" data-arg="${id}">Release</button></div>`; }).join("")}
           </div>
         </div>
       </div>`;
@@ -10600,21 +10855,44 @@
     </div>`;
   }
   function frLeadersTab() {
-    const rows = Object.entries(fr.stats).filter(([id]) => fr.players[id]).map(([id, s]) => ({ id, ...s }));
-    const team = (id) => (fr.teams.find((t) => t.roster.includes(id)) || {}).name || "";
+    const career = frUi.leadView === "career";
+    // All-time: every finished season of this franchise, plus this one if it's still going
+    const totals = {};
+    const add = (src) => Object.entries(src || {}).forEach(([id, s]) => { const t = (totals[id] = totals[id] || {}); Object.entries(s).forEach(([k, v]) => (t[k] = (t[k] || 0) + v)); });
+    if (career) { add(fr.career); if (!(fr.playoffs && fr.playoffs.champion)) add(fr.stats); } else add(fr.stats);
+    const rows = Object.entries(totals).filter(([id]) => fr.players[id]).map(([id, s]) => ({ id, ...s }));
+    const team = frTeamOf;
     const board = (title, key, unit) => {
       const top = rows.filter((r) => r[key]).sort((a, b) => b[key] - a[key]).slice(0, 5);
       return `<div class="fr-block fr-lead"><h3 class="fr-h3">${title}</h3>${top.length ? `<ol>${top.map((r) => `<li class="${team(r.id) === fr.me ? "is-me" : ""}">${frLogo(team(r.id))}<span>${esc(frP(r.id).name)}</span><b>${r[key].toLocaleString()}</b><small>${unit}</small></li>`).join("")}</ol>` : `<p class="muted small">No games yet.</p>`}</div>`;
     };
-    return `<div class="fr-leaders">${board("Passing yards", "pyds", "yds")}${board("Passing TDs", "ptd", "TD")}${board("Receiving yards", "ryds", "yds")}${board("Receiving TDs", "rtd", "TD")}${board("Tackles", "tak", "tkl")}${board("Sacks", "sck", "sck")}${board("Interceptions", "dint", "INT")}</div>`;
+    const potw = (fr.potw || []).filter((x) => fr.players[x.id]).slice(0, 10);
+    return `<div class="fr-filter">${[["season", `Season ${fr.season}`], ["career", "All-time"]].map(([k, l]) => `<button type="button" data-fr="leadview" data-arg="${k}" aria-pressed="${(career ? "career" : "season") === k}">${l}</button>`).join("")}</div>
+      <div class="fr-leaders">${board("Passing yards", "pyds", "yds")}${board("Passing TDs", "ptd", "TD")}${board("Receiving yards", "ryds", "yds")}${board("Receiving TDs", "rtd", "TD")}${board("Tackles", "tak", "tkl")}${board("Sacks", "sck", "sck")}${board("Interceptions", "dint", "INT")}</div>
+      ${!career && potw.length ? `<div class="fr-block fr-lead"><h3 class="fr-h3">Players of the Week</h3><ol>${potw.map((x) => `<li class="${x.team === fr.me ? "is-me" : ""}"><small>Wk ${x.week}</small>${frLogo(x.team)}<span>${esc(frP(x.id).name)}</span><small>${esc(x.line)}</small></li>`).join("")}</ol></div>` : ""}`;
   }
   function frHistoryTab() {
-    return `<div class="fr-block"><h3 class="fr-h3">Your seasons</h3>${fr.history.length ? `<table class="fr-table"><thead><tr><th>Season</th><th>Record</th><th class="team-col">Finish</th><th class="team-col">Champion</th><th class="team-col">MVP</th></tr></thead><tbody>${fr.history.map((h) => `<tr><td>${h.season}</td><td>${h.w}-${h.l}</td><td class="team-col">${esc(h.finish)}</td><td class="team-col"><span class="fr-tm">${frLogo(h.champion)}${esc(h.champion)}</span></td><td class="team-col">${esc(h.mvp || "")}</td></tr>`).join("")}</tbody></table>` : `<p class="muted">Finish a season to see it here.</p>`}
+    const h = fr.history, titles = h.filter((x) => x.champion === fr.me).length;
+    const trips = h.filter((x) => x.finish !== "Missed the playoffs").length;
+    const best = [...h].sort((a, b) => b.w - a.w || a.l - b.l)[0];
+    const allW = h.reduce((n, x) => n + x.w, 0), allL = h.reduce((n, x) => n + x.l, 0);
+    const byTeam = {};
+    h.forEach((x) => (byTeam[x.champion] = (byTeam[x.champion] || 0) + 1));
+    const myHonors = Object.entries(fr.honors || {}).filter(([id]) => fr.players[id] && frTeamOf(id) === fr.me).map(([id, l]) => ({ id, l: l.filter((x) => !/Champion$/.test(x)) })).filter((x) => x.l.length);
+    const stat = (n, l) => `<div class="fr-trophy"><b>${n}</b><small>${l}</small></div>`;
+    return `<div class="fr-block fr-case">
+        <h3 class="fr-h3">Trophy case</h3>
+        <div class="fr-trophies">${stat(`${titles ? "🏆".repeat(Math.min(titles, 5)) : "0"}${titles > 5 ? `×${titles}` : ""}`, titles === 1 ? "Title" : "Titles")}${stat(h.length, h.length === 1 ? "Season" : "Seasons")}${stat(`${allW}-${allL}`, "All-time record")}${stat(trips, "Playoff trips")}${stat(best ? `${best.w}-${best.l}` : "–", best ? `Best record (S${best.season})` : "Best record")}</div>
+        ${myHonors.length ? `<p class="muted small">Award winners on your roster: ${myHonors.map((x) => `<b>${esc(frP(x.id).name)}</b> (${esc(x.l.join(", "))})`).join(" · ")}</p>` : ""}
+      </div>
+      <div class="fr-block"><h3 class="fr-h3">Your seasons</h3>${h.length ? `<div class="table-scroll"><table class="fr-table"><thead><tr><th>Season</th><th>Record</th><th class="team-col">Finish</th><th class="team-col">Champion</th><th class="team-col">MVP</th><th class="team-col">OPOTY</th><th class="team-col">DPOTY</th><th class="team-col">Finals MVP</th></tr></thead><tbody>${h.map((x) => `<tr class="${x.champion === fr.me ? "is-me" : ""}"><td>${x.season}</td><td>${x.w}-${x.l}</td><td class="team-col">${esc(x.finish)}</td><td class="team-col"><span class="fr-tm">${frLogo(x.champion)}${esc(x.champion)}</span></td><td class="team-col">${esc(x.mvp || "")}</td><td class="team-col">${esc(x.opoty || "")}</td><td class="team-col">${esc(x.dpoty || "")}</td><td class="team-col">${esc(x.fmvp || "")}</td></tr>`).join("")}</tbody></table></div>` : `<p class="muted">Finish a season to see it here.</p>`}
+        ${Object.keys(byTeam).length ? `<h4 class="fr-sub">Titles by team</h4><div class="fr-titles">${Object.entries(byTeam).sort((a, b) => b[1] - a[1]).map(([n, c]) => `<span class="fr-tm">${frLogo(n)}${esc(n)} <b>${c}</b></span>`).join("")}</div>` : ""}
       <div class="fr-actions"><button type="button" class="btn" data-fr="reset">Start a new franchise</button></div></div>`;
   }
 
   function franchisePage() {
     frLoad();
+    frSyncEdits();
     const head = `
       <header class="fr-head">
         <span class="fr-kick">UFF · Franchise Mode</span>
@@ -10626,8 +10904,8 @@
     const resetBtn = `<button type="button" class="fr-reset" data-fr="reset" title="Delete this franchise and pick a team again">&#8635; Reset franchise</button>`;
     if (fr.draft) return `<div class="wrap fr">${head}<div class="fr-resetrow">${resetBtn}</div>${msg}${frDraftPage()}</div>`;
     const me = frMe(), rt = frRatingOf(me);
-    const tabs = [["play", "Play"], ["standings", "Standings"], ["schedule", "Schedule"], ["roster", "Roster"], ["fa", "Free agency"], ["trades", "Trades"], ["leaders", "Leaders"], ["history", "History"]];
-    const body = { play: frPlayTab, standings: frStandingsTab, schedule: frScheduleTab, roster: frRosterTab, fa: frFaTab, trades: frTradesTab, leaders: frLeadersTab, history: frHistoryTab }[frUi.tab] || frPlayTab;
+    const tabs = [["play", fr.offer ? "Play •" : "Play"], ["standings", "Standings"], ["schedule", "Schedule"], ["roster", "Roster"], ["teams", "Teams"], ["fa", "Free agency"], ["trades", "Trades"], ["leaders", "Leaders"], ["history", "History"]];
+    const body = { play: frPlayTab, standings: frStandingsTab, schedule: frScheduleTab, roster: frRosterTab, teams: frTeamsTab, fa: frFaTab, trades: frTradesTab, leaders: frLeadersTab, history: frHistoryTab }[frUi.tab] || frPlayTab;
     return `<div class="wrap fr">${head}
       <div class="fr-teambar" style="--club:${(TEAMS.find((t) => t.name === fr.me) || {}).color || "#283050"}">${frLogo(fr.me)}<span><b>${esc(fr.me)}</b><small>Season ${fr.season} · ${me.w}-${me.l} · team rating ${rt.ovr}${fr.settings.cap ? ` · payroll ${frMoney(frPayroll(me))}/${frMoney(fr.settings.capSize)}` : ""}</small></span>${resetBtn}</div>
       <nav class="fr-tabs" aria-label="Franchise">${tabs.map(([k, l]) => `<button type="button" data-fr="tab" data-arg="${k}" aria-current="${frUi.tab === k ? "page" : "false"}">${l}</button>`).join("")}</nav>
@@ -10643,9 +10921,15 @@
     else if (a === "start") { frNew(arg, frUi.setup); scrollTo(0, 0); }
     else if (!fr) return;
     else if (a === "tab") { frUi.tab = arg; frUi.give.clear(); frUi.get.clear(); }
-    else if (a === "week") { frPlayWeek(); frSave(); }
+    else if (a === "week") { frPlayWeek(); frUi.fresh = true; frSave(); }
     else if (a === "simseason") { while (!fr.playoffs) frPlayWeek(); frSave(); }
-    else if (a === "round") { frPlayRound(); frSave(); }
+    else if (a === "round") { frPlayRound(); frUi.fresh = true; frSave(); }
+    else if (a === "viewteam") { frUi.tab = "teams"; frUi.viewTeam = arg; }
+    else if (a === "tradefor" && frP(arg)) { frUi.tradeWith = frTeamOf(arg); frUi.give.clear(); frUi.get.clear(); frUi.get.add(arg); frUi.tab = "trades"; }
+    else if (a === "offeryes") frAcceptOffer();
+    else if (a === "offerno" && fr.offer) { fr.news.unshift(`You turned down ${fr.offer.from}'s trade offer.`); fr.offer = null; frSave(); }
+    else if (a === "offercounter" && fr.offer) { frUi.tradeWith = fr.offer.from; frUi.give = new Set(fr.offer.get); frUi.get = new Set(fr.offer.give); frUi.tab = "trades"; }
+    else if (a === "leadview") frUi.leadView = arg;
     else if (a === "simplayoffs") { while (fr.playoffs && !fr.playoffs.champion) frPlayRound(); frSave(); }
     else if (a === "nextseason") { frNextSeason(); frSave(); scrollTo(0, 0); }
     else if (a === "autolineup") { frAutoLineup(frMe()); frSave(); frUi.msg = "Set your best lineup."; }
@@ -11091,6 +11375,22 @@
       return adminSave(e.target.querySelector("button[type=submit]"), { action: "setRating", name, ratings }, () =>
         reloadWithFlash(`Saved ${name}'s Build a Team overall. Everyone sees it now.`));
     }
+    if (id === "frOvrForm") {
+      e.preventDefault();
+      const form = new FormData(e.target);
+      const typed = String(form.get("player") || "").trim();
+      const pool = [...new Set([...knownPlayers(), ...frRatings().names])];
+      const name = pool.find((n) => n.toLowerCase() === String(aliasName(typed)).toLowerCase()) || aliasName(typed);
+      const ratings = Object.fromEntries(FR_POS.filter((p) => String(form.get(p) || "").trim()).map((p) => [p, Number(form.get(p))]));
+      if (!Object.keys(ratings).length) {
+        if (!frRatings().editOf(name)) { adminError = "Type an overall for at least one position."; adminFlash = ""; return render(); }
+        if (!confirm(`Clear ${name}'s hand-set overalls and go back to the formula?`)) return;
+        return adminSave(e.target.querySelector("button[type=submit]"), { action: "setFrRating", name, reset: true }, () =>
+          reloadWithFlash(`${name}'s Franchise Mode overalls are back to the formula.`));
+      }
+      return adminSave(e.target.querySelector("button[type=submit]"), { action: "setFrRating", name, ratings }, () =>
+        reloadWithFlash(`Saved ${name}'s Franchise Mode overalls. Everyone sees them now.`));
+    }
     if (id === "fantasyForm") {
       e.preventDefault();
       const form = new FormData(e.target);
@@ -11331,6 +11631,12 @@
       if (t.dataset.btRemove && !confirm(`Take ${name} out of Build a Team?`)) return;
       return adminSave(t, { action: "setRating", name, [t.dataset.btRemove ? "remove" : "reset"]: true }, () =>
         reloadWithFlash(t.dataset.btRemove ? `${name} is out of Build a Team.` : `${name}'s Build a Team overall is back to the original.`));
+    }
+    if (t.dataset && t.dataset.frOvrReset) {
+      const name = t.dataset.frOvrReset;
+      if (!confirm(`Clear ${name}'s hand-set Franchise Mode overalls?`)) return;
+      return adminSave(t, { action: "setFrRating", name, reset: true }, () =>
+        reloadWithFlash(`${name}'s Franchise Mode overalls are back to the formula.`));
     }
     if (t.id === "fantasyReset") {
       if (!confirm("Go back to the default fantasy points?")) return;
@@ -11644,6 +11950,16 @@
       // Fill in the overalls a Build a Team player has now (hand-set ones; formula spots stay empty)
       const l = legendRatings().get(aliasName(e.target.value.trim()).toLowerCase());
       if (l) BT_POS.forEach((p) => { document.getElementById(`bt${p}`).value = p in l.set ? l.set[p] : ""; });
+      return;
+    }
+    if (e.target.id === "frOvrPlayer") {
+      // Fill in the hand-set overalls (formula positions stay empty) and show what the player has now
+      const name = e.target.value.trim(), now = document.getElementById("frOvrNow");
+      const { editOf, rate, names } = frRatings();
+      const known = name && [...names, ...knownPlayers()].some((n) => n.toLowerCase() === String(aliasName(name)).toLowerCase());
+      const ed = known ? editOf(name) : null;
+      FR_POS.forEach((p) => { document.getElementById(`frOvr${p}`).value = ed && p in ed.r ? ed.r[p] : ""; });
+      if (now) now.textContent = known ? `Now: ${FR_POS.map((p) => `${p} ${rate(name)[p]}`).join(" · ")}` : "";
       return;
     }
     if (e.target.id === "posPlayer") {

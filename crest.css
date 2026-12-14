@@ -2465,6 +2465,59 @@ html body #app .fr-lead li.is-me span { font-weight: 800; color: var(--crest-nav
   html body #app .fr-next .fr-actions .btn { flex: 1 1 100%; }
   html body #app .fr-teambar small { display: block; }
 }
+/* Franchise Mode: teams, injuries, trade offers, awards, power rankings, trophy case */
+html body #app .fr-link { display: inline-flex; align-items: center; gap: 8px; padding: 0; border: 0; background: none; color: inherit; font: inherit; text-align: left; cursor: pointer; }
+html body #app .fr-link:hover span, html body #app .fr-link:hover { color: #c8102e; }
+html body #app .fr-teampick { display: grid; grid-template-columns: repeat(auto-fill, minmax(74px, 1fr)); gap: 8px; }
+html body #app .fr-teampick button { display: grid; justify-items: center; gap: 4px; padding: 8px 4px; border: 1px solid var(--fx-line, #e6e8ee); border-radius: 10px; background: #fafbfc; font: 800 11px/1 var(--body); color: var(--crest-navy, #283050); cursor: pointer; transition: transform .12s, box-shadow .12s; }
+html body #app .fr-teampick button:hover { transform: translateY(-2px); box-shadow: 0 4px 12px rgba(17, 21, 38, .1); }
+html body #app .fr-teampick button[aria-pressed="true"] { border-color: var(--crest-navy, #283050); background: #f1f3fa; box-shadow: inset 0 0 0 1px var(--crest-navy, #283050); }
+html body #app .fr-teampick .team-logo { width: 32px; height: 32px; }
+html body #app .fr-teambar--view { border-left: 5px solid var(--club); }
+html body #app .fr-rats { display: flex; flex-wrap: wrap; gap: 4px; margin-top: 4px; }
+html body #app .fr-rats i { font: 700 10.5px/1 var(--body); font-style: normal; padding: 3px 5px; border-radius: 5px; background: #f1f3fa; color: #4a5070; }
+html body #app .fr-rats i.is-main { background: var(--crest-navy, #283050); color: #fff; }
+html body #app .fr-inj { display: inline-block; margin: 0 4px; padding: 2px 6px; border-radius: 5px; background: #c8102e; color: #fff; font: 800 10px/1.2 var(--body); letter-spacing: .04em; vertical-align: middle; }
+html body #app .fr-hon { font-size: 12px; font-weight: 800; color: #a07800; }
+html body #app .fr-hurt ul { margin: 8px 0 0; padding: 0; list-style: none; }
+html body #app .fr-hurt li { padding: 4px 0; font-size: 14px; }
+html body #app .fr-hurt { border-left: 4px solid #c8102e; }
+html body #app .fr-offer { border: 2px solid #e0b84a; background: linear-gradient(135deg, #fffaf0, #fff); animation: frPop .35s ease-out; }
+html body #app .fr-offerhead { display: flex; flex-wrap: wrap; align-items: center; gap: 10px; margin: 10px 0 12px; }
+html body #app .fr-offerhead .team-logo { width: 36px; height: 36px; }
+html body #app .fr-offerhead b { font-size: 17px; }
+html body #app .fr-offer .fr-mini small { font-weight: 500; }
+html body #app .fr-awards { display: grid; grid-template-columns: repeat(auto-fill, minmax(160px, 1fr)); gap: 8px; margin: 10px 0 4px; }
+html body #app .fr-awards span { display: grid; gap: 3px; padding: 10px 12px; border-radius: 10px; background: #fff; border: 1px solid #ecd9a0; }
+html body #app .fr-awards small { font: 800 10px/1.2 var(--body); letter-spacing: .08em; text-transform: uppercase; color: #a07800; }
+html body #app .fr-awards b { font-size: 15px; }
+html body #app .fr-power { list-style: none; margin: 0; padding: 0; }
+html body #app .fr-power li { display: flex; align-items: center; gap: 8px; padding: 6px 0; border-top: 1px solid var(--fx-line, #e6e8ee); font-size: 14px; }
+html body #app .fr-power li > b { min-width: 22px; color: var(--crest-navy, #283050); }
+html body #app .fr-power li small { margin-left: auto; color: var(--fx-muted, #6a7085); white-space: nowrap; }
+html body #app .fr-power li.is-me { font-weight: 800; background: #f1f3fa; }
+html body #app .fr-power .team-logo { width: 22px; height: 22px; }
+html body #app .fr-move { min-width: 30px; font: 800 11px/1 var(--body); color: #a3a8b8; }
+html body #app .fr-move.is-up { color: #1f7a5c; }
+html body #app .fr-move.is-down { color: #c8102e; }
+html body #app .fr-trophies { display: grid; grid-template-columns: repeat(auto-fill, minmax(130px, 1fr)); gap: 10px; }
+html body #app .fr-trophy { display: grid; gap: 4px; padding: 14px; border-radius: 10px; background: linear-gradient(135deg, #283050, #3b4570); color: #fff; }
+html body #app .fr-trophy b { font: 800 22px/1.1 var(--display, var(--body)); }
+html body #app .fr-trophy small { font: 700 11px/1.2 var(--body); letter-spacing: .06em; text-transform: uppercase; opacity: .8; }
+html body #app .fr-sub { margin: 16px 0 8px; font: 800 12px/1 var(--body); letter-spacing: .1em; text-transform: uppercase; color: var(--fx-muted, #6a7085); }
+html body #app .fr-titles { display: flex; flex-wrap: wrap; gap: 8px 16px; }
+html body #app .fr-titles b { color: #a07800; }
+html body #app .fr-plays.is-fresh li { opacity: 0; animation: frPlayIn .35s ease-out forwards; }
+@keyframes frPlayIn { from { opacity: 0; transform: translateY(6px); } to { opacity: 1; transform: none; } }
+@keyframes frPop { from { opacity: 0; transform: scale(.98); } to { opacity: 1; transform: none; } }
+@media (prefers-reduced-motion: reduce) {
+  html body #app .fr-plays.is-fresh li { opacity: 1; animation: none; }
+  html body #app .fr-offer { animation: none; }
+}
+@media (max-width: 760px) {
+  html body #app .fr-prow--team { flex-wrap: wrap; }
+  html body #app .fr-prow--team .btn { margin-left: auto; }
+}
 /* First visit: the intro (crest splash, then a welcome card) */
 html.uff-intro-open, html.uff-intro-open body { overflow: hidden; }
 .uff-intro { position: fixed; inset: 0; z-index: 10000; display: grid; place-items: center; padding: 20px; overflow: hidden auto; color: #fff; font-family: Inter, system-ui, sans-serif;
