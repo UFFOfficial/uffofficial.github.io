@@ -10019,7 +10019,8 @@
   const FR_ROUNDS = ["Elite 8", "Final 4", "United Flag Bowl"];
   const FR_POS = ["QB", "WR", "TE", "DE", "LB", "DB"];
   const FR_OFF = [{ id: "QB", pos: "QB", w: 2 }, { id: "WR1", pos: "WR" }, { id: "WR2", pos: "WR" }, { id: "WR3", pos: "WR" }, { id: "WR4", pos: "WR" }, { id: "WR5", pos: "WR" }, { id: "TE", pos: "TE" }];
-  const FR_DEF = [{ id: "DE", pos: "DE" }, { id: "LB1", pos: "LB" }, { id: "LB2", pos: "LB" }, { id: "DB1", pos: "DB" }, { id: "DB2", pos: "DB" }, { id: "DB3", pos: "DB" }, { id: "DB4", pos: "DB" }];
+  // Defense: 1 DE, 1 LB, 5 DB (there used to be a second LB, "LB2"; saved franchises move to DB5 when opened)
+  const FR_DEF = [{ id: "DE", pos: "DE" }, { id: "LB1", pos: "LB" }, { id: "DB1", pos: "DB" }, { id: "DB2", pos: "DB" }, { id: "DB3", pos: "DB" }, { id: "DB4", pos: "DB" }, { id: "DB5", pos: "DB" }];
   // Which all-time stat sheets a position's rating comes from (a sheet for a nearby position counts for less)
   const FR_CATS = { QB: [["QB", 1]], WR: [["WR", 1], ["TE", 0.85]], TE: [["TE", 1], ["WR", 0.85]], DE: [["DE", 1], ["Tackles", 0.7]], LB: [["LB", 1], ["Tackles", 0.9], ["DB", 0.7]], DB: [["DB", 1], ["LB", 0.75]] };
   const FR_DIFF = { easy: ["Easy", 0.85], normal: ["Normal", 1], hard: ["Hard", 1.15] };
@@ -10945,6 +10946,11 @@
   function franchisePage() {
     frLoad();
     frSyncEdits();
+    // Saved before the defense had one LB: drop the old LB2 spot and fill the new DB5 spot with the best player left
+    if (fr && fr.teams && fr.teams.some((tm) => tm.lineup && "LB2" in tm.lineup)) {
+      fr.teams.forEach((tm) => { if (tm.lineup && "LB2" in tm.lineup) { delete tm.lineup.LB2; frFixLineup(tm); } });
+      frSave();
+    }
     // Injuries are off: clear any saved from before, and their news lines
     if (!FR_INJURIES && fr && (Object.keys(fr.inj || {}).length || Object.keys(fr.injNew || {}).length || (fr.news || []).some((n) => / is hurt and out \d+ games?\./.test(n)))) {
       fr.inj = {}; fr.injNew = {};
