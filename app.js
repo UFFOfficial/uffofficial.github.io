@@ -10135,8 +10135,10 @@
   const frPayroll = (tm) => tm.roster.reduce((n, id) => n + frP(id).sal, 0);
   const frCapRoom = (tm) => (fr.settings.cap ? fr.settings.capSize - frPayroll(tm) : Infinity);
   const frFreeAgents = () => { const on = new Set(fr.teams.flatMap((t) => t.roster)); return Object.values(fr.players).filter((p) => !on.has(p.id)).sort((a, b) => b.ovr - a.ovr); };
-  // Injuries: fr.inj[id] = games still to miss
-  const frHurt = (id) => !!(fr && fr.inj && fr.inj[id] > 0);
+  // Injuries: fr.inj[id] = games still to miss. Turned off (league owner's call): nobody gets hurt, and injuries
+  // already saved in a franchise are ignored. Set to true to bring them back.
+  const FR_INJURIES = false;
+  const frHurt = (id) => FR_INJURIES && !!(fr && fr.inj && fr.inj[id] > 0);
   const frHurtTag = (id) => (frHurt(id) ? `<span class="fr-inj" title="Injured">OUT ${fr.inj[id]}</span>` : "");
   const frTeamOf = (id) => (fr.teams.find((t) => t.roster.includes(id)) || {}).name || "";
   // Fantasy-style points for awards and Player of the Week
@@ -10332,7 +10334,7 @@
     // About 1 in 80 starters gets hurt in a game and misses 1-3 games
     const hurt = [];
     lus.forEach((lu, k) => new Set(Object.values(lu)).forEach((id) => {
-      if (frHurt(id) || Math.random() >= 0.0125) return;
+      if (!FR_INJURIES || frHurt(id) || Math.random() >= 0.0125) return;
       const wk = 1 + Math.floor(Math.random() * 3);
       (fr.injNew = fr.injNew || {})[id] = wk;
       hurt.push({ id, team: tms[k].name, wk });
@@ -10384,7 +10386,7 @@
     if (fr.week >= fr.schedule.length) frStartPlayoffs();
   }
   // Injury news: anyone on your team, and the other teams' stars
-  const frHurtNews = (games) => games.flatMap((g) => g.hurt || []).filter((h) => h.team === fr.me || frP(h.id).ovr >= 84)
+  const frHurtNews = (games) => (FR_INJURIES ? games : []).flatMap((g) => g.hurt || []).filter((h) => h.team === fr.me || frP(h.id).ovr >= 84)
     .map((h) => `${h.team === fr.me ? "Injury: " : ""}${frP(h.id).name} (${h.team}) is hurt and out ${h.wk} game${h.wk === 1 ? "" : "s"}.`);
   // A week passes: the injured get a game closer to coming back, then this week's new injuries start
   function frHeal() {
@@ -10943,6 +10945,12 @@
   function franchisePage() {
     frLoad();
     frSyncEdits();
+    // Injuries are off: clear any saved from before, and their news lines
+    if (!FR_INJURIES && fr && (Object.keys(fr.inj || {}).length || Object.keys(fr.injNew || {}).length || (fr.news || []).some((n) => / is hurt and out \d+ games?\./.test(n)))) {
+      fr.inj = {}; fr.injNew = {};
+      fr.news = (fr.news || []).filter((n) => !/ is hurt and out \d+ games?\./.test(n));
+      frSave();
+    }
     const head = `
       <header class="fr-head">
         <span class="fr-kick">UFF · Franchise Mode</span>
