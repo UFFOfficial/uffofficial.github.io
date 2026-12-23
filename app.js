@@ -654,7 +654,8 @@
   // Replace only current roster memberships. Do not write to legacy or stat tables.
   if(verifiedRoster){
     for(const t of TEAMS){
-      ROSTERS[t.slug]=new Map(verifiedRoster.teams[t.name].map(n=>[n.toLowerCase(),n]));
+      ROSTERS[t.slug]=new Map(vif (!Array.isArray(verifiedRoster.teams?.[t.name])) continue;
+ROSTERS[t.slug]=new Map(verifiedRoster.teams[t.name].map(n=>[n.toLowerCase(),n]));(n=>[n.toLowerCase(),n]));
       STAFF[t.slug]=new Map(); // staff titles were not included in the role snapshot
       synced.add(t.slug);
       if(ROSTERS[t.slug].size)delete t.disbanded;
