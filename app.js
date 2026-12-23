@@ -2855,6 +2855,23 @@
     return positionOf(r.player, from) === pos;
   }
 
+  // Defensive Back Rating: a transparent 0-100 score for DBs. It intentionally uses
+  // the larger of PBUs and SWATs so the two labels cannot double-count the same breakup.
+  // A player with no defensive production displays 0 rather than an artificial 60.
+  function dbRating(r) {
+    const hasDefense = ["tak", "tfl", "sck", "saf", "int", "pbu", "swat", "pre", "td", "yda", "tda"]
+      .some((k) => Number(r[k]) !== 0);
+    if (!hasDefense) return 0;
+    const raw = 60
+      + 12 * (r.int || 0)
+      + 6 * Math.max(r.pbu || 0, r.swat || 0)
+      + (r.tak || 0)
+      + 6 * (r.td || 0)
+      - 0.25 * (r.yda || 0)
+      - 12 * (r.tda || 0);
+    return Math.round(Math.max(0, Math.min(100, raw)) * 10) / 10;
+  }
+
   // ---- Season leaders & award candidates (from this season's box scores) ----
 
   const fmtPts = (n) => String(Math.round(n * 10) / 10);
@@ -3008,6 +3025,7 @@
     return [...merged.values()]
       .map((r) => {
         if (typeof r.fpts === "number") r.fpts = Math.round(r.fpts * 10) / 10;
+        if (cat.key === "DB") r.dbRtg = dbRating(r);
         if (cat.from === "passing" && r.att) r.cmpPct = ((r.comp / r.att) * 100).toFixed(1);
         if (cat.from === "rushing" && r.att) r.ypc = (r.yds / r.att).toFixed(2);
         return r;
@@ -3815,8 +3833,8 @@
                 <div class="table-scroll">
                   <table class="box-table">
                     <thead><tr><th class="team-col">${BOX[k].label}</th>${BOX[k].cols.map(([h]) => `<th>${h}</th>`).join("")}</tr></thead>
-                    <tbody>${side[k].map((r) => `
-                      <tr><td class="team-col">${playerLink(r.player)}</td>${BOX[k].cols.map(([, f]) => `<td>${(typeof f === "function" ? f(r) : r[f]) ?? "&mdash;"}</td>`).join("")}</tr>`).join("")}
+                      <tbody>${side[k].map((r) => `
+                      <tr><td class="team-col">${playerLink(r.player)}</td>${BOX[k].cols.map(([, f]) => `<td>${(typeof f === "function" ? f(r) : f === "dbRtg" ? dbRating(r) : r[f]) ?? "&mdash;"}</td>`).join("")}</tr>`).join("")}
                     </tbody>
                   </table>
                 </div>`).join("")}
