@@ -653,9 +653,10 @@
   });
   // Replace only current roster memberships. Do not write to legacy or stat tables.
   if(verifiedRoster){
-   if (!Array.isArray(verifiedRoster.teams?.[t.name])) continue;
-ROSTERS[t.slug]=new Map(verifiedRoster.teams[t.name].map(n=>[n.toLowerCase(),n]));
-      STAFF[t.slug]=new Map(); // staff titles were not included in the role snapshot
+    for(const t of TEAMS){
+      if (!Array.isArray(verifiedRoster.teams?.[t.name])) continue;
+      ROSTERS[t.slug]=new Map(verifiedRoster.teams[t.name].map(n=>[n.toLowerCase(),n]));
+      STAFF[t.slug]=new Map();
       synced.add(t.slug);
       if(ROSTERS[t.slug].size)delete t.disbanded;
     }
