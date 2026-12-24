@@ -3907,6 +3907,44 @@
       .reverse();
   }
 
+  // Automatic Player of the Series: add each player's fantasy-weighted production
+  // across every official game in the series. It stays pending until every scheduled
+  // game in that series is final, so an unfinished series cannot crown a winner early.
+  function playerOfSeries(series) {
+    const weeks = LEAGUE.schedule.filter((wk) => Number(wk.series) === Number(series));
+    const games = weeks.flatMap((wk) => wk.games || []).filter((g) => !g.exhibition);
+    if (!games.length) return null;
+    const complete = games.every((g) => Array.isArray(g.score));
+    if (!complete) return { complete: false, games: games.length, played: games.filter((g) => Array.isArray(g.score)).length };
+    const totals = new Map();
+    games.forEach((g) => (g.box || []).forEach((side) =>
+      ["passing", "rushing", "receiving", "defense"].forEach((group) =>
+        (side?.[group] || []).forEach((line) => {
+          if (!line?.player) return;
+          const key = aliasName(line.player).toLowerCase();
+          const p = totals.get(key) || { player: aliasName(line.player), groups: {} };
+          p.groups[group] = addLine(p.groups[group] || { player: p.player }, line);
+          totals.set(key, p);
+        })
+      )
+    ));
+    const ranked = [...totals.values()].map((p) => ({
+      ...p,
+      points: Object.entries(p.groups).reduce((n, [group, row]) => n + fantasyPoints(group, row), 0),
+    })).filter((p) => p.points > 0).sort((a, b) => b.points - a.points || a.player.localeCompare(b.player));
+    if (!ranked.length) return { complete: true, games: games.length, winners: [] };
+    const top = Math.round(ranked[0].points * 10) / 10;
+    return { complete: true, games: games.length, winners: ranked.filter((p) => Math.round(p.points * 10) / 10 === top), points: top };
+  }
+
+  function playerOfSeriesCard(series) {
+    const result = playerOfSeries(series);
+    if (!result) return "";
+    if (!result.complete) return `<div class="card" style="margin:14px 0;padding:16px"><strong>Player of the Series</strong><p class="muted small">Award posts after all ${result.games} official games are final (${result.played}/${result.games} complete).</p></div>`;
+    if (!result.winners.length) return "";
+    return `<div class="card" style="margin:14px 0;padding:16px"><div class="eyebrow">SERIES ${roman(series)} AWARD</div><h2 style="margin:4px 0 2px">Player of the Series</h2><p>${result.winners.map((p) => playerLink(p.player)).join(" &middot; ")}</p><p class="muted small">Best combined official-game production · ${result.points} fantasy points</p></div>`;
+  }
+
   function recapPreviewPage() {
     const g=window.UFF_RECAP_EXAMPLE;
     if(!g)return empty("Preview unavailable","Reload the page.");
@@ -3931,6 +3969,7 @@
       <div class="league-eyebrow">SEASON VIII / GAME CENTER</div>
       ${pageHead("Scores",`Season VIII · ${all.length ? "Game results" : "Preseason"}`)}
       <nav class="division-tabs" aria-label="Score series"><a href="#/scores" class="${!picked?"active":""}">All results</a>${series.map(n=>`<a href="#/scores/${n}" class="${n===picked?"active":""}">Series ${roman(n)}</a>`).join("")}<a href="#/playoff">Playoffs</a><a href="#/bowls">Past bowls</a></nav>
+      ${picked ? playerOfSeriesCard(picked) : ""}
       ${weeks.length?weeks.map(wk=>`<section class="ref-week-scores"><div class="score-week-head"><h2>Week ${wk.week}</h2><span>${wk.games.length} final</span></div><div class="game-grid game-grid--tight">${wk.games.map(g=>gameCard(g)).join("")}</div></section>`).join(""):empty("Season VIII has not started","Scores will appear after the first official game. Explore previous championship results under Past Bowls.")}
     </div>`;
   }
@@ -4226,7 +4265,10 @@
   const adminRole = () => (getAdmin() || {}).role || "admin";
   // Tabs each staff role can use (owner and admin: all of them)
   const STATS_TABS = ["overview", "stats", "pictures", "scores", "playerstats", "positions", "streams", "vods"];
-  const tabAllowed = (k) => (adminRole() === "stats" ? STATS_TABS.includes(k) : k === "staff" ? adminRole() === "owner" : true);
+  const OWNER_ONLY_TABS = new Set(["undo", "backups", "staff"]);
+  const tabAllowed = (k) => OWNER_ONLY_TABS.has(k)
+    ? adminRole() === "owner"
+    : (adminRole() === "stats" ? STATS_TABS.includes(k) : true);
   let adminFlash = "";
   // League auto-login for staff site accounts: off = they pressed Log out, so don't sign them straight back in
   const leagueAuto = { busy: false, error: "", off: false };
@@ -5583,7 +5625,7 @@
           <a class="btn btn-ghost btn-sm" href="#/uff-admin">Admin</a>
         </div>
       </div>` : ""}
-      ${activitySection(25)}`;
+      ${adminRole() === "owner" ? activitySection(25) : ""}`;
   }
 
   function admin() {
@@ -5720,9 +5762,12 @@
   // Seeds 1-6 get a bye; Wild Card 8v9 and 7v10; Quarterfinals 1 v 8/9 winner, 4v5, 2 v 7/10 winner, 3v6;
   // Semifinals, then the United Flag Bowl. Seeds update as games finish.
   const TOP10_PREVIEW = true;
-  // Seeds follow the Power Rankings (the same order as the home page list), skipping disbanded and playoff-ineligible teams
+  // Seeds follow the standings record, with point differential as the tiebreaker.
+  // This keeps the playoff bracket fair: Power Rankings can still be editorial, but
+  // the playoff field and seed numbers are earned on the field.
   function top10Seeds() {
-    return powerRankingOrder().list.filter((t) => !t.disbanded && !playoffOut(t))
+    return [...TEAMS].filter((t) => !t.disbanded && !playoffOut(t)).sort((a, b) =>
+      b.w - a.w || (b.pf - b.pa) - (a.pf - a.pa) || b.pf - a.pf || a.name.localeCompare(b.name))
       .slice(0, 10).map((t) => t.name);
   }
   function top10Bracket(saved) {
@@ -5939,8 +5984,8 @@
       </div>`;
     return `
       <div class="wrap">
-        ${bracketHead(po, po.preview ? `Top 10 teams in the Power Rankings right now · seeds 1–6 get a bye` : `Season ${LEAGUE.season} playoff bracket`)}
-        ${po.preview ? `<p class="muted small">Seeded from the <a class="link" href="#/">Power Rankings</a>; it updates as games finish. <a class="link" href="#/predictions">Make your picks</a> (no account needed).</p>` : ""}
+        ${bracketHead(po, po.preview ? `Top 10 teams in the standings right now · seeds 1–6 get a bye` : `Season ${LEAGUE.season} playoff bracket`)}
+        ${po.preview ? `<p class="muted small">Seeded by record, then point differential; it updates as games finish. <a class="link" href="#/predictions">Make your picks</a> (no account needed).</p>` : ""}
         ${ladderBoard(po.rounds, ladderRows, champ, po.rounds, po.logo)
           || bracketBoard(po, po.rounds, match, champ)}
       </div>`;
@@ -8588,7 +8633,7 @@
           </form>
           ${allTimeSection(name)}
           ${gameLinesSection(name)}` : ""}
-        ${editedNames.length ? `
+        ${adminRole() === "owner" && editedNames.length ? `
           <div class="card admin-card admin-list">
             <div class="admin-subhead admin-subhead--small">Edited by hand (${editedNames.length})</div>
             ${editedNames.map((n) => `<div class="list-row"><span>${playerLink(n)}${statEditStale(n) ? ` <span class="muted small">&middot; out of date, box scores used</span>` : ""}</span><button type="button" class="btn btn-ghost btn-sm" data-stat-load="${esc(n)}">Edit</button></div>`).join("")}
