@@ -1160,3 +1160,21 @@ body[data-page="teams"] #app .team-code { color: var(--uff-gold) !important; }
 }
 .crest-footer-note { color: var(--uff-ink-soft) !important; }
 
+
+/* Final contrast polish: remove the last legacy gray/navy overrides. */
+html body[data-page="stats"] #app .stats-position-tabs {
+  border: 1px solid rgba(162,220,207,.28) !important;
+  background: linear-gradient(110deg, rgba(3,30,32,.96), rgba(13,70,59,.88)) !important;
+}
+html body:not(.is-playoff) #app .uffx-title,
+html body.is-home #app .uffx-title,
+html body[data-page="stats"] #app .page-head h1.uffx-title {
+  color: #fff !important;
+  text-shadow: 0 3px 24px rgba(0,0,0,.55) !important;
+}
+html body[data-page="stats"] #app .statsScope,
+html body[data-page="stats"] #app .statsScope button {
+  background: rgba(5,31,34,.9) !important;
+  color: #e8fbfa !important;
+  border-color: rgba(244,212,119,.4) !important;
+}
