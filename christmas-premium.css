@@ -242,6 +242,13 @@ html body[data-page="home"] .xmas-broadcast-hero::after {
 }
 
 html body[data-page="home"] .xmas-hero-copy { max-width: 700px !important; z-index: 2 !important; }
+html body[data-page="home"] .xmas-hero-crest {
+  display: block !important;
+  width: clamp(68px, 8vw, 104px) !important;
+  height: auto !important;
+  margin: 0 0 18px !important;
+  filter: drop-shadow(0 0 2px #fff) drop-shadow(0 0 18px rgba(241, 200, 106, .52)) !important;
+}
 html body[data-page="home"] .xmas-hero-kicker {
   display: inline-flex !important;
   align-items: center !important;
@@ -460,6 +467,7 @@ html body[data-page="stats"] #app table tbody tr:nth-child(3) td { box-shadow: i
   html body[data-page] .page-head { min-height: 150px !important; padding: 24px 20px !important; }
   html body[data-page] .page-head h1 { font-size: 46px !important; }
   html body[data-page="home"] .xmas-broadcast-hero { min-height: 700px !important; margin: 0 -12px !important; }
+  html body[data-page="home"] .xmas-hero-crest { width: 68px !important; margin-bottom: 14px !important; }
   html body[data-page="home"] .xmas-hero-meta span { min-width: 0 !important; flex: 1 1 30% !important; }
   html body[data-page="home"] .xmas-hero-meta span strong { font-size: 23px !important; }
   html body[data-page="home"] .xmas-broadcast-hero::after { display: none !important; }
@@ -472,4 +480,3 @@ html body[data-page="stats"] #app table tbody tr:nth-child(3) td { box-shadow: i
   html body[data-page] *::before,
   html body[data-page] *::after { animation-duration: .001ms !important; transition-duration: .001ms !important; }
 }
-
