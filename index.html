@@ -130,9 +130,11 @@ body[data-page="teams"] .franchise-v26{max-width:1300px;color:#fff}.franchise-v2
 <body>
   <script>
     (function () {
-      var preview = false;
-      try { preview = sessionStorage.getItem('uff-maintenance-preview') === '1'; } catch (_) {}
+      // Public reopen: the finished site is visible by default. Append
+      // ?maintenance=1 to restore the reversible construction screen.
+      var preview = true;
       var params = new URLSearchParams(location.search);
+      if (params.get('maintenance') === '1') preview = false;
       if (params.get('uffPreview') === 'coaserh-uff-construction-2026') {
         preview = true;
         try { sessionStorage.setItem('uff-maintenance-preview', '1'); } catch (_) {}
