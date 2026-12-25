@@ -118,6 +118,8 @@
       SAVED = { ...SAVED, ...JSON.parse(savedText) };
     }
   } catch (e) {}
+  // Static season honors are the fallback; staff/API data wins when it has a replacement.
+  SAVED.allFlag = { ...(LEAGUE.allFlagTeams || {}), ...(SAVED.allFlag || {}) };
   // Old teams' logos set on Admin -> Team Hall of Fame win over data.js pastTeams (whose files may be missing)
   if (SAVED.pastLogos && typeof SAVED.pastLogos === "object") LEAGUE.pastTeams = { ...(LEAGUE.pastTeams || {}), ...SAVED.pastLogos };
 
@@ -3423,12 +3425,14 @@
     const w = typeof raw === "string" && raw !== "N/A" ? { player: raw } : raw;
     const t = w && w.team && TEAMS.find((x) => x.name === w.team);
     const title = w && (w.player || w.team);
-    const sub = w && (w.player ? w.team : w.record ? `${w.record} record` : "");
+    const sub = w && (w.player ? (w.note || w.team) : w.record ? `${w.record} record` : "");
     return `
       <div class="card award-card ${a.featured ? "featured" : ""}">
         ${head}
         ${raw === "N/A"
           ? `<p class="award-empty">Not awarded</p>`
+          : raw === "AWAITING"
+          ? `<p class="award-empty">Awaiting selection</p>`
           : w
           ? `<div class="award-winner">
               ${t ? teamLogo(t, "md") : w && w.team && Object.keys(LEAGUE.pastTeams || {}).some((n) => n.toLowerCase() === w.team.toLowerCase()) ? anyTeamLogo(w.team, "md") : ""}
