@@ -1,0 +1,176 @@
+/* UFF holiday theme — seasonal styling only; league data and layout stay unchanged. */
+:root {
+  --uff-xmas-red: #c3203b;
+  --uff-xmas-red-dark: #8e1730;
+  --uff-xmas-green: #176347;
+  --uff-xmas-green-dark: #082c25;
+  --uff-xmas-gold: #f2c85b;
+  --uff-xmas-snow: #f8fbff;
+}
+
+html {
+  background: var(--uff-xmas-green-dark) !important;
+}
+
+/* A quiet evergreen background with drifting snow dots. */
+body:not(.is-playoff),
+body[data-page]:not(.is-playoff),
+body.is-home[data-page] {
+  background-color: var(--uff-xmas-green-dark) !important;
+  background-image:
+    radial-gradient(circle at 12% 10%, rgba(255,255,255,.14) 0 1px, transparent 2px),
+    radial-gradient(circle at 78% 22%, rgba(255,255,255,.12) 0 1px, transparent 2px),
+    radial-gradient(circle at 35% 82%, rgba(255,255,255,.11) 0 1px, transparent 2px),
+    radial-gradient(ellipse at 15% 0%, #174f40 0%, transparent 48%),
+    radial-gradient(ellipse at 100% 20%, #5b1b31 0%, transparent 42%),
+    linear-gradient(145deg, #061d1a 0%, #0b3028 48%, #172039 100%) !important;
+  background-attachment: fixed !important;
+}
+
+body::before {
+  content: "";
+  position: fixed;
+  inset: -20px 0 0;
+  z-index: 1;
+  pointer-events: none;
+  opacity: .35;
+  background-image:
+    radial-gradient(circle, rgba(255,255,255,.9) 0 1px, transparent 1.8px),
+    radial-gradient(circle, rgba(255,255,255,.65) 0 1px, transparent 1.8px),
+    radial-gradient(circle, rgba(242,200,91,.7) 0 1px, transparent 1.9px);
+  background-size: 91px 117px, 137px 163px, 181px 211px;
+  background-position: 12px -30px, 44px -80px, 80px -120px;
+  animation: uffHolidaySnow 24s linear infinite;
+}
+
+@keyframes uffHolidaySnow {
+  to { background-position: 60px 210px, 6px 250px, 140px 300px; }
+}
+
+#app, .site-head, footer { position: relative; z-index: 2; }
+
+/* Evergreen header, red/gold trim, and little holiday lights. */
+body:not(.is-playoff) .site-head,
+body.is-home .site-head {
+  color: var(--uff-xmas-snow) !important;
+  background:
+    linear-gradient(115deg, rgba(5,35,29,.98), rgba(20,77,57,.96) 58%, rgba(119,22,45,.96)) !important;
+  border-bottom: 3px solid var(--uff-xmas-gold) !important;
+  box-shadow: 0 6px 24px rgba(0,0,0,.24);
+}
+
+.site-head::before {
+  content: "";
+  position: absolute;
+  left: 0;
+  right: 0;
+  bottom: -7px;
+  height: 7px;
+  pointer-events: none;
+  background:
+    radial-gradient(circle at 8px 3px, #f2c85b 0 3px, transparent 3.8px) 0 0/42px 7px repeat-x,
+    radial-gradient(circle at 29px 4px, #ef6d7e 0 3px, transparent 3.8px) 0 0/42px 7px repeat-x,
+    linear-gradient(90deg, #f2c85b, #f2c85b) 0 6px/100% 1px no-repeat;
+}
+
+.brand-name { text-shadow: 0 2px 12px rgba(0,0,0,.28); }
+.topnav a.active::after { background: var(--uff-xmas-gold) !important; }
+.topnav a:hover, .topnav a.active { color: #fff !important; }
+.menu-ico { border-color: rgba(242,200,91,.85) !important; }
+.menu-btn:hover .menu-ico, .menu-btn[aria-expanded="true"] .menu-ico,
+.head-login:hover, .head-login.active {
+  background: var(--uff-xmas-red) !important;
+  border-color: var(--uff-xmas-red) !important;
+  color: #fff !important;
+}
+
+/* Holiday palette for headings, buttons, links, tabs, and panels. */
+body:not(.is-playoff) h1,
+body:not(.is-playoff) h2,
+body:not(.is-playoff) h3,
+body:not(.is-playoff) h4 { color: var(--uff-xmas-snow) !important; }
+
+body:not(.is-playoff) .page-head,
+body:not(.is-playoff) .section-head { border-color: rgba(242,200,91,.42) !important; }
+body:not(.is-playoff) .page-head { border-bottom: 2px solid rgba(242,200,91,.68) !important; }
+
+body:not(.is-playoff) .card,
+body:not(.is-playoff) .hx-panel,
+body:not(.is-playoff) .feed-section,
+body:not(.is-playoff) .uff-wire,
+body:not(.is-playoff) .empty {
+  background: rgba(7,31,28,.88) !important;
+  border-color: rgba(242,200,91,.27) !important;
+  box-shadow: 0 8px 24px rgba(0,0,0,.16);
+}
+
+body:not(.is-playoff) .btn-primary,
+body:not(.is-playoff) .btn-primary:hover,
+body:not(.is-playoff) .pill,
+body:not(.is-playoff) .active {
+  background: var(--uff-xmas-red) !important;
+  border-color: var(--uff-xmas-red) !important;
+  color: #fff !important;
+}
+
+body:not(.is-playoff) .btn-ghost:hover,
+body:not(.is-playoff) .division-tabs a:hover,
+body:not(.is-playoff) .segmented a:hover {
+  background: rgba(23,99,71,.8) !important;
+  border-color: var(--uff-xmas-gold) !important;
+  color: #fff !important;
+}
+
+body:not(.is-playoff) a,
+body:not(.is-playoff) .link { color: #f3d37b; }
+body:not(.is-playoff) a:hover,
+body:not(.is-playoff) .link:hover { color: #fff3c8; }
+
+/* Home masthead becomes a Christmas-night banner. */
+.uff-front .uff-news-mast,
+.uff-front .hero {
+  background:
+    radial-gradient(circle at 84% 18%, rgba(242,200,91,.18), transparent 28%),
+    linear-gradient(120deg, #082f28 0%, #145b43 58%, #7a1c36 100%) !important;
+  border-left-color: var(--uff-xmas-red) !important;
+  border-bottom-color: var(--uff-xmas-gold) !important;
+}
+.uff-front .uff-news-mast::after {
+  content: "🎄  HOLIDAY EDITION  •  UFF";
+  display: block;
+  margin-top: 10px;
+  color: #f6d778;
+  font-size: 11px;
+  font-weight: 800;
+  letter-spacing: .14em;
+}
+
+/* Tables keep their readability while picking up red/green/gold accents. */
+body:not(.is-playoff) table thead th {
+  background: #0b3e31 !important;
+  border-bottom-color: var(--uff-xmas-gold) !important;
+  color: #fff !important;
+}
+body:not(.is-playoff) table tbody tr:nth-child(even) td { background: rgba(255,255,255,.035) !important; }
+body:not(.is-playoff) table tbody tr:hover td { background: rgba(195,32,59,.13) !important; }
+body:not(.is-playoff) table tbody td.sorted { background: rgba(195,32,59,.2) !important; }
+
+/* Make the footer feel like a small holiday sign-off. */
+body:not(.is-playoff) footer {
+  border-top: 3px solid var(--uff-xmas-red) !important;
+  background: linear-gradient(120deg, #061d1a, #0d4635 58%, #52182d) !important;
+}
+.crest-footer-note::after {
+  content: "  •  ❄️ HOLIDAY SEASON";
+  color: var(--uff-xmas-gold);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  body::before { animation: none; }
+}
+
+@media (max-width: 760px) {
+  body::before { opacity: .22; }
+  .site-head::before { bottom: -6px; }
+  .uff-front .uff-news-mast::after { font-size: 9px; letter-spacing: .1em; }
+}
