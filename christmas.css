@@ -1178,3 +1178,7 @@ html body[data-page="stats"] #app .statsScope button {
   color: #e8fbfa !important;
   border-color: rgba(244,212,119,.4) !important;
 }
+
+Traceback (most recent call last):
+  File "<stdin>", line 4, in <module>
+ValueError: substring not found
