@@ -143,7 +143,66 @@ const LEAGUE = {
     hideMedia: ["twitch.tv/videos/2900293561"]
   },
   // Team codes used in All-Flag posts (":SIN:") -> team name, for the logo. Current teams' codes work automatically.
-  allFlagTeamCodes: { SIN: "Sinaloa Red Devils", SAV: "Savannah Raiders", SAL: "Salem Snowhawks", SHI: "Shiroishi Samurai" },
+  allFlagTeamCodes: {
+    SIN: "Sinaloa Red Devils", SAV: "Savannah Raiders", SAL: "Salem Snowhawks", SHI: "Shiroishi Samurai",
+    NY: "New York Dragons", NYD: "New York Dragons", OBS: "Obsidian Bay Orcas", OBO: "Obsidian Bay Orcas",
+    HIGH: "Highridge Huskies", HRH: "Highridge Huskies", TREN: "Trenton Turks",
+    KY: "Key West Flamingos", KWF: "Key West Flamingos", JAX: "Jacksonville Dolphins",
+    BAL: "Baltimore Bluejays", IND: "Indiana Vipers", KCJ: "Kansas City Jazz",
+    LVJ: "Las Vegas Jackals", SAV: "Savannah Raiders", SJS: "San Jose Scarecrows"
+  },
+  // Season 8 All-Flag selections entered from the official league post.
+  allFlagTeams: {
+    8: [
+      { tier: 1, side: "offense", pos: "QB", player: "wery", team: "JAX" },
+      { tier: 1, side: "offense", pos: "RB", player: "hrupt", team: "LVJ" },
+      { tier: 1, side: "offense", pos: "TE", player: "08pnx", team: "KCJ" },
+      { tier: 1, side: "offense", pos: "WR", player: "Rekid", team: "LVJ" },
+      { tier: 1, side: "offense", pos: "WR", player: "Underhell", team: "NYD" },
+      { tier: 1, side: "offense", pos: "WR", player: "915qo", team: "KWF" },
+      { tier: 1, side: "offense", pos: "WR", player: "Kamil08", team: "NYD" },
+      { tier: 1, side: "offense", pos: "WR", player: "Yavientt", team: "OBO" },
+      { tier: 1, side: "defense", pos: "DB", player: "coaserh", team: "NYD" },
+      { tier: 1, side: "defense", pos: "DB", player: "safetyfundss", team: "JAX" },
+      { tier: 1, side: "defense", pos: "DB", player: "breakxu", team: "TREN" },
+      { tier: 1, side: "defense", pos: "DB", player: "keyon", team: "OBO" },
+      { tier: 1, side: "defense", pos: "DB", player: "hrupt", team: "LVJ" },
+      { tier: 1, side: "defense", pos: "LB", player: "knql", team: "TREN" },
+      { tier: 1, side: "defense", pos: "DE", player: "xtenoke", team: "LVJ" },
+
+      { tier: 2, side: "offense", pos: "QB", player: "biglester1", team: "OBO" },
+      { tier: 2, side: "offense", pos: "RB", player: "zmpn", team: "SJS" },
+      { tier: 2, side: "offense", pos: "TE", player: "cartiergiane", team: "OBO" },
+      { tier: 2, side: "offense", pos: "WR", player: "kevskiiiii", team: "TREN" },
+      { tier: 2, side: "offense", pos: "WR", player: "GalanBlox2", team: "KWF" },
+      { tier: 2, side: "offense", pos: "WR", player: "BIGJUSTICE_BOOM", team: "LVJ" },
+      { tier: 2, side: "offense", pos: "WR", player: "wvt1", team: "JAX" },
+      { tier: 2, side: "offense", pos: "WR", player: "keyon", team: "OBO" },
+      { tier: 2, side: "defense", pos: "DB", player: "AidenXII", team: "LVJ" },
+      { tier: 2, side: "defense", pos: "DB", player: "uufaalllen", team: "OBO" },
+      { tier: 2, side: "defense", pos: "DB", player: "Rekid", team: "LVJ" },
+      { tier: 2, side: "defense", pos: "DB", player: "DudleyBruno12", team: "TREN" },
+      { tier: 2, side: "defense", pos: "DB", player: "hustletill1sweat", team: "JAX" },
+      { tier: 2, side: "defense", pos: "LB", player: "infillin", team: "BAL" },
+      { tier: 2, side: "defense", pos: "DE", player: "cartiergiane", team: "OBO" },
+
+      { tier: 3, side: "offense", pos: "QB", player: "hrupt", team: "LVJ" },
+      { tier: 3, side: "offense", pos: "RB", player: "breakxu", team: "TREN" },
+      { tier: 3, side: "offense", pos: "WR", player: "micahi111223", team: "HRH" },
+      { tier: 3, side: "offense", pos: "WR", player: "Wenss", team: "SJS" },
+      { tier: 3, side: "offense", pos: "WR", player: "coaserh", team: "NYD" },
+      { tier: 3, side: "offense", pos: "WR", player: "mr_devy1122", team: "TREN" },
+      { tier: 3, side: "offense", pos: "WR", player: "stunaaaaaaaaaaa", team: "SAV" },
+      { tier: 3, side: "offense", pos: "TE", player: "readmylovenote", team: "KWF" },
+      { tier: 3, side: "defense", pos: "DB", player: "dracodemonedward", team: "SAV" },
+      { tier: 3, side: "defense", pos: "DB", player: "xJupp", team: "NYD" },
+      { tier: 3, side: "defense", pos: "DB", player: "vbop", team: "OBO" },
+      { tier: 3, side: "defense", pos: "DB", player: "Pacabilly", team: "SAV" },
+      { tier: 3, side: "defense", pos: "DB", player: "afformations", team: "NYD" },
+      { tier: 3, side: "defense", pos: "LB", player: "JvkeThingz", team: "NYD" },
+      { tier: 3, side: "defense", pos: "DE", player: "MrDuck1218", team: "IND" }
+    ]
+  },
   // Awards shown on the Awards page. featured: true = big card in the top row.
   awards: [
     { code: "MVP", name: "Most Valuable Player", featured: true },
@@ -223,7 +282,24 @@ const LEAGUE = {
       COTY: ["n4w", "coaserh", "Descended", "elim", "ewikoro", "fraeology", "hurdle", "lord 9", "kuaz",
         "lynnvxd", "Omar", "xjupp", "romance", "sinsession", "splndd", "ty balla", "uufaailen"]
     },
-    7: {}
+    7: {},
+    8: {
+      MVP: { player: "biglester1", team: "Obsidian Bay Orcas" },
+      OPOTY: { player: "wery", team: "Jacksonville Dolphins", note: "TEAM HOF" },
+      DPOTY: { player: "safetyfundds", team: "Jacksonville Dolphins" },
+      MIPOTY: { player: "lighttexe", team: "Key West Flamingos" },
+      QBOTY: { player: "hrupt", team: "Las Vegas Jackals" },
+      TEOTY: { player: "cartiergiane", team: "Obsidian Bay Orcas" },
+      WROTY: { player: "rekid", team: "Las Vegas Jackals" },
+      DBOTY: { player: "coaserh", team: "New York Dragons" },
+      LBOTY: { player: "breakxu", team: "Trenton Turks" },
+      DEOTY: { player: "xTenoke", team: "Las Vegas Jackals" },
+      RBOTY: { player: "mau", team: "San Jose Scarecrows" },
+      ROTY: { player: "safetyfundds", team: "Jacksonville Dolphins" },
+      HCOTY: ["hrupt", "xTenoke"],
+      EOTY: { player: "coaserh", team: "New York Dragons" },
+      TOTY: "AWAITING"
+    }
   },
   // Stats page. Season stats add up automatically from the box scores of final games.
   // `from` = which box score section feeds the tab; `pos` = only players at that position.
