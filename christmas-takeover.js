@@ -26,7 +26,9 @@
   }
 
   function addIntro() {
-    if (reduced || sessionStorage.getItem('uff-xmas-intro-seen') === '1' || document.querySelector('.xmas-intro')) return;
+    let seen = false;
+    try { seen = sessionStorage.getItem('uff-xmas-intro-seen') === '1'; } catch (_) { /* storage may be blocked */ }
+    if (reduced || seen || document.querySelector('.xmas-intro')) return;
     const intro = document.createElement('section');
     intro.className = 'xmas-intro';
     intro.setAttribute('role', 'dialog');
@@ -40,8 +42,9 @@
       </div>
       <button class="xmas-intro__skip" type="button">Skip intro</button>`;
     const close = () => {
-      sessionStorage.setItem('uff-xmas-intro-seen', '1');
-      intro.remove();
+      try { sessionStorage.setItem('uff-xmas-intro-seen', '1'); } catch (_) { /* best effort */ }
+      if (intro.isConnected) intro.remove();
+      document.documentElement.classList.remove('uff-intro-open');
     };
     intro.querySelector('.xmas-intro__skip').addEventListener('click', close);
     document.body.appendChild(intro);
@@ -100,6 +103,8 @@
   }
 
   function start() {
+    const themeLink = document.querySelector('link[data-xmas-takeover]');
+    if (themeLink) themeLink.disabled = false;
     refresh();
     // Let the existing router paint the league first. The takeover intro is
     // then layered over a real page instead of racing the async data bootstrap.
@@ -114,3 +119,4 @@
   if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', start, { once: true });
   else start();
 })();
+
