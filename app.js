@@ -1740,6 +1740,19 @@
     const list = [...TEAMS].filter((t) => !t.disbanded).sort((a, b) => a.name.localeCompare(b.name));
     return fxArrows(`<nav class="fx-chips" aria-label="Teams" data-fx-scroll>${list.map((t) => `<a href="#/teams/${t.slug}" title="${esc(t.name)}">${teamLogo(t)}<span>${esc(t.code || shortName(t.name))}</span></a>`).join("")}<a class="fx-chip-more" href="#/teams">All teams</a></nav>`, "fx-arrowed--chips");
   }
+  function fxHolidayRail() {
+    const stations = [
+      ["🎄", "Game Night", "Scores & schedule", "#/scores"],
+      ["🏆", "Awards Hall", "Season honors", "#/awards"],
+      ["⭐", "All-Flag", "First-team picks", "#/allflag"],
+      ["❄", "Road to Bowl", "Playoff bracket", "#/playoff"],
+      ["🎁", "UFF Store", "Official gamepasses", "#/shop"]
+    ];
+    return `<nav class="uff-holiday-rail" aria-label="Holiday league channels">
+      <div class="rail-intro"><span class="rail-kicker">UFF WINTER HUB</span><strong class="rail-title">Holiday season headquarters</strong><small>Every league page, one festive night.</small></div>
+      ${stations.map(([iconText, title, sub, href]) => `<a href="${href}"><strong>${iconText} ${title}</strong><small>${sub}</small></a>`).join("")}
+    </nav>`;
+  }
   // A sideways-scrolling row with back / forward arrows on its ends (each shows only when there's more that way)
   const FX_CHEVRON = `<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 5l7 7-7 7" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"/></svg>`;
   const fxArrows = (inner, cls = "") => `<div class="fx-arrowed ${cls}">
@@ -1830,6 +1843,7 @@
       <div class="home fx-home"><div class="fx-wrap">
         ${fxScores(games)}
         ${fxChips()}
+        ${fxHolidayRail()}
         <div class="fx-grid">
           <div class="fx-main">
             <section class="fx-sec">${fxHead("Featured stories", "#/news", "More news")}${fxFeatured(stories.slice(0, 6))}</section>
@@ -2917,7 +2931,7 @@
                 <div class="cand-row">
                   <span class="cand-rank">${i + 1}</span>
                   ${t ? teamLogo(t) : `<img class="team-logo" src="logo.png" alt="">`}
-                  <span class="cand-name">${playerLink(p.player)}</span>
+                  ${playerArt(p.player)}<span class="cand-name">${playerLink(p.player)}</span>
                   <span class="cand-pts">${fmtPts(p.pts)}</span><span class="muted small">fpts</span>
                 </div>`;
             }).join("") : `<p class="cand-empty">No stats yet</p>`}
@@ -3417,7 +3431,7 @@
       <div class="card award-card ${a.featured ? "featured" : ""}">
         ${head}
         <ul class="winner-list">
-          ${[...counts].map(([n, c]) => `<li>${playerLink(n)}${c > 1 ? `<span class="win-count">&times;${c}</span>` : ""}</li>`).join("")}
+          ${[...counts].map(([n, c]) => `<li>${playerArt(n)}${playerLink(n)}${c > 1 ? `<span class="win-count">&times;${c}</span>` : ""}</li>`).join("")}
         </ul>
       </div>`;
     }
@@ -3435,6 +3449,7 @@
           ? `<p class="award-empty">Awaiting selection</p>`
           : w
           ? `<div class="award-winner">
+              ${w.player ? playerArt(w.player) : ""}
               ${t ? teamLogo(t, "md") : w && w.team && Object.keys(LEAGUE.pastTeams || {}).some((n) => n.toLowerCase() === w.team.toLowerCase()) ? anyTeamLogo(w.team, "md") : ""}
               <div>
                 <div class="winner-name">${w.player ? playerLink(w.player) : title}</div>
