@@ -510,3 +510,60 @@ body[data-page]:not([data-page="playoff"]) footer::before {
   body[data-page="home"] .uff-front::before { right: -12px; top: 86px; font-size: 120px; }
   body[data-page="home"] .uff-front .uff-news-mast::before { font-size: 13px; }
 }
+
+/* High-specificity finish: the base crest stylesheet has a few white news
+   surfaces, so these rules make the Christmas skin consistent there too. */
+html body[data-page] {
+  background: #061d1a !important;
+  background-image:
+    radial-gradient(ellipse at 15% 0%, #174f40 0%, transparent 48%),
+    radial-gradient(ellipse at 100% 20%, #5b1b31 0%, transparent 42%),
+    linear-gradient(145deg, #061d1a 0%, #0b3028 48%, #172039 100%) !important;
+}
+html body[data-page] .main,
+html body[data-page] #app,
+html body[data-page] .wrap,
+html body[data-page] .dashboard-wrap,
+html body[data-page] .uff-front {
+  background: transparent !important;
+}
+html body[data-page] .site-head {
+  background:
+    repeating-linear-gradient(135deg, rgba(255,255,255,.045) 0 2px, transparent 2px 16px),
+    linear-gradient(115deg, #041e19 0%, #0d513c 58%, #741a35 100%) !important;
+  border-bottom: 3px solid var(--uff-xmas-gold) !important;
+}
+html body[data-page] #app :is(.nw-lead, .nw-box, .nw-card, .nw-river, .nw-empty, .nw-debate, .nw-nets) {
+  background: linear-gradient(145deg, rgba(10,52,42,.96), rgba(5,28,26,.96)) !important;
+  color: #f8fbff !important;
+  border: 1px solid rgba(242,200,91,.42) !important;
+  box-shadow: 0 12px 32px rgba(0,0,0,.24), inset 0 1px 0 rgba(255,255,255,.08) !important;
+}
+html body[data-page] #app :is(.nw-lead h2, .nw-card h3, .nw-row h3, .nw-box h2, .nw-h, .nw-lead p, .nw-card p, .nw-row p, .nw-empty p) {
+  color: #f8fbff !important;
+}
+html body[data-page] #app :is(.nw-tabs, .nw-heads li + li, .nw-row + .nw-row) {
+  border-color: rgba(242,200,91,.28) !important;
+}
+html body[data-page] #app :is(.nw-debate li, .nw-net) {
+  background: rgba(255,255,255,.09) !important;
+  color: #fff !important;
+  border: 1px solid rgba(242,200,91,.18);
+}
+html body[data-page] #app :is(.nw-heads li a, .nw-net, .nw-net strong, .nw-net small, .nw-debate-on, .nw-debate-on a) {
+  color: #f8fbff !important;
+}
+html body[data-page] #app :is(.nw-meta, .nw-meta time) { color: #f2d27b !important; }
+html body[data-page] #app .nw-empty { min-height: 180px; display: grid; place-items: center; }
+html body[data-page] #app :is(.table-card, .list-card, .player-section) {
+  background: linear-gradient(145deg, rgba(10,52,42,.96), rgba(5,28,26,.96)) !important;
+  color: #f8fbff !important;
+  border-color: rgba(242,200,91,.42) !important;
+}
+html body[data-page] #app :is(.table-card, .list-card, .player-section) :is(h2, h3, .muted, p, a) {
+  color: #f8fbff !important;
+}
+html body[data-page] .page-head h1,
+html body[data-page] .page-head p,
+html body[data-page] .section-head h2,
+html body[data-page] .section-head .muted { color: #f8fbff !important; }
