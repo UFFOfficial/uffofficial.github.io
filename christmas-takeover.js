@@ -3,6 +3,26 @@
 
   const reduced = window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
   const route = () => (location.hash || '#/').replace(/^#\/?/, '').split('/')[0] || 'home';
+  const themeLink = () => document.querySelector('link[data-xmas-takeover]');
+  const readThemePreference = () => {
+    try { return localStorage.getItem('uff-xmas-theme') !== 'off'; } catch (_) { return true; }
+  };
+  const writeThemePreference = (enabled) => {
+    try { localStorage.setItem('uff-xmas-theme', enabled ? 'on' : 'off'); } catch (_) { /* best effort */ }
+  };
+
+  function removeEventLayers() {
+    document.querySelectorAll('.xmas-snow-layer, .xmas-intro, .xmas-broadcast-hero').forEach((el) => el.remove());
+    document.documentElement.classList.remove('uff-intro-open');
+  }
+
+  function setThemeEnabled(enabled) {
+    const link = themeLink();
+    if (link) link.disabled = !enabled;
+    document.body.setAttribute('data-christmas', enabled ? 'on' : 'off');
+    if (!enabled) removeEventLayers();
+    return enabled;
+  }
 
   function addSnow() {
     if (document.querySelector('.xmas-snow-layer')) return;
@@ -71,12 +91,12 @@
       event.currentTarget.setAttribute('aria-pressed', hidden ? 'false' : 'true');
     });
     tools.querySelector('[data-xmas-theme]').addEventListener('click', () => {
-      const off = document.body.getAttribute('data-christmas') === 'off';
-      document.body.setAttribute('data-christmas', off ? 'on' : 'off');
-      localStorage.setItem('uff-xmas-theme', off ? 'on' : 'off');
+      const enabled = document.body.getAttribute('data-christmas') !== 'off';
+      setThemeEnabled(!enabled);
+      writeThemePreference(!enabled);
+      if (!enabled) window.setTimeout(refresh, 0);
     });
-    const saved = localStorage.getItem('uff-xmas-theme');
-    if (saved === 'off') document.body.setAttribute('data-christmas', 'off');
+    tools.querySelector('[data-xmas-theme]').setAttribute('aria-pressed', readThemePreference() ? 'true' : 'false');
   }
 
   function addHero() {
@@ -97,18 +117,19 @@
   }
 
   function refresh() {
-    addSnow();
     addControls();
+    if (document.body.getAttribute('data-christmas') === 'off') return removeEventLayers();
+    addSnow();
     addHero();
   }
 
   function start() {
-    const themeLink = document.querySelector('link[data-xmas-takeover]');
-    if (themeLink) themeLink.disabled = false;
+    const enabled = readThemePreference();
+    setThemeEnabled(enabled);
     refresh();
     // Let the existing router paint the league first. The takeover intro is
     // then layered over a real page instead of racing the async data bootstrap.
-    window.setTimeout(addIntro, 1200);
+    if (enabled) window.setTimeout(addIntro, 1200);
     window.addEventListener('hashchange', () => window.setTimeout(refresh, 80));
     const observer = new MutationObserver(() => {
       if (!document.querySelector('.xmas-event-tools') || (route() === 'home' && !document.querySelector('.xmas-broadcast-hero'))) refresh();
