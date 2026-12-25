@@ -123,8 +123,42 @@ body[data-page="teams"] .franchise-v26{max-width:1300px;color:#fff}.franchise-v2
   <link rel="stylesheet" href="christmas.css?v=christmas-14">
   <!-- Keep the event layer disabled until its bootstrap succeeds. If the
        takeover script fails, the original UFF application still renders. -->
-  <link rel="stylesheet" href="christmas-takeover.css?v=takeover-7" data-xmas-takeover disabled></head>
+  <link rel="stylesheet" href="christmas-takeover.css?v=takeover-7" data-xmas-takeover disabled>
+  <link rel="stylesheet" href="christmas-premium.css?v=premium-1" data-xmas-takeover disabled>
+  <link rel="stylesheet" href="maintenance.css?v=maintenance-1">
+</head>
 <body>
+  <script>
+    (function () {
+      var preview = false;
+      try { preview = sessionStorage.getItem('uff-maintenance-preview') === '1'; } catch (_) {}
+      var params = new URLSearchParams(location.search);
+      if (params.get('uffPreview') === 'coaserh-uff-construction-2026') {
+        preview = true;
+        try { sessionStorage.setItem('uff-maintenance-preview', '1'); } catch (_) {}
+      }
+      document.documentElement.classList.toggle('uff-maintenance-mode', !preview);
+      document.documentElement.classList.toggle('uff-maintenance-preview', preview);
+      window.__UFF_MAINTENANCE_PREVIEW__ = preview;
+    }());
+  </script>
+  <section id="uff-maintenance" aria-label="UFF website construction notice">
+    <div class="maintenance-lights" aria-hidden="true"><span></span><span></span><span></span><span></span></div>
+    <div class="maintenance-garland" aria-hidden="true"><i></i><i></i><i></i><i></i><i></i><i></i></div>
+    <div class="maintenance-snow" aria-hidden="true"></div>
+    <div class="maintenance-card">
+      <img class="maintenance-logo" src="logo-main.png" alt="United Flag Football">
+      <div class="maintenance-kicker">UNITED FLAG FOOTBALL</div>
+      <h1>WEBSITE<br>UNDER<br>CONSTRUCTION</h1>
+      <div class="maintenance-rule" aria-hidden="true"></div>
+      <p>The official United Flag Football website is temporarily unavailable as we work on a major Christmas transformation.</p>
+      <p>We’re preparing an entirely new visual experience, featuring redesigned pages, enhanced graphics, exclusive Christmas features, and significant improvements across the platform.</p>
+      <p>We appreciate your patience while construction is underway. The website will reopen once the transformation is complete.</p>
+      <div class="maintenance-indicator"><b aria-hidden="true"></b> TRANSFORMATION IN PROGRESS</div>
+      <div class="maintenance-build" aria-label="Construction in progress"><span></span><span></span><span></span><span></span><span></span></div>
+      <p class="maintenance-byline">Something special is coming.<br><br>Posted by coaserh | United Flag Football Administration</p>
+    </div>
+  </section>
   <script src="art-fallback.js?v=crest-2"></script>
   <header class="site-head" id="siteHead">
     <div class="site-head-in">
@@ -170,6 +204,7 @@ body[data-page="teams"] .franchise-v26{max-width:1300px;color:#fff}.franchise-v2
   <nav class="uff-bottom-nav" id="bottomNav" aria-label="Mobile navigation"></nav>
   <noscript>Enable JavaScript to view the UFF archive.</noscript>
 
+  <script src="maintenance.js?v=maintenance-1"></script>
   <script src="data.js?v=fx-27"></script>
   <script src="stats-alltime.js?v=redesign-5"></script>
   <script src="stats-alltime-base.js?v=redesign-5"></script>
