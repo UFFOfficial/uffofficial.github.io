@@ -44,7 +44,9 @@ html body[data-page][data-christmas="off"] .xmas-garland { display: none !import
 /* Header / navigation: broadcast control bar, not a generic colored strip. */
 html body[data-page] .site-head,
 html body[data-page] #siteHead {
-  position: sticky !important;
+  /* Preserve the existing desktop sports-network shell. A sticky full-height
+     rail stays in normal flow and pushes #app below the viewport. */
+  position: relative !important;
   top: 0 !important;
   z-index: 20 !important;
   background: rgba(5,10,17,.9) !important;
@@ -53,6 +55,42 @@ html body[data-page] #siteHead {
   backdrop-filter: blur(18px) saturate(1.15) !important;
 }
 html body[data-page] .site-head-in { min-height: 72px !important; }
+
+/* The base site turns the header into a fixed left rail at desktop widths.
+   Keep that geometry intact while changing only its visual treatment. */
+@media (min-width: 1200px) {
+  html body[data-page] {
+    padding-left: var(--fx-side, 176px) !important;
+  }
+  html body[data-page] #siteHead,
+  html body[data-page] .site-head {
+    position: fixed !important;
+    inset: 0 auto 0 0 !important;
+    width: var(--fx-side, 176px) !important;
+    height: 100vh !important;
+    margin: 0 !important;
+    border-right: 1px solid rgba(228,187,85,.42) !important;
+    border-bottom: 0 !important;
+    overflow-y: auto !important;
+  }
+  html body[data-page] #siteHead .site-head-in,
+  html body[data-page] .site-head .site-head-in {
+    min-height: 100% !important;
+    height: 100% !important;
+  }
+}
+
+@media (max-width: 1199px) {
+  html body[data-page] { padding-left: 0 !important; }
+  html body[data-page] #siteHead,
+  html body[data-page] .site-head {
+    position: relative !important;
+    inset: auto !important;
+    width: auto !important;
+    height: auto !important;
+    overflow: visible !important;
+  }
+}
 html body[data-page] .brand-name { color: #fff !important; font-family: var(--x-display) !important; letter-spacing: .08em !important; }
 html body[data-page] .brand-sub { color: var(--x-frost) !important; }
 html body[data-page] .brand img { filter: drop-shadow(0 0 12px rgba(228,187,85,.3)) !important; }
@@ -255,3 +293,4 @@ html body[data-page] #bottomNav a.active { color: #fff !important; background: v
   html body[data-page] #app table th,
   html body[data-page] #app table td { white-space: nowrap !important; }
 }
+
