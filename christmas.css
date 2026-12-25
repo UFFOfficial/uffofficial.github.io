@@ -567,3 +567,120 @@ html body[data-page] .page-head h1,
 html body[data-page] .page-head p,
 html body[data-page] .section-head h2,
 html body[data-page] .section-head .muted { color: #f8fbff !important; }
+
+/* Final cascade lock: the modern white sports-network layer uses #siteHead
+   and html:root selectors, so the holiday skin deliberately matches those
+   selectors and wins without changing any markup or league data. */
+html:root {
+  background-color: #061d1a !important;
+  background-image:
+    radial-gradient(900px 520px at 12% -8%, rgba(22, 112, 82, .72), transparent 62%),
+    radial-gradient(780px 520px at 100% 12%, rgba(151, 27, 59, .55), transparent 62%),
+    linear-gradient(145deg, #041714 0%, #0a3028 48%, #171d39 100%) !important;
+}
+html body[data-page]:not(.is-playoff),
+html body.is-home[data-page],
+html body[data-page="home"] {
+  background-color: #061d1a !important;
+  background-image:
+    radial-gradient(circle at 12% 10%, rgba(255,255,255,.14) 0 1px, transparent 2px),
+    radial-gradient(circle at 78% 22%, rgba(255,255,255,.12) 0 1px, transparent 2px),
+    radial-gradient(900px 520px at 12% -8%, rgba(22, 112, 82, .72), transparent 62%),
+    radial-gradient(780px 520px at 100% 12%, rgba(151, 27, 59, .55), transparent 62%),
+    linear-gradient(145deg, #041714 0%, #0a3028 48%, #171d39 100%) !important;
+  color: #f8fbff !important;
+}
+html body[data-page]:not(.is-playoff) #siteHead,
+html body.is-home[data-page] #siteHead,
+html body[data-page="home"] #siteHead {
+  background:
+    repeating-linear-gradient(135deg, rgba(255,255,255,.045) 0 2px, transparent 2px 16px),
+    linear-gradient(115deg, #041e19 0%, #0d513c 58%, #741a35 100%) !important;
+  border-right: 1px solid rgba(242,200,91,.42) !important;
+  border-bottom: 3px solid #f2c85b !important;
+  box-shadow: 8px 0 26px rgba(0,0,0,.22) !important;
+}
+html body[data-page]:not(.is-playoff) #siteHead .brand-name,
+html body[data-page]:not(.is-playoff) #siteHead .brand-sub,
+html body[data-page]:not(.is-playoff) #siteHead .topnav a,
+html body[data-page]:not(.is-playoff) #siteHead .topnav .topnav-group,
+html body[data-page]:not(.is-playoff) #siteHead .head-actions .menu-btn > span:first-child {
+  color: #f8fbff !important;
+}
+html body[data-page]:not(.is-playoff) #siteHead .brand-sub,
+html body[data-page]:not(.is-playoff) #siteHead .topnav .topnav-group {
+  color: #f2d27b !important;
+}
+html body[data-page]:not(.is-playoff) #siteHead .topnav a.active,
+html body[data-page]:not(.is-playoff) #siteHead .topnav a[aria-current="page"] {
+  color: #082c25 !important;
+  background: #f2c85b !important;
+  border-left-color: #f2c85b !important;
+}
+html body[data-page]:not(.is-playoff) #siteHead .topnav a:hover {
+  color: #fff !important;
+  background: rgba(195,32,59,.62) !important;
+}
+
+/* Home dashboard: make the score rail, chips, rankings and matchup cards
+   read as one winter-night broadcast instead of isolated white panels. */
+html body[data-page]:not(.is-playoff) #app,
+html body[data-page]:not(.is-playoff) #app .home,
+html body[data-page]:not(.is-playoff) #app .fx-wrap,
+html body[data-page]:not(.is-playoff) #app .fx-main,
+html body[data-page]:not(.is-playoff) #app .fx-sec,
+html body[data-page]:not(.is-playoff) #app .fx-h,
+html body[data-page]:not(.is-playoff) #app .fx-h h2,
+html body[data-page]:not(.is-playoff) #app .fx-h a,
+html body[data-page]:not(.is-playoff) #app .fx-sec h2,
+html body[data-page]:not(.is-playoff) #app .fx-sec h3 {
+  color: #f8fbff !important;
+}
+html body[data-page]:not(.is-playoff) #app :is(.fx-scores, .fx-scores-row, .fx-chips, .fx-grid, .fx-main, .fx-sec, .fx-media) {
+  background: transparent !important;
+}
+html body[data-page]:not(.is-playoff) #app :is(.fx-sc, .fx-chip, .fx-game, .fx-ranks a, .fx-rank, .fx-media-card, .fx-tool-list > a) {
+  background: linear-gradient(145deg, rgba(10,52,42,.95), rgba(5,28,26,.95)) !important;
+  border: 1px solid rgba(242,200,91,.34) !important;
+  color: #f8fbff !important;
+  box-shadow: 0 8px 22px rgba(0,0,0,.18) !important;
+}
+html body[data-page]:not(.is-playoff) #app :is(.fx-sc:hover, .fx-chip:hover, .fx-game:hover, .fx-ranks a:hover, .fx-media-card:hover, .fx-tool-list > a:hover) {
+  border-color: #f2c85b !important;
+  box-shadow: 0 10px 28px rgba(0,0,0,.28), 0 0 0 1px rgba(242,200,91,.18) !important;
+}
+html body[data-page]:not(.is-playoff) #app :is(.fx-sc-team, .fx-sc-st, .fx-chip span, .fx-game strong, .fx-game small, .fx-ranks a, .fx-ranks b, .fx-ranks span, .fx-more a) {
+  color: #f8fbff !important;
+}
+html body[data-page]:not(.is-playoff) #app :is(.fx-sc-st.is-final, .fx-allscores, .fx-more a) {
+  color: #f2d27b !important;
+}
+html body[data-page]:not(.is-playoff) #app .fx-fcard {
+  border: 1px solid rgba(242,200,91,.4) !important;
+  box-shadow: 0 12px 30px rgba(0,0,0,.26) !important;
+}
+html body[data-page]:not(.is-playoff) #app .fx-h h2::after,
+html body[data-page]:not(.is-playoff) #app .fx-sec > .fx-h::after {
+  content: " ✦";
+  color: #f2c85b;
+}
+
+/* Newsroom and article pages get the same evergreen/red/gold surfaces. */
+html body[data-page]:not(.is-playoff) #app :is(.nw, .nw-page, .nw-mast, .nw-home, .nw-cols, .nw-side, .nw-article, .nw-body, .nw-home-list, .nw-home-lead) {
+  color: #f8fbff !important;
+}
+html body[data-page]:not(.is-playoff) #app :is(.nw-mast, .nw-article, .nw-home-lead, .nw-home-list, .nw-box, .nw-lead, .nw-card, .nw-river, .nw-empty, .nw-debate, .nw-nets) {
+  background: linear-gradient(145deg, rgba(10,52,42,.97), rgba(5,28,26,.97)) !important;
+  color: #f8fbff !important;
+  border-color: rgba(242,200,91,.42) !important;
+  box-shadow: 0 12px 32px rgba(0,0,0,.24) !important;
+}
+html body[data-page]:not(.is-playoff) #app :is(.nw-mast h1, .nw-article h1, .nw-article h2, .nw-article h3, .nw-home h2, .nw-home h3, .nw-body p, .nw-body li, .nw-heads a, .nw-row h3, .nw-row p) {
+  color: #f8fbff !important;
+}
+html body[data-page]:not(.is-playoff) #app :is(.nw-tabs, .nw-heads li, .nw-row, .nw-in-story, .nw-byline) {
+  border-color: rgba(242,200,91,.28) !important;
+}
+html body[data-page]:not(.is-playoff) #app :is(.nw-back, .nw-cta, .nw-mast a, .nw-home a) {
+  color: #f2d27b !important;
+}
