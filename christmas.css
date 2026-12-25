@@ -174,3 +174,114 @@ body:not(.is-playoff) footer {
   .site-head::before { bottom: -6px; }
   .uff-front .uff-news-mast::after { font-size: 9px; letter-spacing: .1em; }
 }
+
+/* Fallback for the site's runtime page marker.  It keeps the holiday theme
+   active on every normal page even if the playoff class is left on the body
+   while the router is switching sections. */
+body[data-page]:not([data-page="playoff"]) {
+  background-color: var(--uff-xmas-green-dark) !important;
+  background-image:
+    radial-gradient(ellipse at 15% 0%, #174f40 0%, transparent 48%),
+    radial-gradient(ellipse at 100% 20%, #5b1b31 0%, transparent 42%),
+    linear-gradient(145deg, #061d1a 0%, #0b3028 48%, #172039 100%) !important;
+}
+body[data-page]:not([data-page="playoff"]) .site-head {
+  color: var(--uff-xmas-snow) !important;
+  background: linear-gradient(115deg, rgba(5,35,29,.98), rgba(20,77,57,.96) 58%, rgba(119,22,45,.96)) !important;
+  border-bottom: 3px solid var(--uff-xmas-gold) !important;
+}
+body[data-page]:not([data-page="playoff"]) .card,
+body[data-page]:not([data-page="playoff"]) .hx-panel,
+body[data-page]:not([data-page="playoff"]) .feed-section,
+body[data-page]:not([data-page="playoff"]) .uff-wire,
+body[data-page]:not([data-page="playoff"]) .empty {
+  background: rgba(7,31,28,.88) !important;
+  border-color: rgba(242,200,91,.27) !important;
+}
+body[data-page]:not([data-page="playoff"]) h1,
+body[data-page]:not([data-page="playoff"]) h2,
+body[data-page]:not([data-page="playoff"]) h3,
+body[data-page]:not([data-page="playoff"]) h4 { color: var(--uff-xmas-snow) !important; }
+body[data-page]:not([data-page="playoff"]) table thead th {
+  background: #0b3e31 !important;
+  border-bottom-color: var(--uff-xmas-gold) !important;
+  color: #fff !important;
+}
+body[data-page]:not([data-page="playoff"]) footer {
+  border-top: 3px solid var(--uff-xmas-red) !important;
+  background: linear-gradient(120deg, #061d1a, #0d4635 58%, #52182d) !important;
+}
+
+/* Christmas loading / welcome animation.  The existing UFF intro keeps its
+   timing and buttons, but now opens like a snowy winter-night broadcast. */
+html.uff-intro-open .uff-intro {
+  background:
+    radial-gradient(circle at 15% 14%, rgba(242,200,91,.18), transparent 22%),
+    radial-gradient(circle at 84% 24%, rgba(195,32,59,.26), transparent 28%),
+    linear-gradient(145deg, #041b18 0%, #0b3c2d 52%, #24152a 100%) !important;
+}
+html.uff-intro-open .uff-intro::before {
+  content: "";
+  position: absolute;
+  inset: -18% 0 0;
+  pointer-events: none;
+  background-image:
+    radial-gradient(circle, rgba(255,255,255,.95) 0 1.5px, transparent 2.3px),
+    radial-gradient(circle, rgba(255,255,255,.7) 0 1px, transparent 1.8px),
+    radial-gradient(circle, rgba(242,200,91,.8) 0 1px, transparent 1.8px);
+  background-size: 74px 96px, 123px 151px, 181px 209px;
+  animation: uffIntroSnow 13s linear infinite;
+  opacity: .8;
+}
+html.uff-intro-open .uff-intro::after {
+  content: "🎄  UFF HOLIDAY EDITION  ❄️";
+  position: absolute;
+  top: max(14px, env(safe-area-inset-top));
+  left: 50%;
+  transform: translateX(-50%);
+  color: #f2d27b;
+  font: 800 10px/1 Inter, system-ui, sans-serif;
+  letter-spacing: .16em;
+  white-space: nowrap;
+  text-shadow: 0 2px 12px rgba(0,0,0,.45);
+  pointer-events: none;
+}
+@keyframes uffIntroSnow {
+  to { background-position: 20px 220px, 90px 260px, 160px 310px; }
+}
+html.uff-intro-open .uff-intro .ui-glow {
+  background: radial-gradient(circle, rgba(242,200,91,.28) 0, rgba(195,32,59,.13) 34%, transparent 68%) !important;
+}
+html.uff-intro-open .uff-intro .ui-ring {
+  border-color: var(--uff-xmas-gold) !important;
+  box-shadow: 0 0 28px rgba(242,200,91,.35);
+}
+html.uff-intro-open .uff-intro .ui-name span:nth-child(2) {
+  color: #ef5b72 !important;
+  text-shadow: 0 0 18px rgba(195,32,59,.45);
+}
+html.uff-intro-open .uff-intro .ui-tag {
+  background: var(--uff-xmas-red) !important;
+  border: 1px solid rgba(242,200,91,.6);
+  box-shadow: 0 5px 18px rgba(0,0,0,.2);
+}
+html.uff-intro-open .uff-intro .ui-card {
+  background: linear-gradient(145deg, rgba(255,255,255,.98), rgba(239,249,244,.98)) !important;
+  border-top-color: var(--uff-xmas-red) !important;
+  box-shadow: 0 30px 80px rgba(0,0,0,.52), 0 0 0 2px rgba(242,200,91,.38);
+}
+html.uff-intro-open .uff-intro .ui-card h2 { color: var(--uff-xmas-green-dark) !important; }
+html.uff-intro-open .uff-intro .ui-facts .ui-champ { background: var(--uff-xmas-green-dark) !important; }
+html.uff-intro-open .uff-intro .ui-stop:hover,
+html.uff-intro-open .uff-intro .ui-stop:focus-visible { border-color: var(--uff-xmas-red) !important; }
+html.uff-intro-open .uff-intro .ui-enter {
+  background: var(--uff-xmas-green-dark) !important;
+  border: 2px solid var(--uff-xmas-gold);
+}
+html.uff-intro-open .uff-intro .ui-enter:hover,
+html.uff-intro-open .uff-intro .ui-enter:focus-visible { background: var(--uff-xmas-red) !important; }
+html.uff-intro-open .uff-intro .ui-skip { border-color: rgba(242,200,91,.7) !important; }
+
+@media (prefers-reduced-motion: reduce) {
+  html.uff-intro-open .uff-intro::before { animation: none; }
+}
