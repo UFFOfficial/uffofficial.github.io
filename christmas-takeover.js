@@ -3,7 +3,7 @@
 
   const reduced = window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
   const route = () => (location.hash || '#/').replace(/^#\/?/, '').split('/')[0] || 'home';
-  const themeLink = () => document.querySelector('link[data-xmas-takeover]');
+  const themeLinks = () => [...document.querySelectorAll('link[data-xmas-takeover]')];
   const readThemePreference = () => {
     try { return localStorage.getItem('uff-xmas-theme') !== 'off'; } catch (_) { return true; }
   };
@@ -12,13 +12,12 @@
   };
 
   function removeEventLayers() {
-    document.querySelectorAll('.xmas-snow-layer, .xmas-intro, .xmas-broadcast-hero').forEach((el) => el.remove());
+    document.querySelectorAll('.xmas-snow-layer, .xmas-intro, .xmas-broadcast-hero, .xmas-event-chrome').forEach((el) => el.remove());
     document.documentElement.classList.remove('uff-intro-open');
   }
 
   function setThemeEnabled(enabled) {
-    const link = themeLink();
-    if (link) link.disabled = !enabled;
+    themeLinks().forEach((link) => { link.disabled = !enabled; });
     document.body.setAttribute('data-christmas', enabled ? 'on' : 'off');
     if (!enabled) removeEventLayers();
     return enabled;
@@ -112,8 +111,29 @@
         <h1>Christmas<br>Takeover</h1>
         <p>The Season VIII league center is live from the winter stadium. Follow every matchup, playoff result, player stat, and award race in one broadcast-ready experience.</p>
         <div class="xmas-hero-meta"><span><strong>VIII</strong>SEASON</span><span><strong>$2K</strong>PRIZE POOL</span><span><strong>LIVE</strong>PLAYOFF RUN</span></div>
-      </div>`;
+      </div>
+      <aside class="xmas-hero-broadcast" aria-label="Christmas broadcast information">
+        <div class="xmas-hero-broadcast__eyebrow">UFF NETWORK / EVENT DESK</div>
+        <strong>WINTER<br>BOWL</strong>
+        <small>Season VIII championship coverage<br>from the UFF holiday stadium.</small>
+        <div class="xmas-hero-broadcast__line"></div>
+        <div class="xmas-hero-broadcast__signal"><i aria-hidden="true"></i> BROADCAST SIGNAL ACTIVE</div>
+      </aside>`;
     app.prepend(hero);
+    if (!reduced && !hero.dataset.parallaxReady) {
+      hero.dataset.parallaxReady = '1';
+      hero.addEventListener('pointermove', (event) => {
+        const rect = hero.getBoundingClientRect();
+        const x = ((event.clientX - rect.left) / rect.width - .5).toFixed(3);
+        const y = ((event.clientY - rect.top) / rect.height - .5).toFixed(3);
+        hero.style.setProperty('--hero-shift-x', `${x * 10}px`);
+        hero.style.setProperty('--hero-shift-y', `${y * 8}px`);
+      }, { passive: true });
+      hero.addEventListener('pointerleave', () => {
+        hero.style.setProperty('--hero-shift-x', '0px');
+        hero.style.setProperty('--hero-shift-y', '0px');
+      }, { passive: true });
+    }
   }
 
   function refresh() {
@@ -124,6 +144,7 @@
   }
 
   function start() {
+    if (document.documentElement.classList.contains('uff-maintenance-mode') && !window.__UFF_MAINTENANCE_PREVIEW__) return;
     const enabled = readThemePreference();
     setThemeEnabled(enabled);
     refresh();
