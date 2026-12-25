@@ -107,6 +107,7 @@
     hero.setAttribute('aria-label', 'UFF Christmas Takeover');
     hero.innerHTML = `
       <div class="xmas-hero-copy">
+        <img class="xmas-hero-crest" src="logo-main.png" alt="United Flag Football crest">
         <div class="xmas-hero-kicker">UNITED FLAG FOOTBALL  /  CHRISTMAS DAY BROADCAST</div>
         <h1>Christmas<br>Takeover</h1>
         <p>The Season VIII league center is live from the winter stadium. Follow every matchup, playoff result, player stat, and award race in one broadcast-ready experience.</p>
@@ -161,4 +162,3 @@
   if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', start, { once: true });
   else start();
 })();
-
