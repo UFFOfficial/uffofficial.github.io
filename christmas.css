@@ -242,6 +242,103 @@ html body[data-page="awards"] #app .cand-pts,
 html body[data-page="awards"] #app .winner-list li { color: #152d2a !important; }
 html body[data-page] #app .fx-scores,
 html body[data-page] #app .fx-holiday-rail { color: #fff8e8 !important; }
+
+/* CLEAN CHRISTMAS MASTER — premium layout, less decoration, stronger hierarchy */
+html body[data-page] {
+  background: #f4efe6 !important;
+  color: #172b28 !important;
+  background-image:
+    radial-gradient(circle at 10% 10%, rgba(255,255,255,.95) 0 2px, transparent 3px),
+    radial-gradient(circle at 80% 25%, rgba(255,255,255,.8) 0 1px, transparent 2px),
+    linear-gradient(135deg, rgba(130,20,48,.035), transparent 42%, rgba(9,73,61,.04)) !important;
+}
+html body[data-page] #app::before,
+html body[data-page] #app::after,
+html body[data-page] .page-head::before,
+html body[data-page] .page-head::after,
+html body[data-page] .award-card::after,
+html body[data-page] .fx-scores::after,
+html body[data-page] .fx-holiday-rail::after,
+html body[data-page] .site-head-in::after { display: none !important; }
+html body[data-page] .site-head,
+html body[data-page] #siteHead {
+  background: #0b3d35 !important;
+  border-bottom: 4px solid #c79a36 !important;
+  box-shadow: 0 8px 25px rgba(20,42,37,.18) !important;
+}
+html body[data-page] .topnav a,
+html body[data-page] #topnav a { color: #f6f1e8 !important; }
+html body[data-page] .topnav a.active,
+html body[data-page] #topnav a.active { background: #9a1f3b !important; color: white !important; }
+html body[data-page] #app { max-width: 1280px !important; }
+html body[data-page] #app .page-head {
+  min-height: 150px !important;
+  padding: 28px 34px !important;
+  background: linear-gradient(110deg, #82162f 0%, #a82543 58%, #6d1530 100%) !important;
+  border: 0 !important;
+  border-bottom: 5px solid #d8ad4c !important;
+  border-radius: 18px !important;
+  box-shadow: 0 16px 32px rgba(110,21,46,.18) !important;
+}
+html body[data-page] #app .page-head h1 { color: #fffaf0 !important; font-size: clamp(42px, 6vw, 72px) !important; text-shadow: none !important; }
+html body[data-page] #app .page-head p { color: #f9e9d0 !important; }
+html body[data-page] #app .section-head {
+  background: #0b3d35 !important;
+  border: 0 !important;
+  border-left: 6px solid #c79a36 !important;
+  border-radius: 10px !important;
+  box-shadow: none !important;
+}
+html body[data-page] #app .section-head h2 { color: #fffaf0 !important; text-shadow: none !important; }
+html body[data-page] #app .card,
+html body[data-page] #app .panel,
+html body[data-page] #app .cand-card,
+html body[data-page] #app .award-card,
+html body[data-page] #app .team-card,
+html body[data-page] #app .game-card,
+html body[data-page] #app .stat-card,
+html body[data-page] #app .table-card {
+  background: #fffdf8 !important;
+  color: #172b28 !important;
+  border: 1px solid #dfd7c9 !important;
+  border-top: 4px solid #9a1f3b !important;
+  border-radius: 14px !important;
+  box-shadow: 0 8px 22px rgba(41,58,53,.10) !important;
+}
+html body[data-page] #app .card:hover,
+html body[data-page] #app .cand-card:hover,
+html body[data-page] #app .award-card:hover,
+html body[data-page] #app .team-card:hover { transform: translateY(-3px) !important; box-shadow: 0 14px 28px rgba(41,58,53,.14) !important; }
+html body[data-page] #app :is(.card,.panel,.cand-card,.award-card,.team-card,.game-card,.stat-card,.table-card) :is(h1,h2,h3,h4) { color: #0b3d35 !important; text-shadow: none !important; }
+html body[data-page] #app :is(.card,.panel,.cand-card,.award-card,.team-card,.game-card,.stat-card,.table-card) :is(p,.muted,.subtle) { color: #526761 !important; }
+html body[data-page] #app table { border: 1px solid #d9d1c3 !important; border-radius: 12px !important; box-shadow: 0 8px 22px rgba(41,58,53,.08) !important; }
+html body[data-page] #app table thead th { background: #0b3d35 !important; color: #fffaf0 !important; border-bottom: 3px solid #c79a36 !important; }
+html body[data-page] #app table tbody tr:nth-child(odd) td { background: #fffdf8 !important; }
+html body[data-page] #app table tbody tr:nth-child(even) td { background: #edf5f1 !important; }
+html body[data-page] #app table tbody td,
+html body[data-page] #app table tbody td a { color: #172b28 !important; text-shadow: none !important; }
+html body[data-page="awards"] #app .award-card { border-top-color: #c79a36 !important; }
+html body[data-page="awards"] #app .award-head { border-bottom: 1px solid #e1d8c8 !important; }
+html body[data-page="awards"] #app .award-name,
+html body[data-page="awards"] #app .award-code,
+html body[data-page="awards"] #app .award-head { color: #0b3d35 !important; }
+html body[data-page="awards"] #app .winner-name,
+html body[data-page="awards"] #app .winner-name a,
+html body[data-page="awards"] #app .cand-name,
+html body[data-page="awards"] #app .cand-name a { color: #82162f !important; text-shadow: none !important; }
+html body[data-page="awards"] #app .award-winner,
+html body[data-page="awards"] #app .winner-list li,
+html body[data-page="awards"] #app .cand-row { background: #f3f8f5 !important; color: #172b28 !important; border-color: #dce7e1 !important; }
+html body[data-page="awards"] #app .award-winner .player-art,
+html body[data-page="awards"] #app .winner-list .player-art { border-color: #c79a36 !important; box-shadow: 0 0 0 3px #f8edcf !important; }
+html body[data-page] #app .fx-scores,
+html body[data-page] #app .fx-holiday-rail { border-radius: 16px !important; box-shadow: 0 12px 26px rgba(110,21,46,.16) !important; }
+html body[data-page] #app button,
+html body[data-page] #app .btn { background: #9a1f3b !important; border-color: #82162f !important; color: #fffaf0 !important; box-shadow: none !important; }
+html body[data-page] #app input,
+html body[data-page] #app select,
+html body[data-page] #app textarea { background: #fffdf8 !important; color: #172b28 !important; border: 1px solid #cfdad4 !important; }
+html body[data-page] footer { background: #0b3d35 !important; border-top: 4px solid #c79a36 !important; }
 html body[data-page] footer { background: linear-gradient(110deg, #062e29, #0c493d 55%, #7d1731) !important; }
 
 /* CHRISTMAS FESTIVAL REVAMP — red velvet / snow paper / UFF broadcast */
