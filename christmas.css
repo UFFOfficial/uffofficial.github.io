@@ -832,3 +832,331 @@ html body[data-page="stats"] #app table.standings thead th a {
   background: linear-gradient(90deg, #0d5943, #941b35) !important;
   text-shadow: 0 1px 2px rgba(0,0,0,.55) !important;
 }
+
+/* Holiday 2.0: a full winter-night visual system instead of a few red accents. */
+:root {
+  --uff-night: #061b1b;
+  --uff-night-2: #0b2930;
+  --uff-pine: #0d493d;
+  --uff-pine-2: #136451;
+  --uff-holly: #c92e4b;
+  --uff-holly-dark: #8d1d36;
+  --uff-gold: #f4d477;
+  --uff-ice: #e8fbfa;
+  --uff-ink-soft: #b8d5d4;
+  --uff-glass: rgba(11, 39, 43, .82);
+  --uff-glass-2: rgba(16, 63, 57, .72);
+}
+
+html { background: var(--uff-night) !important; }
+body:not(.is-playoff),
+body.is-home,
+body.is-playoff {
+  color: var(--uff-ice) !important;
+  background:
+    radial-gradient(900px 520px at 8% -5%, rgba(36, 134, 117, .42), transparent 62%),
+    radial-gradient(760px 480px at 96% 6%, rgba(201, 46, 75, .28), transparent 62%),
+    radial-gradient(900px 620px at 50% 110%, rgba(8, 58, 65, .8), transparent 68%),
+    linear-gradient(145deg, #041313 0%, #071f24 46%, #0a1e2b 100%) !important;
+  background-attachment: fixed !important;
+}
+body::before,
+body::after {
+  content: "";
+  position: fixed;
+  inset: -50% 0 0;
+  z-index: 0;
+  pointer-events: none;
+  opacity: .38;
+  background-image:
+    radial-gradient(circle, rgba(255,255,255,.95) 0 1px, transparent 1.8px),
+    radial-gradient(circle, rgba(232,251,250,.75) 0 1.4px, transparent 2px),
+    radial-gradient(circle, rgba(244,212,119,.55) 0 1px, transparent 1.7px);
+  background-size: 92px 118px, 151px 177px, 221px 249px;
+  background-position: 10px 20px, 60px 80px, 120px 10px;
+  animation: uffSnowfall 25s linear infinite;
+}
+body::after {
+  inset: -70% 0 0;
+  opacity: .22;
+  background-size: 135px 164px, 205px 239px, 310px 330px;
+  animation-duration: 37s;
+  animation-direction: reverse;
+}
+@keyframes uffSnowfall { from { transform: translate3d(0,0,0); } to { transform: translate3d(32px,50%,0); } }
+@media (prefers-reduced-motion: reduce) { body::before, body::after { animation: none; } }
+
+#app,
+.site-head,
+.uff-footer,
+.uff-bottom-nav { position: relative; z-index: 1; }
+.main { min-height: calc(100vh - 190px); }
+body:not(.is-playoff) .wrap,
+body.is-home .wrap,
+body:not(.is-playoff) .main,
+body.is-home .main { background: transparent !important; }
+
+/* Glassy evergreen header with a restrained candy-cane accent. */
+.site-head,
+body.is-home .site-head,
+body.is-playoff .site-head {
+  background: linear-gradient(110deg, rgba(4, 21, 22, .96), rgba(10, 61, 53, .94) 55%, rgba(83, 20, 40, .94)) !important;
+  border-bottom: 2px solid var(--uff-gold) !important;
+  box-shadow: 0 14px 40px rgba(0,0,0,.34), 0 1px 0 rgba(255,255,255,.08) inset !important;
+  backdrop-filter: blur(18px) saturate(130%);
+  -webkit-backdrop-filter: blur(18px) saturate(130%);
+}
+.site-head-in { min-height: 72px; }
+.site-head .brand { gap: 11px; }
+.site-head .brand img {
+  border-radius: 50%;
+  background: rgba(255,255,255,.95);
+  padding: 4px;
+  box-shadow: 0 0 0 2px rgba(244,212,119,.6), 0 8px 24px rgba(0,0,0,.32);
+}
+.site-head .brand-name,
+.site-head .brand-sub,
+.site-head .topnav a,
+.site-head .menu-btn,
+.site-head .head-login { color: #fff !important; }
+.site-head .brand-name { text-shadow: 0 2px 16px rgba(244,212,119,.28); }
+.site-head .brand-sub { color: var(--uff-ink-soft) !important; }
+.site-head .topnav a {
+  border-radius: 999px;
+  transition: background .2s ease, transform .2s ease, color .2s ease;
+}
+.site-head .topnav a:hover { background: rgba(255,255,255,.1); transform: translateY(-1px); }
+.site-head .topnav a.active {
+  color: var(--uff-gold) !important;
+  background: rgba(201,46,75,.36) !important;
+  box-shadow: 0 0 0 1px rgba(244,212,119,.32) inset;
+}
+.site-head .head-login,
+.site-head .menu-btn {
+  background: rgba(255,255,255,.08) !important;
+  border: 1px solid rgba(244,212,119,.52) !important;
+  border-radius: 999px !important;
+  box-shadow: 0 5px 18px rgba(0,0,0,.18);
+}
+.site-head .head-login:hover,
+.site-head .head-login.active,
+.site-head .menu-btn:hover { background: var(--uff-holly) !important; color: white !important; }
+.menu-panel {
+  background: rgba(4, 24, 25, .98) !important;
+  border: 1px solid rgba(244,212,119,.35) !important;
+  box-shadow: 0 24px 70px rgba(0,0,0,.5) !important;
+  backdrop-filter: blur(18px);
+}
+
+/* Shared cards, page headings and controls. */
+body:not(.is-playoff) .page-head,
+body.is-home .page-head { position: relative; }
+body:not(.is-playoff) .page-head h1,
+body.is-home .page-head h1 {
+  color: #fff !important;
+  text-shadow: 0 3px 22px rgba(0,0,0,.45);
+}
+body:not(.is-playoff) .page-head h1::after,
+body.is-home .page-head h1::after {
+  background: linear-gradient(90deg, var(--uff-holly), var(--uff-gold), transparent) !important;
+  height: 4px !important;
+  width: 86px !important;
+  border-radius: 9px;
+}
+body:not(.is-playoff) .page-head p,
+body.is-home .page-head p,
+.muted { color: var(--uff-ink-soft) !important; }
+body:not(.is-playoff) .card,
+body:not(.is-playoff) .ps-card,
+body:not(.is-playoff) .player-section,
+body:not(.is-playoff) .table-card,
+body.is-home .card,
+body.is-home .ps-card,
+body.is-home .table-card {
+  background: linear-gradient(145deg, rgba(14, 60, 55, .83), rgba(5, 28, 31, .91)) !important;
+  border: 1px solid rgba(162, 220, 207, .2) !important;
+  border-radius: 18px !important;
+  box-shadow: 0 18px 50px rgba(0,0,0,.25), 0 1px 0 rgba(255,255,255,.06) inset !important;
+}
+.btn-primary,
+button.btn-primary,
+a.btn-primary {
+  background: linear-gradient(135deg, #d83855, #9b1c39) !important;
+  border: 1px solid rgba(244,212,119,.65) !important;
+  color: #fff !important;
+  border-radius: 999px !important;
+  box-shadow: 0 9px 24px rgba(151,27,55,.3) !important;
+}
+.btn-primary:hover { transform: translateY(-2px); filter: brightness(1.08); }
+.btn-ghost,
+button.btn-ghost,
+a.btn-ghost {
+  background: rgba(255,255,255,.07) !important;
+  border: 1px solid rgba(232,251,250,.3) !important;
+  color: #fff !important;
+  border-radius: 999px !important;
+}
+.search {
+  background: rgba(3, 24, 27, .78) !important;
+  border: 1px solid rgba(162,220,207,.28) !important;
+  box-shadow: 0 12px 28px rgba(0,0,0,.2) !important;
+}
+.search input { color: #fff !important; }
+.search input::placeholder { color: #9ab9b6 !important; }
+
+/* Stats page: clean frozen-glass table, with no dark boxes behind usernames. */
+html body[data-page="stats"] #app .stats-position-tabs {
+  gap: 7px;
+  padding: 7px;
+  border: 1px solid rgba(162,220,207,.2);
+  border-radius: 999px;
+  background: rgba(2, 24, 27, .56);
+  box-shadow: 0 10px 28px rgba(0,0,0,.2);
+}
+html body[data-page="stats"] #app .stats-position-tabs a {
+  border: 1px solid transparent !important;
+  border-radius: 999px !important;
+  color: var(--uff-ink-soft) !important;
+  background: transparent !important;
+  font-weight: 800 !important;
+}
+html body[data-page="stats"] #app .stats-position-tabs a:hover,
+html body[data-page="stats"] #app .stats-position-tabs a.active {
+  color: #fff !important;
+  background: linear-gradient(135deg, var(--uff-holly), var(--uff-holly-dark)) !important;
+  border-color: rgba(244,212,119,.55) !important;
+  box-shadow: 0 5px 16px rgba(142,29,54,.34);
+}
+html body[data-page="stats"] #app #statsList .table-card {
+  overflow: hidden;
+  padding: 0 !important;
+  background: rgba(3, 27, 29, .82) !important;
+}
+html body[data-page="stats"] #app #statsList .table-scroll { background: transparent !important; }
+html body[data-page="stats"] #app #statsList table.standings {
+  border-collapse: separate !important;
+  border-spacing: 0 !important;
+  background: transparent !important;
+}
+html body[data-page="stats"] #app #statsList table.standings thead th {
+  position: sticky;
+  top: 0;
+  z-index: 3;
+  background: linear-gradient(110deg, #0a5948, #102d3a 52%, #8f1d39) !important;
+  border-bottom: 2px solid var(--uff-gold) !important;
+  color: #fff !important;
+  letter-spacing: .08em;
+}
+html body[data-page="stats"] #app #statsList table.standings tbody td {
+  background: rgba(4, 31, 31, .92) !important;
+  color: #f4fbfa !important;
+  border-bottom: 1px solid rgba(190,232,224,.13) !important;
+}
+html body[data-page="stats"] #app #statsList table.standings tbody tr:nth-child(even) td {
+  background: rgba(13, 58, 52, .84) !important;
+}
+html body[data-page="stats"] #app #statsList table.standings tbody tr:hover td {
+  background: rgba(24, 105, 82, .72) !important;
+}
+html body[data-page="stats"] #app #statsList table.standings tbody td.sorted {
+  background: linear-gradient(145deg, rgba(206,48,75,.84), rgba(129,25,48,.82)) !important;
+  color: #fff !important;
+}
+html body[data-page="stats"] #app #statsList table.standings td.ref-stat-player,
+html body[data-page="stats"] #app #statsList table.standings td.ref-stat-player * {
+  background: transparent !important;
+  color: #ffe39a !important;
+  text-shadow: 0 2px 10px rgba(0,0,0,.55) !important;
+}
+html body[data-page="stats"] #app #statsList table.standings td.ref-stat-player .stat-player,
+html body[data-page="stats"] #app #statsList table.standings td.ref-stat-player a.plink {
+  display: inline-block;
+  max-width: 100%;
+  overflow-wrap: anywhere;
+  font-weight: 850 !important;
+  background: transparent !important;
+  box-shadow: none !important;
+}
+html body[data-page="stats"] #app #statsList table.standings td.ref-stat-team { color: #d6f3ed !important; }
+html body[data-page="stats"] #app #statsList table.standings td.rank { color: #f4d477 !important; font-weight: 900 !important; }
+
+/* Match center, schedule and playoff surfaces share the same winter glass. */
+body[data-page="scores"] .game-card,
+body[data-page="schedule"] .game-card,
+body[data-page="playoff"] .match,
+body[data-page="playoff"] .bracket-champ {
+  background: linear-gradient(145deg, rgba(14,62,57,.9), rgba(5,25,31,.94)) !important;
+  border: 1px solid rgba(162,220,207,.28) !important;
+  box-shadow: 0 14px 32px rgba(0,0,0,.25) !important;
+}
+body[data-page="scores"] .game-card:hover,
+body[data-page="schedule"] .game-card:hover { border-color: var(--uff-gold) !important; transform: translateY(-2px); }
+body[data-page="scores"] .game-team-name,
+body[data-page="schedule"] .game-team-name,
+body[data-page="playoff"] .po-name b { color: #fff !important; }
+body[data-page="scores"] .ref-side-score,
+body[data-page="schedule"] .ref-side-score { color: var(--uff-gold) !important; text-shadow: 0 2px 15px rgba(244,212,119,.25); }
+body[data-page="playoff"] .bracket-head,
+body[data-page="playoff"] .lb {
+  filter: drop-shadow(0 18px 32px rgba(0,0,0,.25));
+}
+body[data-page="playoff"] .bracket-head h1 { color: #fff !important; }
+body[data-page="playoff"] .bracket-head p { color: var(--uff-ink-soft) !important; }
+body[data-page="playoff"] .po-name small,
+body[data-page="playoff"] .po-open { color: #b9d9d4 !important; }
+
+/* Awards, all-flag and team directory get jewel-like cards instead of flat blocks. */
+body[data-page="awards"] #app .award-card,
+body[data-page="allflag"] #app .af-card,
+body[data-page="teams"] #app .team-card,
+body[data-page="teams"] #app .uff-team-card {
+  background: linear-gradient(145deg, rgba(17,72,61,.92), rgba(5,27,32,.94)) !important;
+  border: 1px solid rgba(162,220,207,.26) !important;
+  box-shadow: 0 16px 38px rgba(0,0,0,.25), 0 1px 0 rgba(255,255,255,.07) inset !important;
+}
+body[data-page="awards"] #app .award-card:hover,
+body[data-page="allflag"] #app .af-card:hover,
+body[data-page="teams"] #app .team-card:hover,
+body[data-page="teams"] #app .uff-team-card:hover { border-color: var(--uff-gold) !important; transform: translateY(-4px); }
+body[data-page="awards"] #app .award-head,
+body[data-page="awards"] #app .winner-name,
+body[data-page="allflag"] #app .table-title,
+body[data-page="allflag"] #app .af-name { color: #fff !important; }
+body[data-page="awards"] #app .award-code,
+body[data-page="allflag"] #app .af-pos,
+body[data-page="teams"] #app .team-code { color: var(--uff-gold) !important; }
+
+/* Mobile navigation is part of the theme, not a white app bar pasted underneath it. */
+@media (max-width: 760px) {
+  .site-head-in { min-height: 64px; }
+  .site-head .brand img { width: 38px; height: 38px; }
+  .site-head .brand-name { font-size: 18px !important; }
+  .site-head .brand-sub { color: #b9d9d4 !important; }
+  .uff-bottom-nav {
+    background: rgba(4, 25, 29, .93) !important;
+    border: 1px solid rgba(244,212,119,.35) !important;
+    box-shadow: 0 -12px 34px rgba(0,0,0,.34) !important;
+    backdrop-filter: blur(18px) saturate(140%);
+    -webkit-backdrop-filter: blur(18px) saturate(140%);
+  }
+  .uff-bottom-nav a,
+  .uff-bottom-nav button { color: #b8d5d4 !important; }
+  .uff-bottom-nav a.active,
+  .uff-bottom-nav button.active,
+  .uff-bottom-nav button[aria-expanded="true"] {
+    color: #fff !important;
+    background: linear-gradient(135deg, var(--uff-holly), var(--uff-holly-dark)) !important;
+    box-shadow: 0 5px 18px rgba(142,29,54,.38) !important;
+  }
+  body[data-page="stats"] #app #statsList .table-card { border-radius: 14px !important; }
+  body[data-page="stats"] #app #statsList table.standings td,
+  body[data-page="stats"] #app #statsList table.standings th { padding: 10px 8px !important; }
+}
+
+/* A tiny footer signature keeps the seasonal treatment consistent at the bottom. */
+.uff-footer {
+  background: linear-gradient(180deg, rgba(5,25,29,.4), rgba(2,15,19,.96)) !important;
+  border-top: 1px solid rgba(244,212,119,.26) !important;
+}
+.crest-footer-note { color: var(--uff-ink-soft) !important; }
+
