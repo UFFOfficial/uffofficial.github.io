@@ -145,7 +145,7 @@
 
   function start() {
     if (document.documentElement.classList.contains('uff-maintenance-mode') && !window.__UFF_MAINTENANCE_PREVIEW__) return;
-    const enabled = readThemePreference();
+    const enabled = window.__UFF_MAINTENANCE_PREVIEW__ ? true : readThemePreference();
     setThemeEnabled(enabled);
     refresh();
     // Let the existing router paint the league first. The takeover intro is
