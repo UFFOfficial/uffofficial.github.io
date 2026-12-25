@@ -1,0 +1,475 @@
+/*
+ * UFF CHRISTMAS TAKEOVER / PREMIUM EVENT SKIN
+ *
+ * This file is deliberately separate from the safety layer in
+ * christmas-takeover.css. It only paints when the event stylesheet is enabled,
+ * and it never changes the desktop shell geometry.
+ */
+
+:root {
+  --xp-ink: #03070c;
+  --xp-night: #06131b;
+  --xp-panel: #0a1c25;
+  --xp-panel-2: #0d2730;
+  --xp-ice: #f4fbff;
+  --xp-muted: #aac4cb;
+  --xp-gold: #f1c86a;
+  --xp-gold-soft: rgba(241, 200, 106, .24);
+  --xp-red: #d42443;
+  --xp-green: #0e6a55;
+  --xp-cyan: #79d8df;
+  --xp-rule: rgba(211, 235, 238, .18);
+  --xp-display: "Big Shoulders Display", Impact, sans-serif;
+}
+
+/* The event has a layered arena backdrop: stars, aurora, and the existing
+   stadium scene. No layer is interactive or allowed to cover the app. */
+html body[data-page] {
+  isolation: isolate !important;
+  color: var(--xp-ice) !important;
+  background-color: var(--xp-ink) !important;
+  background-image:
+    linear-gradient(180deg, rgba(3, 7, 12, .18), rgba(3, 7, 12, .84)),
+    url("ice-stars.svg"),
+    url("ice-aurora.svg"),
+    url("christmas-stadium.svg") !important;
+  background-repeat: no-repeat, repeat, no-repeat, no-repeat !important;
+  background-position: center, center top, center top, center top !important;
+  background-size: cover, 520px 520px, 100% auto, cover !important;
+  background-attachment: fixed, fixed, fixed, fixed !important;
+}
+
+html body[data-page]::after {
+  content: "" !important;
+  position: fixed !important;
+  inset: 0 !important;
+  z-index: 0 !important;
+  pointer-events: none !important;
+  opacity: .22 !important;
+  background-image: url("ice-stars.svg") !important;
+  background-size: 460px 460px !important;
+  mix-blend-mode: screen !important;
+}
+
+html body[data-page] #app,
+html body[data-page] .uff-footer,
+html body[data-page] #bottomNav {
+  position: relative !important;
+  z-index: 1 !important;
+}
+
+/* Keep the original fixed left rail exactly where the app expects it. */
+@media (min-width: 1200px) {
+  html body[data-page] {
+    padding-left: 176px !important;
+  }
+  html body[data-page] #siteHead,
+  html body[data-page] .site-head {
+    position: fixed !important;
+    inset: 0 auto 0 0 !important;
+    width: 176px !important;
+    height: 100vh !important;
+    margin: 0 !important;
+    overflow-y: auto !important;
+    overflow-x: hidden !important;
+  }
+}
+
+/* Broadcast rail. The gold edge is a single signal line rather than a
+   repeated glow around every control. */
+html body[data-page] #siteHead,
+html body[data-page] .site-head {
+  background: #06131b !important;
+  border-right: 1px solid rgba(241, 200, 106, .5) !important;
+  border-bottom: 0 !important;
+  box-shadow: 14px 0 45px rgba(0, 0, 0, .35), inset -1px 0 rgba(255, 255, 255, .05) !important;
+}
+
+html body[data-page] #siteHead::before,
+html body[data-page] .site-head::before {
+  content: "" !important;
+  position: absolute !important;
+  inset: 0 0 auto !important;
+  height: 4px !important;
+  background: linear-gradient(90deg, var(--xp-red), var(--xp-gold), var(--xp-green)) !important;
+  pointer-events: none !important;
+}
+
+html body[data-page] .brand {
+  position: relative !important;
+  padding-top: 10px !important;
+}
+
+html body[data-page] .brand::after {
+  content: "HOLIDAY BROADCAST" !important;
+  display: block !important;
+  margin-top: 7px !important;
+  color: var(--xp-gold) !important;
+  font: 800 8px/1 Inter, sans-serif !important;
+  letter-spacing: .18em !important;
+  white-space: nowrap !important;
+}
+
+html body[data-page] .brand img {
+  filter: drop-shadow(0 0 16px rgba(241, 200, 106, .34)) drop-shadow(0 0 2px #fff) !important;
+}
+
+html body[data-page] #topnav a,
+html body[data-page] .topnav a {
+  position: relative !important;
+  color: #cfe2e7 !important;
+  border-radius: 3px !important;
+  letter-spacing: .07em !important;
+  transition: color .2s ease, background .2s ease, padding .2s ease !important;
+}
+
+html body[data-page] #topnav a::before,
+html body[data-page] .topnav a::before {
+  content: "" !important;
+  position: absolute !important;
+  left: 0 !important;
+  top: 9px !important;
+  bottom: 9px !important;
+  width: 2px !important;
+  background: var(--xp-gold) !important;
+  opacity: 0 !important;
+  transition: opacity .2s ease !important;
+}
+
+html body[data-page] #topnav a:hover,
+html body[data-page] .topnav a:hover {
+  color: #fff !important;
+  background: rgba(121, 216, 223, .1) !important;
+}
+
+html body[data-page] #topnav a.active,
+html body[data-page] .topnav a.active {
+  color: #fff !important;
+  background: rgba(212, 36, 67, .82) !important;
+  box-shadow: inset 0 0 0 1px rgba(255, 255, 255, .12) !important;
+}
+
+html body[data-page] #topnav a.active::before,
+html body[data-page] .topnav a.active::before { opacity: 1 !important; }
+
+html body[data-page] .head-login {
+  color: #ffdfa0 !important;
+  border-color: rgba(241, 200, 106, .6) !important;
+  background: rgba(241, 200, 106, .05) !important;
+}
+
+/* Global surfaces are darker, flatter, and more editorial. */
+html body[data-page] #app .card,
+html body[data-page] #app .panel,
+html body[data-page] #app .hx-panel,
+html body[data-page] #app .feed-section,
+html body[data-page] #app .uff-wire,
+html body[data-page] #app .cand-card,
+html body[data-page] #app .award-card,
+html body[data-page] #app .team-card,
+html body[data-page] #app .game-card,
+html body[data-page] #app .stat-card,
+html body[data-page] #app .table-card {
+  color: var(--xp-ice) !important;
+  background: linear-gradient(155deg, rgba(13, 39, 48, .94), rgba(5, 17, 24, .97)) !important;
+  border: 1px solid var(--xp-rule) !important;
+  border-top: 1px solid rgba(241, 200, 106, .48) !important;
+  border-radius: 8px !important;
+  box-shadow: 0 18px 42px rgba(0, 0, 0, .36), inset 0 1px rgba(255, 255, 255, .06) !important;
+}
+
+html body[data-page] #app .card:hover,
+html body[data-page] #app .award-card:hover,
+html body[data-page] #app .cand-card:hover,
+html body[data-page] #app .team-card:hover,
+html body[data-page] #app .game-card:hover {
+  transform: translateY(-3px) !important;
+  border-color: rgba(121, 216, 223, .72) !important;
+  box-shadow: 0 25px 50px rgba(0, 0, 0, .46), 0 0 28px rgba(121, 216, 223, .1) !important;
+}
+
+html body[data-page] #app :is(h1, h2, h3, h4) { color: #fff !important; }
+html body[data-page] #app :is(p, .muted, .subtle) { color: var(--xp-muted) !important; }
+html body[data-page] a { color: #ffdfa0 !important; }
+
+/* Homepage: layered event stage, not a single background image. */
+html body[data-page="home"] #app { max-width: 1540px !important; padding: 0 0 76px !important; }
+
+html body[data-page="home"] .xmas-broadcast-hero {
+  min-height: min(720px, calc(100vh - 26px)) !important;
+  margin: 0 !important;
+  padding: clamp(36px, 7vw, 92px) clamp(28px, 7vw, 104px) !important;
+  align-items: center !important;
+  overflow: hidden !important;
+  isolation: isolate !important;
+  background-color: #041019 !important;
+  background-image:
+    linear-gradient(90deg, rgba(2, 7, 12, .96) 0%, rgba(2, 7, 12, .72) 42%, rgba(2, 7, 12, .2) 76%, rgba(2, 7, 12, .82) 100%),
+    url("ice-aurora.svg"),
+    url("ice-scene.svg"),
+    url("christmas-stadium.svg") !important;
+  background-repeat: no-repeat !important;
+  background-position: center, center top, center bottom, center !important;
+  background-size: cover, 100% auto, 100% 52%, cover !important;
+  border: 0 !important;
+  border-bottom: 1px solid rgba(241, 200, 106, .55) !important;
+  box-shadow: inset 0 -130px 110px rgba(2, 7, 12, .9), inset 0 80px 90px rgba(2, 7, 12, .28) !important;
+}
+
+html body[data-page="home"] .xmas-broadcast-hero::before {
+  content: "" !important;
+  position: absolute !important;
+  inset: 0 !important;
+  z-index: -1 !important;
+  background:
+    radial-gradient(ellipse at 77% 30%, rgba(241, 200, 106, .24), transparent 14%),
+    radial-gradient(ellipse at 88% 22%, rgba(241, 200, 106, .13), transparent 23%),
+    linear-gradient(112deg, transparent 36%, rgba(121, 216, 223, .08) 50%, transparent 62%) !important;
+  pointer-events: none !important;
+}
+
+html body[data-page="home"] .xmas-broadcast-hero::after {
+  content: "WINTER BOWL  /  SEASON VIII" !important;
+  position: absolute !important;
+  right: 3% !important;
+  top: 16% !important;
+  color: rgba(255, 255, 255, .06) !important;
+  font: 900 clamp(60px, 11vw, 190px)/.76 var(--xp-display) !important;
+  letter-spacing: .02em !important;
+  writing-mode: vertical-rl !important;
+  transform: none !important;
+  pointer-events: none !important;
+}
+
+html body[data-page="home"] .xmas-hero-copy { max-width: 700px !important; z-index: 2 !important; }
+html body[data-page="home"] .xmas-hero-kicker {
+  display: inline-flex !important;
+  align-items: center !important;
+  gap: 10px !important;
+  color: var(--xp-gold) !important;
+  font: 800 11px/1 Inter, sans-serif !important;
+  letter-spacing: .24em !important;
+}
+
+html body[data-page="home"] .xmas-hero-kicker::before {
+  content: "LIVE" !important;
+  padding: 5px 7px !important;
+  color: #fff !important;
+  background: var(--xp-red) !important;
+  border-radius: 2px !important;
+  font-size: 9px !important;
+  letter-spacing: .14em !important;
+  box-shadow: 0 0 18px rgba(212, 36, 67, .34) !important;
+}
+
+html body[data-page="home"] .xmas-hero-copy h1 {
+  margin: 18px 0 14px !important;
+  color: #f8fcff !important;
+  font: 900 clamp(70px, 11vw, 164px)/.74 var(--xp-display) !important;
+  letter-spacing: -.012em !important;
+  text-shadow: 0 5px 0 rgba(121, 216, 223, .16), 0 22px 45px rgba(0, 0, 0, .72) !important;
+}
+
+html body[data-page="home"] .xmas-hero-copy p {
+  max-width: 560px !important;
+  margin: 0 0 26px !important;
+  color: #d9edf0 !important;
+  font-size: 16px !important;
+  line-height: 1.65 !important;
+}
+
+html body[data-page="home"] .xmas-hero-meta { gap: 8px !important; }
+html body[data-page="home"] .xmas-hero-meta span {
+  min-width: 108px !important;
+  padding: 11px 14px !important;
+  background: rgba(5, 21, 29, .74) !important;
+  border: 1px solid rgba(211, 235, 238, .24) !important;
+  border-left: 3px solid var(--xp-gold) !important;
+  border-radius: 3px !important;
+  backdrop-filter: blur(12px) !important;
+}
+
+html body[data-page="home"] .xmas-hero-meta span strong {
+  color: var(--xp-gold) !important;
+  font-size: 27px !important;
+}
+
+html body[data-page="home"] .xmas-hero-broadcast {
+  position: absolute !important;
+  right: clamp(28px, 7vw, 104px) !important;
+  bottom: clamp(38px, 9vw, 100px) !important;
+  z-index: 3 !important;
+  width: min(290px, 28vw) !important;
+  padding: 18px !important;
+  color: #fff !important;
+  background: rgba(4, 16, 24, .76) !important;
+  border: 1px solid rgba(241, 200, 106, .54) !important;
+  border-radius: 4px !important;
+  box-shadow: 0 20px 48px rgba(0, 0, 0, .5), inset 0 1px rgba(255, 255, 255, .12) !important;
+  backdrop-filter: blur(14px) !important;
+}
+
+.xmas-hero-broadcast__eyebrow {
+  color: var(--xp-cyan) !important;
+  font: 800 9px/1 Inter, sans-serif !important;
+  letter-spacing: .2em !important;
+}
+
+.xmas-hero-broadcast strong {
+  display: block !important;
+  margin: 8px 0 4px !important;
+  color: #fff !important;
+  font: 800 32px/.9 var(--xp-display) !important;
+  letter-spacing: .04em !important;
+}
+
+.xmas-hero-broadcast small {
+  color: #bed4da !important;
+  font: 600 11px/1.45 Inter, sans-serif !important;
+}
+
+.xmas-hero-broadcast__line {
+  height: 1px !important;
+  margin: 13px 0 !important;
+  background: linear-gradient(90deg, var(--xp-gold), transparent) !important;
+}
+
+.xmas-hero-broadcast__signal {
+  color: #ffdfa0 !important;
+  font: 800 9px/1 Inter, sans-serif !important;
+  letter-spacing: .14em !important;
+}
+
+.xmas-hero-broadcast__signal i {
+  display: inline-block !important;
+  width: 6px !important;
+  height: 6px !important;
+  margin-right: 5px !important;
+  border-radius: 50% !important;
+  background: var(--xp-red) !important;
+  box-shadow: 0 0 10px var(--xp-red) !important;
+}
+
+/* A slim event strap turns the home feed into a broadcast package. */
+html body[data-page="home"] .uff-front .dashboard-wrap { max-width: 1400px !important; padding-top: 30px !important; }
+html body[data-page="home"] .uff-front .uff-news-mast {
+  position: relative !important;
+  padding: 16px 18px !important;
+  background: #06131b !important;
+  border: 1px solid var(--xp-rule) !important;
+  border-left: 4px solid var(--xp-red) !important;
+}
+html body[data-page="home"] .uff-front .uff-news-mast::after {
+  content: "UFF NETWORK  •  CHRISTMAS DAY LIVE" !important;
+  position: absolute !important;
+  right: 16px !important;
+  bottom: 12px !important;
+  color: var(--xp-gold) !important;
+  font: 800 9px/1 Inter, sans-serif !important;
+  letter-spacing: .16em !important;
+}
+
+/* Page identity: each section gets its own broadcast color and backdrop. */
+html body[data-page="scores"] #app::before,
+html body[data-page="schedule"] #app::before,
+html body[data-page="playoff"] #app::before,
+html body[data-page="stats"] #app::before,
+html body[data-page="awards"] #app::before,
+html body[data-page="allflag"] #app::before,
+html body[data-page="teams"] #app::before {
+  display: block !important;
+  margin: 0 0 14px !important;
+  color: var(--xp-gold) !important;
+  font: 800 10px/1 Inter, sans-serif !important;
+  letter-spacing: .22em !important;
+  text-transform: uppercase !important;
+}
+html body[data-page="scores"] #app::before { content: "UFF NETWORK  /  CHRISTMAS DAY SCOREBOARD" !important; }
+html body[data-page="schedule"] #app::before { content: "UFF NETWORK  /  WINTER WEEK SCHEDULE" !important; }
+html body[data-page="playoff"] #app::before { content: "ROAD TO THE WINTER BOWL  /  LIVE BRACKET" !important; }
+html body[data-page="stats"] #app::before { content: "UFF ANALYTICS  /  SEASON VIII LEADERBOARD" !important; }
+html body[data-page="awards"] #app::before { content: "THE UFF TROPHY ROOM  /  SEASON VIII HONORS" !important; }
+html body[data-page="allflag"] #app::before { content: "ALL-FLAG SELECT  /  THE WINTER XI" !important; }
+html body[data-page="teams"] #app::before { content: "FRANCHISE NETWORK  /  WINTER CLUBHOUSE" !important; }
+
+html body[data-page="scores"] #app .game-card,
+html body[data-page="schedule"] #app .game-card { border-left: 3px solid var(--xp-cyan) !important; border-top-color: rgba(241, 200, 106, .44) !important; }
+html body[data-page="scores"] #app .score,
+html body[data-page="schedule"] #app .score { color: #fff !important; text-shadow: 0 0 20px rgba(121, 216, 223, .22) !important; }
+html body[data-page="playoff"] #app { background: rgba(4, 14, 21, .28) !important; }
+html body[data-page="playoff"] #app .bracket-head { border-left: 4px solid var(--xp-gold) !important; background: #081b27 !important; }
+html body[data-page="playoff"] #app .match,
+html body[data-page="playoff"] #app .bracket-match { border-left: 2px solid var(--xp-cyan) !important; }
+html body[data-page="playoff"] #app .is-winner,
+html body[data-page="playoff"] #app .bracket-match.is-winner { border-left-color: var(--xp-gold) !important; }
+html body[data-page="awards"] #app .page-head { background: #160d18 !important; border-bottom-color: var(--xp-gold) !important; }
+html body[data-page="awards"] #app .award-card { border-left: 3px solid var(--xp-gold) !important; }
+html body[data-page="awards"] #app .award-winner,
+html body[data-page="awards"] #app .winner-list li,
+html body[data-page="awards"] #app .cand-row { background: rgba(241, 200, 106, .08) !important; }
+html body[data-page="allflag"] #app .page-head { background: #071d25 !important; border-bottom-color: var(--xp-cyan) !important; }
+html body[data-page="allflag"] #app .card { border-left: 3px solid var(--xp-red) !important; }
+html body[data-page="stats"] #app table thead th { background: #082c35 !important; }
+html body[data-page="stats"] #app table tbody tr:nth-child(1) td { box-shadow: inset 3px 0 var(--xp-gold) !important; }
+html body[data-page="stats"] #app table tbody tr:nth-child(2) td { box-shadow: inset 3px 0 #c3d2d8 !important; }
+html body[data-page="stats"] #app table tbody tr:nth-child(3) td { box-shadow: inset 3px 0 #d28b5f !important; }
+
+/* Intro: a broadcast ident with a clean, reliable exit. */
+.xmas-intro {
+  background-color: #02070c !important;
+  background-image: linear-gradient(180deg, rgba(2, 7, 12, .44), rgba(2, 7, 12, .92)), url("ice-scene.svg"), url("christmas-stadium.svg") !important;
+  background-position: center bottom, center bottom, center !important;
+  background-size: cover, 100% 52%, cover !important;
+}
+.xmas-intro::before {
+  background:
+    radial-gradient(ellipse at 50% 38%, rgba(241, 200, 106, .28), transparent 25%),
+    linear-gradient(115deg, transparent 42%, rgba(121, 216, 223, .1) 50%, transparent 58%) !important;
+}
+.xmas-intro__crest {
+  width: min(210px, 38vw) !important;
+  filter: drop-shadow(0 0 3px #fff) drop-shadow(0 0 28px rgba(241, 200, 106, .65)) !important;
+  animation: xpCrestReveal 1.4s cubic-bezier(.18, .8, .24, 1) both !important;
+}
+.xmas-intro__eyebrow { color: var(--xp-gold) !important; }
+.xmas-intro__title { letter-spacing: .01em !important; text-shadow: 0 5px 0 rgba(121, 216, 223, .16), 0 20px 50px #000 !important; }
+.xmas-intro__sub { color: #bee1e8 !important; }
+@keyframes xpCrestReveal {
+  from { opacity: 0; transform: scale(.72) translateY(22px); filter: blur(12px) drop-shadow(0 0 0 transparent); }
+  to { opacity: 1; transform: none; filter: drop-shadow(0 0 3px #fff) drop-shadow(0 0 28px rgba(241, 200, 106, .65)); }
+}
+
+/* Snow and controls stay visual-only and never steal clicks. */
+.xmas-snow-layer { z-index: 12 !important; pointer-events: none !important; mix-blend-mode: screen !important; }
+.xmas-flake { box-shadow: 0 0 8px rgba(255, 255, 255, .6) !important; }
+.xmas-event-tools button { border-radius: 3px !important; letter-spacing: .08em !important; }
+
+@media (max-width: 900px) {
+  html body[data-page] { background-attachment: scroll, scroll, scroll, scroll !important; background-size: cover, 420px, auto 360px, auto 560px !important; }
+  html body[data-page="home"] .xmas-broadcast-hero { min-height: 690px !important; padding: 40px 22px 48px !important; background-size: cover, auto 320px, auto 42%, cover !important; background-position: center, center top, center bottom, 58% center !important; }
+  html body[data-page="home"] .xmas-broadcast-hero::after { right: -2% !important; top: 14% !important; font-size: 78px !important; opacity: .55 !important; }
+  html body[data-page="home"] .xmas-hero-copy h1 { font-size: clamp(66px, 18vw, 112px) !important; }
+  html body[data-page="home"] .xmas-hero-broadcast { position: relative !important; right: auto !important; bottom: auto !important; width: min(100%, 330px) !important; margin: 28px 0 0 !important; }
+  html body[data-page="home"] .xmas-hero-copy p { font-size: 14px !important; }
+  html body[data-page="home"] .uff-front .uff-news-mast::after { position: static !important; display: block !important; margin-top: 10px !important; }
+}
+
+@media (max-width: 600px) {
+  html body[data-page] #app { padding: 14px 12px 86px !important; }
+  html body[data-page="home"] #app { padding: 0 12px 86px !important; }
+  html body[data-page] .page-head { min-height: 150px !important; padding: 24px 20px !important; }
+  html body[data-page] .page-head h1 { font-size: 46px !important; }
+  html body[data-page="home"] .xmas-broadcast-hero { min-height: 700px !important; margin: 0 -12px !important; }
+  html body[data-page="home"] .xmas-hero-meta span { min-width: 0 !important; flex: 1 1 30% !important; }
+  html body[data-page="home"] .xmas-hero-meta span strong { font-size: 23px !important; }
+  html body[data-page="home"] .xmas-broadcast-hero::after { display: none !important; }
+  html body[data-page] #app::before { margin-bottom: 10px !important; font-size: 8px !important; letter-spacing: .14em !important; }
+  html body[data-page] #app table { max-width: 100% !important; overflow-x: auto !important; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  html body[data-page] *,
+  html body[data-page] *::before,
+  html body[data-page] *::after { animation-duration: .001ms !important; transition-duration: .001ms !important; }
+}
+
