@@ -1551,3 +1551,7 @@ html body[data-page="teams"] #app .fv-conf > header span {
   text-shadow: 0 2px 12px rgba(0,0,0,.55) !important;
 }
 html body[data-page="awards"] #app .section-head h2::before { color: var(--xmas-gold) !important; }
+html body[data-page="awards"] #app .section-head.section-head--left h2,
+html body[data-page="awards"] #app .section-head.section-head--left h2 * {
+  color: #fff !important;
+}
