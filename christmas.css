@@ -684,3 +684,121 @@ html body[data-page]:not(.is-playoff) #app :is(.nw-tabs, .nw-heads li, .nw-row, 
 html body[data-page]:not(.is-playoff) #app :is(.nw-back, .nw-cta, .nw-mast a, .nw-home a) {
   color: #f2d27b !important;
 }
+
+/* Season honors and All-Flag are the centerpiece pages for the new season. */
+html body[data-page="awards"] #app .wrap,
+html body[data-page="allflag"] #app .wrap {
+  color: #f8fbff !important;
+}
+html body[data-page="awards"] #app .page-head,
+html body[data-page="allflag"] #app .page-head {
+  background: linear-gradient(115deg, rgba(5,35,29,.98), rgba(20,77,57,.96) 58%, rgba(119,22,45,.96)) !important;
+  border: 1px solid rgba(242,200,91,.5) !important;
+  border-bottom: 3px solid #f2c85b !important;
+  border-radius: 16px !important;
+  padding: 24px !important;
+  box-shadow: 0 14px 34px rgba(0,0,0,.26) !important;
+}
+html body[data-page="awards"] #app .page-head h1,
+html body[data-page="allflag"] #app .page-head h1,
+html body[data-page="awards"] #app .page-head p,
+html body[data-page="allflag"] #app .page-head p {
+  color: #f8fbff !important;
+}
+html body[data-page="awards"] #app .page-head h1::before,
+html body[data-page="allflag"] #app .page-head h1::before {
+  content: "🎄 ";
+  color: #f2c85b;
+  font-size: .55em;
+  vertical-align: .14em;
+}
+html body[data-page="awards"] #app .section-head,
+html body[data-page="allflag"] #app .conf-title {
+  color: #f8fbff !important;
+  background: linear-gradient(90deg, rgba(195,32,59,.72), rgba(23,99,71,.68)) !important;
+  border: 1px solid rgba(242,200,91,.42) !important;
+  border-left: 5px solid #f2c85b !important;
+  border-radius: 12px !important;
+  padding: 14px 18px !important;
+  box-shadow: 0 8px 22px rgba(0,0,0,.2) !important;
+}
+html body[data-page="awards"] #app .award-card,
+html body[data-page="allflag"] #app .af-card {
+  position: relative;
+  overflow: hidden;
+  background: linear-gradient(145deg, rgba(10,52,42,.98), rgba(5,28,26,.98)) !important;
+  color: #f8fbff !important;
+  border: 1px solid rgba(242,200,91,.42) !important;
+  border-top: 4px solid #c3203b !important;
+  border-radius: 15px !important;
+  box-shadow: 0 12px 32px rgba(0,0,0,.24), inset 0 1px 0 rgba(255,255,255,.08) !important;
+}
+html body[data-page="awards"] #app .award-card::before,
+html body[data-page="allflag"] #app .af-card::before {
+  content: "✦  ❄  ✧";
+  position: absolute;
+  top: 10px;
+  right: 14px;
+  color: rgba(242,200,91,.72);
+  letter-spacing: .18em;
+  pointer-events: none;
+}
+html body[data-page="awards"] #app .award-card.featured {
+  border-top-color: #f2c85b !important;
+  box-shadow: 0 16px 40px rgba(0,0,0,.3), 0 0 0 1px rgba(242,200,91,.16) !important;
+}
+html body[data-page="awards"] #app .award-head,
+html body[data-page="awards"] #app .award-name,
+html body[data-page="awards"] #app .award-code,
+html body[data-page="awards"] #app .winner-name,
+html body[data-page="awards"] #app .winner-list li,
+html body[data-page="awards"] #app .award-empty,
+html body[data-page="awards"] #app .award-card .muted,
+html body[data-page="allflag"] #app .table-title,
+html body[data-page="allflag"] #app .af-row,
+html body[data-page="allflag"] #app .af-name,
+html body[data-page="allflag"] #app .af-team {
+  color: #f8fbff !important;
+}
+html body[data-page="awards"] #app .award-code,
+html body[data-page="allflag"] #app .af-pos {
+  color: #f2d27b !important;
+}
+html body[data-page="awards"] #app .award-icon {
+  color: #f2c85b !important;
+  filter: drop-shadow(0 0 10px rgba(242,200,91,.35));
+}
+html body[data-page="awards"] #app .winner-list li,
+html body[data-page="allflag"] #app .af-row {
+  border-color: rgba(242,200,91,.22) !important;
+  background: rgba(255,255,255,.045) !important;
+}
+html body[data-page="allflag"] #app .af-sides {
+  gap: 18px !important;
+}
+html body[data-page="allflag"] #app .af-card .table-title {
+  background: linear-gradient(90deg, #0d5943, #941b35) !important;
+  border-bottom: 1px solid rgba(242,200,91,.42) !important;
+  padding: 13px 16px !important;
+}
+html body[data-page="allflag"] #app .af-row {
+  display: grid !important;
+  grid-template-columns: 42px 30px minmax(0, 1fr) auto !important;
+  align-items: center !important;
+  gap: 10px !important;
+  padding: 12px 15px !important;
+}
+html body[data-page="allflag"] #app .af-row:hover {
+  background: rgba(195,32,59,.22) !important;
+}
+html body[data-page="allflag"] #app .af-pos {
+  font-weight: 900 !important;
+  letter-spacing: .08em;
+}
+html body[data-page="awards"] #app .select,
+html body[data-page="allflag"] #app .select {
+  background: #082c25 !important;
+  color: #f8fbff !important;
+  border: 1px solid rgba(242,200,91,.6) !important;
+  border-radius: 999px !important;
+}
