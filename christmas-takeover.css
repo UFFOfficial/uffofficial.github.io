@@ -218,14 +218,14 @@ html body[data-page] .uff-bottom-nav a.active,
 html body[data-page] #bottomNav a.active { color: #fff !important; background: var(--x-red) !important; }
 
 /* Intro animation. */
-.xmas-intro { position: fixed; inset: 0; z-index: 100; display: grid; place-items: center; overflow: hidden; background: #03070c url("christmas-stadium.svg") center / cover; animation: xIntroOut .7s ease 2.25s forwards; }
+.xmas-intro { position: fixed; inset: 0; z-index: 100; display: grid; place-items: center; overflow: hidden; background: #03070c url("christmas-stadium.svg") center / cover; animation: xIntroOut .7s ease 2.25s forwards; pointer-events: none; }
 .xmas-intro::before { content: ""; position: absolute; inset: 0; background: linear-gradient(180deg, rgba(1,4,8,.45), rgba(1,4,8,.84)), radial-gradient(circle at 50% 42%, rgba(228,187,85,.2), transparent 30%); }
 .xmas-intro__content { position: relative; z-index: 1; text-align: center; animation: xIntroIn .8s ease both; }
 .xmas-intro__crest { width: min(180px,35vw); filter: drop-shadow(0 0 28px rgba(228,187,85,.42)); animation: xCrestGlow 1.6s ease-in-out infinite alternate; }
 .xmas-intro__eyebrow { margin-top: 18px; color: var(--x-gold); font: 800 11px/1 Inter, sans-serif; letter-spacing: .28em; }
 .xmas-intro__title { margin: 10px 0 0; color: #fff; font: 900 clamp(42px,8vw,92px)/.8 var(--x-display); letter-spacing: .02em; }
 .xmas-intro__sub { margin-top: 18px; color: #d6e7ee; font: 700 12px/1 Inter, sans-serif; letter-spacing: .2em; }
-.xmas-intro__skip { position: absolute; right: 24px; bottom: 24px; z-index: 2; padding: 10px 14px; color: #d6e7ee; background: rgba(5,10,17,.7); border: 1px solid rgba(185,203,214,.35); border-radius: 4px; cursor: pointer; }
+.xmas-intro__skip { position: absolute; right: 24px; bottom: 24px; z-index: 2; padding: 10px 14px; color: #d6e7ee; background: rgba(5,10,17,.7); border: 1px solid rgba(185,203,214,.35); border-radius: 4px; cursor: pointer; pointer-events: auto; }
 .xmas-intro__skip:hover { color: #fff; border-color: var(--x-gold); }
 @keyframes xIntroIn { from { opacity: 0; transform: translateY(22px) scale(.96); } to { opacity: 1; transform: none; } }
 @keyframes xIntroOut { to { opacity: 0; visibility: hidden; pointer-events: none; } }
