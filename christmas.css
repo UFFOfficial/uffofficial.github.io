@@ -285,3 +285,228 @@ html.uff-intro-open .uff-intro .ui-skip { border-color: rgba(242,200,91,.7) !imp
 @media (prefers-reduced-motion: reduce) {
   html.uff-intro-open .uff-intro::before { animation: none; }
 }
+
+/* ---------- Full winter-night treatment ---------- */
+body[data-page]:not([data-page="playoff"])::after {
+  content: "";
+  position: fixed;
+  inset: 0;
+  z-index: 1;
+  pointer-events: none;
+  opacity: .42;
+  background-image:
+    radial-gradient(circle, #fff 0 2px, transparent 2.7px),
+    radial-gradient(circle, rgba(255,255,255,.85) 0 3px, transparent 3.8px),
+    radial-gradient(circle, rgba(242,200,91,.8) 0 2px, transparent 2.9px);
+  background-size: 173px 227px, 269px 311px, 347px 389px;
+  background-position: 20px -130px, 80px -220px, 120px -300px;
+  animation: uffBigSnow 32s linear infinite;
+}
+@keyframes uffBigSnow {
+  to { background-position: 80px 650px, 10px 740px, 190px 820px; }
+}
+
+/* Soft aurora, stars, and a vignette make every page feel like a winter
+   broadcast instead of a flat recolor. */
+body[data-page]:not([data-page="playoff"]) #app {
+  position: relative;
+  isolation: isolate;
+}
+body[data-page]:not([data-page="playoff"]) #app::before {
+  content: "✦   ✧        ✦            ❄             ✧       ✦";
+  position: absolute;
+  inset: 0 0 auto;
+  z-index: -1;
+  height: 160px;
+  padding: 22px 5%;
+  color: rgba(242,200,91,.56);
+  font-size: 22px;
+  letter-spacing: .8em;
+  white-space: nowrap;
+  overflow: hidden;
+  background: radial-gradient(ellipse at 50% -30%, rgba(35,157,116,.34), transparent 68%);
+  pointer-events: none;
+}
+body[data-page]:not([data-page="playoff"]) #app::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  z-index: -2;
+  pointer-events: none;
+  background: linear-gradient(180deg, rgba(3,20,17,.08), transparent 23%, rgba(2,16,14,.27) 100%);
+}
+
+/* A patterned sweater header with a hanging ornament and a gold glow. */
+body[data-page]:not([data-page="playoff"]) .site-head {
+  background:
+    radial-gradient(circle at 86% 12%, rgba(242,200,91,.2) 0 3px, transparent 4px),
+    radial-gradient(circle at 93% 30%, rgba(239,91,114,.18) 0 4px, transparent 5px),
+    repeating-linear-gradient(135deg, rgba(255,255,255,.045) 0 2px, transparent 2px 16px),
+    linear-gradient(115deg, #041e19 0%, #0d513c 58%, #741a35 100%) !important;
+  box-shadow: 0 8px 32px rgba(0,0,0,.3), inset 0 -1px 0 rgba(255,255,255,.12);
+}
+body[data-page]:not([data-page="playoff"]) .site-head-in::after {
+  content: "🎁";
+  position: absolute;
+  right: 20px;
+  top: 10px;
+  font-size: 20px;
+  filter: drop-shadow(0 3px 6px rgba(0,0,0,.35));
+  opacity: .9;
+  pointer-events: none;
+}
+body[data-page]:not([data-page="playoff"]) .brand img {
+  box-shadow: 0 0 0 3px rgba(242,200,91,.75), 0 0 20px rgba(242,200,91,.26);
+}
+body[data-page]:not([data-page="playoff"]) .topnav a {
+  border-radius: 999px;
+  transition: background .2s ease, color .2s ease, transform .2s ease;
+}
+body[data-page]:not([data-page="playoff"]) .topnav a:hover,
+body[data-page]:not([data-page="playoff"]) .topnav a.active {
+  background: rgba(195,32,59,.72) !important;
+  color: #fff !important;
+  transform: translateY(-1px);
+}
+
+/* Frosted panels with a red/green/gold Christmas edge. */
+body[data-page]:not([data-page="playoff"]) .card,
+body[data-page]:not([data-page="playoff"]) .hx-panel,
+body[data-page]:not([data-page="playoff"]) .feed-section,
+body[data-page]:not([data-page="playoff"]) .uff-wire,
+body[data-page]:not([data-page="playoff"]) .empty {
+  position: relative;
+  overflow: hidden;
+  background: linear-gradient(145deg, rgba(10,52,42,.94), rgba(5,28,26,.94)) !important;
+  border: 1px solid rgba(242,200,91,.42) !important;
+  border-top-color: rgba(255,255,255,.24) !important;
+  border-radius: 14px !important;
+  box-shadow: 0 12px 32px rgba(0,0,0,.2), inset 0 1px 0 rgba(255,255,255,.08);
+}
+body[data-page]:not([data-page="playoff"]) .card::before,
+body[data-page]:not([data-page="playoff"]) .hx-panel::before,
+body[data-page]:not([data-page="playoff"]) .feed-section::before,
+body[data-page]:not([data-page="playoff"]) .uff-wire::before {
+  content: "";
+  position: absolute;
+  top: 0;
+  left: 0;
+  right: 0;
+  height: 3px;
+  background: linear-gradient(90deg, var(--uff-xmas-red), var(--uff-xmas-gold), var(--uff-xmas-green));
+  opacity: .9;
+  pointer-events: none;
+}
+body[data-page]:not([data-page="playoff"]) .card:hover,
+body[data-page]:not([data-page="playoff"]) .hx-panel:hover {
+  border-color: rgba(242,200,91,.8) !important;
+  box-shadow: 0 16px 38px rgba(0,0,0,.28), 0 0 22px rgba(23,99,71,.18);
+}
+
+body[data-page]:not([data-page="playoff"]) .page-head h1::before {
+  content: "❄ ";
+  color: var(--uff-xmas-gold);
+  font-size: .56em;
+  vertical-align: .18em;
+  text-shadow: 0 0 18px rgba(242,200,91,.55);
+}
+body[data-page]:not([data-page="playoff"]) .section-head h2::before {
+  content: "🎄 ";
+  font-size: .72em;
+}
+
+/* Red-and-green candy-cane controls. */
+body[data-page]:not([data-page="playoff"]) .btn-primary,
+body[data-page]:not([data-page="playoff"]) .btn-primary:hover {
+  background: linear-gradient(135deg, #e03b54 0%, #b51735 52%, #8d1730 100%) !important;
+  border: 1px solid rgba(242,200,91,.8) !important;
+  box-shadow: 0 6px 16px rgba(195,32,59,.28), inset 0 1px 0 rgba(255,255,255,.2);
+}
+body[data-page]:not([data-page="playoff"]) .btn-ghost {
+  background: rgba(23,99,71,.52) !important;
+  border-color: rgba(242,200,91,.42) !important;
+  color: #fff !important;
+}
+body[data-page]:not([data-page="playoff"]) .pill {
+  background: linear-gradient(135deg, #f2c85b, #d79c2d) !important;
+  border-color: #ffe7a0 !important;
+  color: #18352b !important;
+  box-shadow: 0 2px 8px rgba(242,200,91,.2);
+}
+
+/* Christmas scoreboard/table treatment. */
+body[data-page]:not([data-page="playoff"]) table {
+  border-radius: 12px;
+  overflow: hidden;
+  box-shadow: 0 10px 28px rgba(0,0,0,.18);
+}
+body[data-page]:not([data-page="playoff"]) table thead th:nth-child(odd) { background: #0d5943 !important; }
+body[data-page]:not([data-page="playoff"]) table thead th:nth-child(even) { background: #941b35 !important; }
+body[data-page]:not([data-page="playoff"]) table tbody tr:nth-child(even) td { background: rgba(255,255,255,.045) !important; }
+body[data-page]:not([data-page="playoff"]) table tbody tr:hover td { background: rgba(195,32,59,.24) !important; }
+
+/* Holiday homepage: a subtle tree, ornaments, and a frosted navigation rail. */
+body[data-page="home"] .uff-front { position: relative; overflow: hidden; }
+body[data-page="home"] .uff-front::before {
+  content: "🎄";
+  position: absolute;
+  right: 2.5%;
+  top: 78px;
+  z-index: 0;
+  font-size: clamp(90px, 15vw, 210px);
+  opacity: .13;
+  filter: drop-shadow(0 12px 14px rgba(0,0,0,.3));
+  pointer-events: none;
+}
+body[data-page="home"] .uff-front .dashboard-wrap { position: relative; z-index: 1; }
+body[data-page="home"] .uff-news-nav {
+  background: rgba(5,33,28,.9) !important;
+  border: 1px solid rgba(242,200,91,.45) !important;
+  box-shadow: 0 8px 24px rgba(0,0,0,.2);
+}
+body[data-page="home"] .uff-news-nav a:nth-child(odd) { color: #f2d27b !important; }
+body[data-page="home"] .uff-news-nav a:nth-child(even) { color: #f48c9d !important; }
+body[data-page="home"] .uff-front .uff-news-mast {
+  position: relative;
+  overflow: hidden;
+  border: 1px solid rgba(242,200,91,.55) !important;
+  box-shadow: 0 18px 42px rgba(0,0,0,.3), inset 0 1px 0 rgba(255,255,255,.14);
+}
+body[data-page="home"] .uff-front .uff-news-mast::before {
+  content: "✦  ❄  ✧  ❄  ✦  ❄  ✧";
+  position: absolute;
+  right: 18px;
+  top: 12px;
+  color: rgba(255,255,255,.8);
+  letter-spacing: .35em;
+  font-size: 18px;
+  pointer-events: none;
+}
+
+body[data-page]:not([data-page="playoff"]) footer {
+  position: relative;
+  overflow: hidden;
+  box-shadow: 0 -12px 30px rgba(0,0,0,.2);
+}
+body[data-page]:not([data-page="playoff"]) footer::before {
+  content: "❄   ❄   ❄   ❄   ❄   ❄   ❄   ❄   ❄";
+  position: absolute;
+  top: 10px;
+  left: 0;
+  right: 0;
+  color: rgba(255,255,255,.35);
+  text-align: center;
+  letter-spacing: .55em;
+  pointer-events: none;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  body[data-page]:not([data-page="playoff"])::after { animation: none; }
+}
+
+@media (max-width: 760px) {
+  body[data-page]:not([data-page="playoff"])::after { opacity: .25; }
+  body[data-page]:not([data-page="playoff"]) .site-head-in::after { right: 12px; font-size: 16px; }
+  body[data-page="home"] .uff-front::before { right: -12px; top: 86px; font-size: 120px; }
+  body[data-page="home"] .uff-front .uff-news-mast::before { font-size: 13px; }
+}
