@@ -5766,6 +5766,12 @@
   // Seeds 1-6 get a bye; Wild Card 8v9 and 7v10; Quarterfinals 1 v 8/9 winner, 4v5, 2 v 7/10 winner, 3v6;
   // Semifinals, then the United Flag Bowl. Seeds update as games finish.
   const TOP10_PREVIEW = true;
+  // The bracket starts as a live preview, then becomes official automatically when
+  // every regular-season fixture has a valid final score.
+  function regularSeasonComplete() {
+    const games = LEAGUE.schedule.flatMap((w) => (w.games || []).filter((g) => !g.exhibition));
+    return games.length > 0 && games.every((g) => Array.isArray(g.score) && g.score.length === 2 && g.score.every((n) => Number.isFinite(Number(n))));
+  }
   // Seeds follow the standings record, with point differential as the tiebreaker.
   // This keeps the playoff bracket fair: Power Rankings can still be editorial, but
   // the playoff field and seed numbers are earned on the field.
@@ -5782,7 +5788,7 @@
     return {
       title: `Season ${LEAGUE.season} Playoffs`,
       logo: (saved && saved.logo) || (LEAGUE.bowlLogos || {})[LEAGUE.season] || "",
-      preview: true,
+      preview: !regularSeasonComplete(),
       rounds: [
         { name: "Wild Card", games: [game(8, 9), game(7, 10)] },
         { name: "Quarterfinals", games: [{ ...game(1, 0), fromB: 0 }, game(4, 5), { ...game(2, 0), fromB: 1 }, game(3, 6)] },
@@ -5988,8 +5994,8 @@
       </div>`;
     return `
       <div class="wrap">
-        ${bracketHead(po, po.preview ? `Top 10 teams in the standings right now · seeds 1–6 get a bye` : `Season ${LEAGUE.season} playoff bracket`)}
-        ${po.preview ? `<p class="muted small">Seeded by record, then point differential; it updates as games finish. <a class="link" href="#/predictions">Make your picks</a> (no account needed).</p>` : ""}
+        ${bracketHead(po, po.preview ? `Playoff field pending final scores · seeds 1–6 get a bye` : `Official Season ${LEAGUE.season} playoff bracket`)}
+        <p class="muted small">${po.preview ? `Seeded by final record, opponent strength, then point differential; it locks automatically when every regular-season score is posted. ` : `Official seeds use final record, opponent strength, then point differential. `}<a class="link" href="#/predictions">Make your picks</a> (no account needed).</p>
         ${ladderBoard(po.rounds, ladderRows, champ, po.rounds, po.logo)
           || bracketBoard(po, po.rounds, match, champ)}
       </div>`;
