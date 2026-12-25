@@ -46,6 +46,12 @@
     intro.querySelector('.xmas-intro__skip').addEventListener('click', close);
     document.body.appendChild(intro);
     window.setTimeout(close, 3100);
+    // Hard safety net: a stalled CSS animation must never leave the league
+    // behind an invisible modal or block navigation.
+    window.setTimeout(() => {
+      if (intro.isConnected) intro.remove();
+      document.documentElement.classList.remove('uff-intro-open');
+    }, 4200);
   }
 
   function addControls() {
