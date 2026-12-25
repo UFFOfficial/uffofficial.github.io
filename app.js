@@ -5776,8 +5776,28 @@
   // This keeps the playoff bracket fair: Power Rankings can still be editorial, but
   // the playoff field and seed numbers are earned on the field.
   function top10Seeds() {
+    const byName = new Map(TEAMS.map((t) => [t.name, t]));
+    const opponents = new Map(TEAMS.map((t) => [t.name, []]));
+    LEAGUE.schedule.forEach((wk) => (wk.games || []).forEach((g) => {
+      if (g.exhibition || !Array.isArray(g.score) || g.score.length !== 2 || g.score[0] === g.score[1]) return;
+      const [a, b] = g.teams || [];
+      if (byName.has(a) && byName.has(b)) {
+        opponents.get(a).push(b);
+        opponents.get(b).push(a);
+      }
+    }));
+    const winPct = (t) => {
+      const games = (t.w || 0) + (t.l || 0);
+      return games ? (t.w || 0) / games : 0;
+    };
+    const sos = (t) => {
+      const list = opponents.get(t.name) || [];
+      return list.length ? list.reduce((n, name) => n + winPct(byName.get(name)), 0) / list.length : 0;
+    };
     return [...TEAMS].filter((t) => !t.disbanded && !playoffOut(t)).sort((a, b) =>
-      b.w - a.w || (b.pf - b.pa) - (a.pf - a.pa) || b.pf - a.pf || a.name.localeCompare(b.name))
+      (b.w || 0) - (a.w || 0) || (a.l || 0) - (b.l || 0) || sos(b) - sos(a) ||
+      ((b.pf || 0) - (b.pa || 0)) - ((a.pf || 0) - (a.pa || 0)) || (b.pf || 0) - (a.pf || 0) ||
+      a.name.localeCompare(b.name))
       .slice(0, 10).map((t) => t.name);
   }
   function top10Bracket(saved) {
