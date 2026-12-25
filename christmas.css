@@ -802,3 +802,33 @@ html body[data-page="allflag"] #app .select {
   border: 1px solid rgba(242,200,91,.6) !important;
   border-radius: 999px !important;
 }
+
+/* Stats readability: the legacy light-table rule made player handles white on white. */
+html body[data-page="stats"] #app table.standings tbody td,
+html body[data-page="stats"] #app table.standings tbody td a,
+html body[data-page="stats"] #app table.standings tbody td strong,
+html body[data-page="stats"] #app table.standings tbody td span,
+html body[data-page="stats"] #app table.standings tbody td.ref-stat-player {
+  color: #f8fbff !important;
+  text-shadow: 0 1px 2px rgba(0,0,0,.65) !important;
+  background: rgba(7,31,28,.94) !important;
+}
+html body[data-page="stats"] #app table.standings tbody tr:nth-child(even) td,
+html body[data-page="stats"] #app table.standings tbody tr:nth-child(even) td.ref-stat-player {
+  background: rgba(10,52,42,.96) !important;
+}
+html body[data-page="stats"] #app table.standings tbody td a,
+html body[data-page="stats"] #app table.standings tbody td a.plink {
+  color: #f2d27b !important;
+  font-weight: 800 !important;
+}
+html body[data-page="stats"] #app table.standings tbody td.sorted {
+  color: #fff !important;
+  background: linear-gradient(135deg, rgba(195,32,59,.95), rgba(142,23,48,.9)) !important;
+}
+html body[data-page="stats"] #app table.standings thead th,
+html body[data-page="stats"] #app table.standings thead th a {
+  color: #fff !important;
+  background: linear-gradient(90deg, #0d5943, #941b35) !important;
+  text-shadow: 0 1px 2px rgba(0,0,0,.55) !important;
+}
