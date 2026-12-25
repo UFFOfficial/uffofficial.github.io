@@ -1179,6 +1179,362 @@ html body[data-page="stats"] #app .statsScope button {
   border-color: rgba(244,212,119,.4) !important;
 }
 
-Traceback (most recent call last):
-  File "<stdin>", line 4, in <module>
-ValueError: substring not found
+/* -------------------------------------------------------------------------
+   UFF CHRISTMAS EVENT EDITION
+   This is the final visual layer: every route gets the same winter broadcast
+   identity, while the existing data, links, and controls stay untouched.
+   ------------------------------------------------------------------------- */
+:root {
+  --xmas-forest: #06211d;
+  --xmas-forest-2: #0a3b31;
+  --xmas-berry: #b51f3e;
+  --xmas-berry-2: #7d1731;
+  --xmas-gold: #ffd875;
+  --xmas-ice: #f5ffff;
+  --xmas-muted: #b8d7d3;
+  --xmas-line: rgba(255, 216, 117, .28);
+  --xmas-panel: rgba(6, 31, 31, .84);
+}
+
+html body[data-page] {
+  min-height: 100vh !important;
+  background-color: var(--xmas-forest) !important;
+  background-image:
+    url("ice-stars.svg"),
+    url("ice-aurora.svg"),
+    url("ice-scene.svg"),
+    radial-gradient(900px 480px at 7% -4%, rgba(53, 173, 138, .34), transparent 64%),
+    radial-gradient(760px 520px at 100% 8%, rgba(181, 31, 62, .28), transparent 64%),
+    linear-gradient(145deg, #031612 0%, #082d27 48%, #101c35 100%) !important;
+  background-repeat: repeat, no-repeat, no-repeat, no-repeat, no-repeat, no-repeat !important;
+  background-size: 480px 480px, 100% 520px, 100% auto, auto, auto, auto !important;
+  background-position: center top, center top, center bottom, center, center, center !important;
+  background-attachment: fixed !important;
+}
+
+html body[data-page]::before {
+  opacity: .42 !important;
+  background-image:
+    radial-gradient(circle, rgba(255,255,255,.95) 0 1px, transparent 2px),
+    radial-gradient(circle, rgba(210,248,246,.8) 0 1.2px, transparent 2px),
+    radial-gradient(circle, rgba(255,216,117,.72) 0 1px, transparent 2px) !important;
+  background-size: 83px 121px, 151px 173px, 211px 233px !important;
+  animation: uffEventSnow 22s linear infinite !important;
+}
+
+html body[data-page]::after {
+  content: "" !important;
+  position: fixed !important;
+  inset: 0 !important;
+  z-index: 0 !important;
+  pointer-events: none !important;
+  opacity: .12 !important;
+  background:
+    linear-gradient(180deg, transparent 0 72%, rgba(235,252,255,.18) 90%, rgba(235,252,255,.42) 100%),
+    url("ice-scene.svg") bottom center / 100% auto no-repeat !important;
+  animation: none !important;
+}
+
+@keyframes uffEventSnow {
+  from { background-position: 10px -120px, 48px -180px, 100px -220px; }
+  to { background-position: 52px 520px, 4px 560px, 140px 620px; }
+}
+
+html body[data-page] #app,
+html body[data-page] .site-head,
+html body[data-page] footer,
+html body[data-page] .uff-bottom-nav { position: relative; z-index: 1; }
+
+html body[data-page] #app { isolation: isolate; }
+html body[data-page] #app > .wrap,
+html body[data-page] #app > .home,
+html body[data-page] #app > .franchise-v26 { position: relative; z-index: 2; }
+
+/* A string of warm lights makes the header read as a holiday broadcast set. */
+html body[data-page] #siteHead::after {
+  content: "●  ●  ●  ●  ●  ●  ●  ●  ●  ●  ●  ●  ●";
+  position: absolute;
+  right: 20px;
+  bottom: -10px;
+  z-index: 4;
+  color: var(--xmas-gold);
+  font-size: 10px;
+  letter-spacing: 12px;
+  text-shadow: 0 0 7px rgba(255,216,117,.9), 0 0 16px rgba(181,31,62,.7);
+  pointer-events: none;
+}
+
+html body[data-page] #siteHead .brand-name { letter-spacing: .08em; }
+html body[data-page] #siteHead .topnav a { font-weight: 850 !important; }
+html body[data-page] #siteHead .topnav a.active,
+html body[data-page] #siteHead .topnav a[aria-current="page"] {
+  color: #123d31 !important;
+  background: linear-gradient(135deg, var(--xmas-gold), #f7ba4d) !important;
+  box-shadow: 0 5px 18px rgba(255,216,117,.22), inset 0 1px 0 rgba(255,255,255,.65) !important;
+}
+
+/* Shared visual language: rounded broadcast panels, frosted borders, and
+   readable light text on every route that previously inherited white cards. */
+html body[data-page] #app :is(.card, .table-card, .list-card, .player-section, .conf-block, .game-card, .match, .bracket-champ, .admin-card, .admin-panel, .panel, .box, .empty) {
+  background: linear-gradient(145deg, rgba(12, 64, 52, .9), rgba(4, 27, 29, .93)) !important;
+  border: 1px solid rgba(205, 242, 231, .2) !important;
+  border-radius: 18px !important;
+  box-shadow: 0 18px 46px rgba(0,0,0,.28), inset 0 1px 0 rgba(255,255,255,.07) !important;
+  color: var(--xmas-ice) !important;
+}
+html body[data-page] #app :is(.card, .table-card, .list-card, .player-section, .game-card, .match, .bracket-champ):hover {
+  border-color: var(--xmas-gold) !important;
+  box-shadow: 0 20px 52px rgba(0,0,0,.34), 0 0 0 1px rgba(255,216,117,.15) !important;
+}
+html body[data-page] #app :is(.muted, .small, .eyebrow, .page-head p, .section-head .muted) {
+  color: var(--xmas-muted) !important;
+}
+html body[data-page] #app :is(.page-head, .section-head, .conf-title, .table-title) {
+  color: var(--xmas-ice) !important;
+}
+html body[data-page] #app :is(.page-head h1, .page-head h2, .page-head h3, .section-head h2, .conf-title, .table-title) {
+  text-shadow: 0 3px 22px rgba(0,0,0,.45) !important;
+}
+
+/* Home is the league's front door: turn it into a winter-night broadcast. */
+html body[data-page="home"] #app .fx-home { position: relative; overflow: hidden; }
+html body[data-page="home"] #app .fx-home::before {
+  content: "🎄";
+  position: absolute;
+  top: 36px;
+  right: 3%;
+  z-index: 0;
+  font-size: clamp(96px, 16vw, 240px);
+  opacity: .18;
+  filter: drop-shadow(0 15px 22px rgba(0,0,0,.4));
+  pointer-events: none;
+}
+html body[data-page="home"] #app .fx-wrap { position: relative; z-index: 1; }
+html body[data-page="home"] #app :is(.fx-scores, .fx-chips, .fx-grid, .fx-main, .fx-rail) { position: relative; z-index: 1; }
+html body[data-page="home"] #app .fx-scores {
+  background: linear-gradient(105deg, rgba(6,52,42,.9), rgba(126,21,48,.84)) !important;
+  border: 1px solid rgba(255,216,117,.46) !important;
+  border-radius: 20px !important;
+  box-shadow: 0 18px 45px rgba(0,0,0,.3), inset 0 1px 0 rgba(255,255,255,.12) !important;
+}
+html body[data-page="home"] #app :is(.fx-chip, .fx-sc, .fx-game, .fx-ranks a, .fx-media-card, .fx-tool-list > a, .fx-tools > a) {
+  background: linear-gradient(145deg, rgba(13,72,59,.94), rgba(4,31,32,.95)) !important;
+  border: 1px solid rgba(255,216,117,.28) !important;
+  color: #fff !important;
+  border-radius: 15px !important;
+}
+html body[data-page="home"] #app :is(.fx-chip:hover, .fx-sc:hover, .fx-game:hover, .fx-ranks a:hover, .fx-media-card:hover, .fx-tool-list > a:hover, .fx-tools > a:hover) {
+  border-color: var(--xmas-gold) !important;
+  transform: translateY(-3px);
+}
+html body[data-page="home"] #app .fx-h {
+  padding-bottom: 10px !important;
+  border-bottom: 1px solid rgba(255,216,117,.24) !important;
+}
+html body[data-page="home"] #app .fx-h h2::before { content: "✦  "; color: var(--xmas-gold); }
+html body[data-page="home"] #app .fx-band {
+  background: linear-gradient(90deg, rgba(181,31,62,.9), rgba(9,73,57,.9)) !important;
+  border: 1px solid rgba(255,216,117,.34) !important;
+  border-radius: 14px !important;
+}
+
+/* A compact holiday channel rail is added by app.js and gives the home page
+   quick “stations” instead of forcing people to hunt through the menu. */
+html body[data-page="home"] #app .uff-holiday-rail {
+  display: grid;
+  grid-template-columns: minmax(200px, 1.3fr) repeat(5, minmax(118px, 1fr));
+  gap: 10px;
+  margin: 14px 0 18px;
+}
+html body[data-page="home"] #app .uff-holiday-rail > * {
+  min-width: 0;
+  padding: 13px 14px;
+  border: 1px solid rgba(255,216,117,.28);
+  border-radius: 15px;
+  background: linear-gradient(145deg, rgba(12,67,54,.94), rgba(5,28,30,.94));
+  box-shadow: 0 10px 26px rgba(0,0,0,.2);
+}
+html body[data-page="home"] #app .uff-holiday-rail .rail-kicker { color: var(--xmas-gold); font-size: 10px; font-weight: 900; letter-spacing: .14em; }
+html body[data-page="home"] #app .uff-holiday-rail .rail-title { display: block; margin-top: 4px; color: #fff; font-size: 17px; font-weight: 900; }
+html body[data-page="home"] #app .uff-holiday-rail a { text-decoration: none; color: #fff !important; transition: transform .2s ease, border-color .2s ease; }
+html body[data-page="home"] #app .uff-holiday-rail a:hover { transform: translateY(-3px); border-color: var(--xmas-gold); }
+html body[data-page="home"] #app .uff-holiday-rail a strong { display: block; color: var(--xmas-gold); font-size: 12px; }
+html body[data-page="home"] #app .uff-holiday-rail a small { display: block; margin-top: 4px; color: var(--xmas-muted); font-size: 10px; }
+
+/* Awards: make this a ceremony page rather than a grid of generic cards. */
+html body[data-page="awards"] #app .page-head {
+  background:
+    radial-gradient(circle at 88% 22%, rgba(255,216,117,.2), transparent 26%),
+    linear-gradient(110deg, rgba(5,47,38,.97), rgba(15,91,67,.93) 52%, rgba(126,21,48,.95)) !important;
+  min-height: 150px;
+  display: flex;
+  align-items: center;
+  border: 1px solid rgba(255,216,117,.6) !important;
+  border-bottom: 4px solid var(--xmas-gold) !important;
+  box-shadow: 0 22px 52px rgba(0,0,0,.32), inset 0 1px 0 rgba(255,255,255,.12) !important;
+}
+html body[data-page="awards"] #app .page-head::after {
+  content: "✦  ❄  ✦  ❄  ✦";
+  position: absolute;
+  right: 24px;
+  bottom: 16px;
+  color: rgba(255,216,117,.78);
+  letter-spacing: .35em;
+  font-size: 18px;
+}
+html body[data-page="awards"] #app .page-head h1 { font-size: clamp(42px, 6vw, 74px) !important; letter-spacing: .02em; }
+html body[data-page="awards"] #app .cand-grid,
+html body[data-page="awards"] #app .award-grid { gap: 16px !important; }
+html body[data-page="awards"] #app .cand-card {
+  position: relative;
+  overflow: hidden;
+  background: linear-gradient(145deg, rgba(12,66,54,.95), rgba(4,28,31,.96)) !important;
+  border: 1px solid rgba(255,216,117,.36) !important;
+  border-top: 4px solid var(--xmas-berry) !important;
+  border-radius: 17px !important;
+  box-shadow: 0 16px 38px rgba(0,0,0,.27), inset 0 1px 0 rgba(255,255,255,.07) !important;
+}
+html body[data-page="awards"] #app .cand-card::after { content: "❄"; position: absolute; right: 14px; top: 10px; color: rgba(255,216,117,.62); font-size: 18px; }
+html body[data-page="awards"] #app .cand-head {
+  background: linear-gradient(90deg, rgba(181,31,62,.82), rgba(8,82,61,.82)) !important;
+  border-bottom: 1px solid rgba(255,216,117,.32) !important;
+  color: #fff !important;
+  padding: 15px 17px !important;
+}
+html body[data-page="awards"] #app .cand-head > span:first-child { font-weight: 900 !important; letter-spacing: .02em; }
+html body[data-page="awards"] #app .cand-code { color: var(--xmas-gold) !important; font-weight: 900 !important; }
+html body[data-page="awards"] #app .cand-row {
+  min-height: 64px;
+  background: rgba(255,255,255,.045) !important;
+  border-bottom: 1px solid rgba(190,232,224,.14) !important;
+  color: #fff !important;
+}
+html body[data-page="awards"] #app .cand-row:hover { background: rgba(181,31,62,.2) !important; }
+html body[data-page="awards"] #app .cand-name,
+html body[data-page="awards"] #app .cand-name a { color: #ffe18b !important; font-weight: 900 !important; }
+html body[data-page="awards"] #app .cand-pts { color: #fff !important; font-size: 18px; font-weight: 950; }
+html body[data-page="awards"] #app .award-card {
+  min-height: 214px;
+  background: linear-gradient(145deg, rgba(11,67,54,.96), rgba(4,26,30,.98)) !important;
+  border: 1px solid rgba(255,216,117,.35) !important;
+  border-top: 4px solid var(--xmas-berry) !important;
+  border-radius: 18px !important;
+  box-shadow: 0 18px 42px rgba(0,0,0,.3), inset 0 1px 0 rgba(255,255,255,.08) !important;
+}
+html body[data-page="awards"] #app .award-card.featured {
+  min-height: 240px;
+  border-top-color: var(--xmas-gold) !important;
+  background:
+    radial-gradient(circle at 88% 20%, rgba(255,216,117,.2), transparent 28%),
+    linear-gradient(145deg, rgba(16,94,68,.98), rgba(8,34,34,.98)) !important;
+  box-shadow: 0 22px 54px rgba(0,0,0,.36), 0 0 0 1px rgba(255,216,117,.18) !important;
+}
+html body[data-page="awards"] #app .award-head { padding: 17px 18px 11px !important; }
+html body[data-page="awards"] #app .award-icon { color: var(--xmas-gold) !important; filter: drop-shadow(0 0 12px rgba(255,216,117,.35)); }
+html body[data-page="awards"] #app .award-code { color: var(--xmas-gold) !important; font-size: 11px !important; letter-spacing: .14em; font-weight: 950 !important; }
+html body[data-page="awards"] #app .award-name { color: #fff !important; font-size: 17px !important; font-weight: 900 !important; }
+html body[data-page="awards"] #app .award-winner {
+  display: flex !important;
+  align-items: center !important;
+  gap: 13px !important;
+  margin: 10px 15px 15px !important;
+  padding: 13px !important;
+  border: 1px solid rgba(255,216,117,.25) !important;
+  border-radius: 14px !important;
+  background: rgba(0,0,0,.18) !important;
+}
+html body[data-page="awards"] #app .award-winner .player-art,
+html body[data-page="awards"] #app .winner-list .player-art,
+html body[data-page="awards"] #app .cand-row .player-art {
+  width: 48px !important;
+  height: 48px !important;
+  flex: 0 0 48px !important;
+  border-radius: 50% !important;
+  overflow: hidden !important;
+  background: linear-gradient(145deg, #e8fbfa, #88c9c0) !important;
+  border: 2px solid var(--xmas-gold) !important;
+  box-shadow: 0 5px 15px rgba(0,0,0,.35) !important;
+}
+html body[data-page="awards"] #app .award-winner .player-art img,
+html body[data-page="awards"] #app .winner-list .player-art img,
+html body[data-page="awards"] #app .cand-row .player-art img { width: 100% !important; height: 100% !important; object-fit: cover !important; }
+html body[data-page="awards"] #app .award-winner .team-logo { width: 38px !important; height: 38px !important; margin-left: auto; }
+html body[data-page="awards"] #app .winner-name,
+html body[data-page="awards"] #app .winner-name a { color: #ffe18b !important; font-size: 20px !important; font-weight: 950 !important; }
+html body[data-page="awards"] #app .winner-list { padding: 0 15px 15px !important; }
+html body[data-page="awards"] #app .winner-list li {
+  display: flex !important;
+  align-items: center !important;
+  gap: 9px !important;
+  background: rgba(255,255,255,.04) !important;
+  border-color: rgba(255,216,117,.18) !important;
+  border-radius: 10px !important;
+  padding: 8px !important;
+}
+html body[data-page="awards"] #app .winner-list li > .plink { color: #ffe18b !important; font-weight: 850 !important; }
+html body[data-page="awards"] #app .award-empty { color: var(--xmas-muted) !important; padding: 20px !important; }
+
+/* Team directory / All-Flag: cards feel like collectible team ornaments. */
+html body[data-page="teams"] #app .fv-title,
+html body[data-page="teams"] #app .fv-conf > header {
+  background: linear-gradient(110deg, rgba(5,49,40,.96), rgba(124,21,48,.88)) !important;
+  border-color: rgba(255,216,117,.46) !important;
+  box-shadow: 0 18px 42px rgba(0,0,0,.3) !important;
+}
+html body[data-page="teams"] #app .fv-card {
+  background: linear-gradient(145deg, rgba(12,70,56,.96), rgba(4,28,31,.98)) !important;
+  border: 1px solid rgba(255,216,117,.3) !important;
+  border-radius: 17px !important;
+  box-shadow: 0 15px 35px rgba(0,0,0,.28) !important;
+}
+html body[data-page="teams"] #app .fv-card:hover { border-color: var(--xmas-gold) !important; box-shadow: 0 20px 48px rgba(0,0,0,.4) !important; }
+html body[data-page="teams"] #app .fv-art { background: linear-gradient(140deg, color-mix(in srgb, var(--club) 62%, #07382e), #061c28 86%) !important; }
+html body[data-page="teams"] #app .fv-info strong,
+html body[data-page="teams"] #app .fv-info b { color: #fff !important; }
+html body[data-page="teams"] #app .fv-info > span { color: var(--xmas-muted) !important; }
+
+html body[data-page="allflag"] #app .af-card { background: linear-gradient(145deg, rgba(12,70,56,.96), rgba(4,28,31,.98)) !important; }
+html body[data-page="allflag"] #app .af-row { color: #fff !important; border-color: rgba(255,216,117,.18) !important; }
+html body[data-page="allflag"] #app .af-row:hover { background: rgba(181,31,62,.22) !important; }
+html body[data-page="allflag"] #app .af-name { color: #ffe18b !important; font-weight: 900 !important; }
+
+/* Schedule, scores, standings, playoffs, and admin all use the same game-night
+   framing so no route suddenly switches back to a white legacy surface. */
+html body[data-page="schedule"] #app :is(.week-nav, .schedule-head, .series-head),
+html body[data-page="scores"] #app :is(.score-head, .series-head),
+html body[data-page="standings"] #app :is(.division-tabs, .conference-filter),
+html body[data-page="playoff"] #app :is(.bracket-head, .bracket-tabs) {
+  background: linear-gradient(105deg, rgba(8,67,53,.9), rgba(125,22,48,.78)) !important;
+  border: 1px solid rgba(255,216,117,.35) !important;
+  border-radius: 15px !important;
+}
+html body[data-page="playoff"] #app .bracket-head { min-height: 150px; box-shadow: 0 20px 48px rgba(0,0,0,.3) !important; }
+html body[data-page="playoff"] #app .bracket-head::after { content: "🎄  ✦  ❄  ✦  🎄"; display: block; margin-top: 12px; color: var(--xmas-gold); letter-spacing: .14em; }
+html body[data-page="schedule"] #app .game-card,
+html body[data-page="scores"] #app .game-card,
+html body[data-page="standings"] #app .table-card,
+html body[data-page="playoff"] #app .match { overflow: hidden; }
+
+/* Forms / admin: dark controls, clear focus rings, no invisible labels. */
+html body[data-page="admin"] #app :is(input, textarea, select, .select) {
+  color: #fff !important;
+  background: rgba(2, 25, 27, .9) !important;
+  border: 1px solid rgba(255,216,117,.35) !important;
+  border-radius: 11px !important;
+}
+html body[data-page="admin"] #app :is(label, .admin-label, .form-label, .admin-note, .admin-subhead) { color: var(--xmas-muted) !important; }
+html body[data-page="admin"] #app :is(input, textarea, select):focus { outline: 2px solid rgba(255,216,117,.7) !important; outline-offset: 2px; }
+
+/* Phone view: the holiday rail becomes a swipeable strip and all cards remain
+   one-column readable instead of shrinking text into unreadable blocks. */
+@media (max-width: 760px) {
+  html body[data-page] { background-attachment: scroll !important; background-size: 520px 520px, auto 390px, auto 360px, auto, auto, auto !important; }
+  html body[data-page] #siteHead::after { right: 8px; font-size: 8px; letter-spacing: 6px; }
+  html body[data-page="home"] #app .uff-holiday-rail { display: flex; overflow-x: auto; scroll-snap-type: x mandatory; padding-bottom: 5px; }
+  html body[data-page="home"] #app .uff-holiday-rail > * { flex: 0 0 148px; scroll-snap-align: start; }
+  html body[data-page="home"] #app .uff-holiday-rail > :first-child { flex-basis: 205px; }
+  html body[data-page="awards"] #app .page-head { min-height: 125px; padding: 18px !important; }
+  html body[data-page="awards"] #app .page-head h1 { font-size: 38px !important; }
+  html body[data-page="awards"] #app .page-head::after { right: 14px; bottom: 11px; font-size: 12px; }
+  html body[data-page="awards"] #app .award-winner .team-logo { width: 30px !important; height: 30px !important; }
+}
