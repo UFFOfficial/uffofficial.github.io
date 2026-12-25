@@ -100,8 +100,10 @@
   }
 
   function start() {
-    addIntro();
     refresh();
+    // Let the existing router paint the league first. The takeover intro is
+    // then layered over a real page instead of racing the async data bootstrap.
+    window.setTimeout(addIntro, 1200);
     window.addEventListener('hashchange', () => window.setTimeout(refresh, 80));
     const observer = new MutationObserver(() => {
       if (!document.querySelector('.xmas-event-tools') || (route() === 'home' && !document.querySelector('.xmas-broadcast-hero'))) refresh();
