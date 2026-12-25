@@ -1538,3 +1538,16 @@ html body[data-page="admin"] #app :is(input, textarea, select):focus { outline: 
   html body[data-page="awards"] #app .page-head::after { right: 14px; bottom: 11px; font-size: 12px; }
   html body[data-page="awards"] #app .award-winner .team-logo { width: 30px !important; height: 30px !important; }
 }
+
+/* Contrast lock for section banners that legacy franchise styles colored navy. */
+html body[data-page="awards"] #app .section-head h2,
+html body[data-page="awards"] #app .section-head h2 *,
+html body[data-page="allflag"] #app .conf-title,
+html body[data-page="allflag"] #app .conf-title *,
+html body[data-page="teams"] #app .fv-conf > header h2,
+html body[data-page="teams"] #app .fv-conf > header h2 *,
+html body[data-page="teams"] #app .fv-conf > header span {
+  color: #fff !important;
+  text-shadow: 0 2px 12px rgba(0,0,0,.55) !important;
+}
+html body[data-page="awards"] #app .section-head h2::before { color: var(--xmas-gold) !important; }
