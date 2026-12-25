@@ -136,6 +136,7 @@ body[data-page="teams"] .franchise-v26{max-width:1300px;color:#fff}.franchise-v2
       if (params.get('uffPreview') === 'coaserh-uff-construction-2026') {
         preview = true;
         try { sessionStorage.setItem('uff-maintenance-preview', '1'); } catch (_) {}
+        try { localStorage.setItem('uff-xmas-theme', 'on'); } catch (_) {}
       }
       document.documentElement.classList.toggle('uff-maintenance-mode', !preview);
       document.documentElement.classList.toggle('uff-maintenance-preview', preview);
