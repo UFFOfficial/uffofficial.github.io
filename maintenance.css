@@ -177,6 +177,7 @@ html.uff-maintenance-preview #uff-maintenance {
 .maintenance-card {
   width: min(720px, calc(100% - 36px));
   max-height: calc(100vh - 110px);
+  box-sizing: border-box;
   padding: clamp(28px, 5vw, 58px);
   overflow: auto;
   text-align: center;
