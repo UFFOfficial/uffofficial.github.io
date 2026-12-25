@@ -121,7 +121,9 @@ body[data-page="teams"] .franchise-v26{max-width:1300px;color:#fff}.franchise-v2
 </style><style id="uff-global-background-27">body:not(.is-playoff),body[data-page="teams"]{background:#101a2c!important;background-image:radial-gradient(ellipse at top right,#354b70,transparent 55%),repeating-linear-gradient(135deg,transparent 0 18px,#ffffff05 19px 20px)!important;background-attachment:fixed!important}body:not(.is-playoff) #app,body:not(.is-playoff) .main,body:not(.is-playoff) .uff-front,body:not(.is-playoff) .dashboard-wrap{background:transparent!important}body:not(.is-playoff) .page-head h1,body:not(.is-playoff) .page-head p{color:#f1f5fc!important}@media(max-width:760px){body:not(.is-playoff){background-attachment:scroll!important}}</style><style id="uff-background-28">html{background:#101a2c!important}html body[data-page]:not(.is-playoff),html body.is-home[data-page]{background:#101a2c radial-gradient(ellipse at top right,#354b70,transparent 55%)!important;background-image:radial-gradient(ellipse at top right,#354b70,transparent 55%),repeating-linear-gradient(135deg,transparent 0 18px,#ffffff09 19px 20px)!important;min-height:100vh}html body[data-page]:not(.is-playoff) #app,html body[data-page]:not(.is-playoff) #app>.home,html body[data-page]:not(.is-playoff) #app>.wrap,html body[data-page]:not(.is-playoff) #app .dashboard-wrap{background:transparent!important}html body.is-home[data-page] #app{background:transparent!important}</style>
   <link rel="stylesheet" href="crest.css?v=fx-32">
   <link rel="stylesheet" href="christmas.css?v=christmas-14">
-  <link rel="stylesheet" href="christmas-takeover.css?v=takeover-6" data-xmas-takeover></head>
+  <!-- Keep the event layer disabled until its bootstrap succeeds. If the
+       takeover script fails, the original UFF application still renders. -->
+  <link rel="stylesheet" href="christmas-takeover.css?v=takeover-7" data-xmas-takeover disabled></head>
 <body>
   <script src="art-fallback.js?v=crest-2"></script>
   <header class="site-head" id="siteHead">
@@ -176,7 +178,7 @@ body[data-page="teams"] .franchise-v26{max-width:1300px;color:#fff}.franchise-v2
   <script src="recap-preview-data.js?v=1"></script>
  <script>window.__UFF_TAKEOVER__ = true;</script>
  <script src="app.js?v=fx-39"></script>
-  <script src="christmas-takeover.js?v=takeover-6"></script>
+ <script src="christmas-takeover.js?v=takeover-7"></script>
   <script src="interact.js?v=fx-25"></script>
 </body>
 </html>
