@@ -10348,8 +10348,6 @@
   };
   function frMakePlayer(fr, name) {
     const r = frRatings().rate(name);
-  function frMakePlayer(fr, name) {
-    const r = frRatings().rate(name);
     const pos = FR_POS.reduce((b, p) => (r[p] > r[b] ? p : b), "QB");
     const id = `p${fr.nextId++}`;
     fr.players[id] = { id, name, r, pos, ovr: r[pos], sal: frSalary(r[pos]), es: frEditSig(name) };
