@@ -5780,6 +5780,24 @@
   // Seeds 1-6 get a bye; Wild Card 8v9 and 7v10; Quarterfinals 1 v 8/9 winner, 4v5, 2 v 7/10 winner, 3v6;
   // Semifinals, then the United Flag Bowl. Seeds update as games finish.
   const TOP10_PREVIEW = true;
+  // UFF's current Season VIII playoff board. This is display-only: it does not overwrite standings or stats.
+  const SEASON8_BRACKET_TEAMS = [
+    "Las Vegas Jackals", "Obsidian Bay Orcas", "New York Dragons", "Baltimore Bluejays",
+    "Trenton Turks", "Key West Flamingos", "Savannah Raiders", "Jacksonville Dolphins",
+    "Kansas City Jazz", "San Jose Scarecrows"
+  ];
+  const SEASON8_BRACKET_RECORDS = Object.freeze({
+    "Las Vegas Jackals": "7-0",
+    "Obsidian Bay Orcas": "6-1",
+    "New York Dragons": "6-1",
+    "Baltimore Bluejays": "6-1",
+    "Trenton Turks": "5-2",
+    "Key West Flamingos": "5-2",
+    "Savannah Raiders": "4-3",
+    "Jacksonville Dolphins": "4-3",
+    "Kansas City Jazz": "4-3",
+    "San Jose Scarecrows": "3-4"
+  });
   // The bracket starts as a live preview, then becomes official automatically when
   // every regular-season fixture has a valid final score.
   function regularSeasonComplete() {
@@ -5790,6 +5808,10 @@
   // opponents each team actually played), then point differential and points scored.
   // Power Rankings are not used for playoff seeding.
   function top10Seeds() {
+    const available = new Set(TEAMS.filter((t) => !t.disbanded && !playoffOut(t)).map((t) => t.name));
+    if (Number(LEAGUE.season) === 8 && SEASON8_BRACKET_TEAMS.every((name) => available.has(name))) {
+      return SEASON8_BRACKET_TEAMS.slice();
+    }
     const byName = new Map(TEAMS.map((t) => [t.name, t]));
     const opponents = new Map(TEAMS.map((t) => [t.name, []]));
     LEAGUE.schedule.forEach((wk) => (wk.games || []).forEach((g) => {
@@ -5819,6 +5841,12 @@
       }
     }
     return ordered.slice(0, 10).map((t) => t.name);
+  }
+
+  function bracketRecord(name) {
+    if (Number(LEAGUE.season) === 8 && SEASON8_BRACKET_RECORDS[name]) return SEASON8_BRACKET_RECORDS[name];
+    const t = TEAMS.find((x) => x.name === name);
+    return t ? `${Number(t.w) || 0}-${Number(t.l) || 0}` : "";
   }
   function top10Bracket(saved) {
     const S = top10Seeds();
@@ -6017,8 +6045,8 @@
           return `<div class="match-team po-row tbd"><span class="po-seed">${seed ? esc(seed) : ""}</span><span class="po-open">${from ? `Winner of Game ${from}` : "TBD"}</span></div>`;
         }
         const t = TEAMS.find((x) => x.name === name);
-        const rec = t ? `${Number(t.w) || 0}-${Number(t.l) || 0}` : "";
-        const record = t ? `<span class="po-rec" aria-label="Record ${esc(rec)}">${esc(rec)}</span>` : "";
+        const rec = bracketRecord(name);
+        const record = rec ? `<span class="po-rec" aria-label="Record ${esc(rec)}">${esc(rec)}</span>` : "";
         const points = score !== "" && score != null ? `<span class="match-score">${esc(score)}</span>` : "";
         const right = record + points;
         return `
