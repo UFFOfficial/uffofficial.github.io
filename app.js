@@ -10336,7 +10336,18 @@
     if (changed) frSave();
   }
   const frActiveTeams = () => expectedRosterTeams.map((n) => TEAMS.find((t) => t.name === n)).filter((t) => t && !t.disbanded);
-  const frRealRoster = (t) => (verifiedRoster ? (verifiedRoster.teams[t.name] || []).slice() : [...(ROSTERS[t.slug] || [])]).map((n) => aliasName(n));
+  // ROSTERS is a Map when the verified Nova snapshot is unavailable. Use its
+  // values rather than spreading [playerKey, displayName] entries into aliasName.
+  const frRealRoster = (t) => {
+    const source = verifiedRoster
+      ? (verifiedRoster.teams[t.name] || []).slice()
+      : ROSTERS[t.slug] instanceof Map
+        ? [...ROSTERS[t.slug].values()]
+        : [...(ROSTERS[t.slug] || [])];
+    return source.map((n) => aliasName(typeof n === "string" ? n : n && n.name ? n.name : "")).filter(Boolean);
+  };
+  function frMakePlayer(fr, name) {
+    const r = frRatings().rate(name);
   function frMakePlayer(fr, name) {
     const r = frRatings().rate(name);
     const pos = FR_POS.reduce((b, p) => (r[p] > r[b] ? p : b), "QB");
