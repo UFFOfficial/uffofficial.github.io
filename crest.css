@@ -2382,6 +2382,10 @@ html body #app .fr-versus-hero::after { content: "VS"; position: absolute; right
 html body #app .fr-versus-hero .fr-kick { color: #f2c45a; }
 html body #app .fr-versus-hero h2 { position: relative; z-index: 1; margin: 6px 0 6px; color: #fff; font: 900 clamp(30px, 5vw, 48px)/1 var(--display, inherit); letter-spacing: -.02em; }
 html body #app .fr-versus-hero p { position: relative; z-index: 1; max-width: 680px; margin: 0; color: rgba(255, 255, 255, .82); }
+html body #app .fr-versus-hero-meta { position: relative; z-index: 1; display: flex; flex-wrap: wrap; gap: 24px; margin-top: 18px; }
+html body #app .fr-versus-hero-meta span { display: grid; gap: 2px; }
+html body #app .fr-versus-hero-meta b { color: #f2c45a; font: 900 23px/1 var(--display, inherit); }
+html body #app .fr-versus-hero-meta small { color: rgba(255, 255, 255, .65); font-size: 11px; text-transform: uppercase; letter-spacing: .08em; }
 html body #app .fr-versus-setup { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 14px; align-items: stretch; }
 html body #app .fr-versus-side { display: grid; gap: 10px; min-width: 0; padding: 16px; border: 1px solid var(--fx-line, #e6e8ee); border-top: 5px solid var(--club, #283050); border-radius: 12px; background: #fbfcfe; }
 html body #app .fr-versus-side label { display: grid; gap: 5px; color: var(--fx-muted, #6a7085); font: 700 11px/1.2 var(--body); letter-spacing: .06em; text-transform: uppercase; }
@@ -2393,8 +2397,28 @@ html body #app .fr-versus-team b { display: block; overflow: hidden; text-overfl
 html body #app .fr-versus-team small { display: block; color: var(--fx-muted, #6a7085); font-size: 12px; }
 html body #app .fr-versus-action { grid-column: 1 / -1; display: flex; flex-wrap: wrap; align-items: center; gap: 10px; }
 html body #app .fr-versus-action .btn-primary { min-height: 44px; padding-inline: 20px; }
+html body #app .fr-versus-ratings { grid-column: 1 / -1; display: grid; grid-template-columns: auto minmax(120px, 1fr) auto; align-items: center; gap: 10px; color: var(--fx-muted, #6a7085); font: 800 12px/1 var(--body); letter-spacing: .08em; }
+html body #app .fr-versus-ratings > span { display: flex; align-items: center; gap: 6px; }
+html body #app .fr-versus-ratings > span:last-child { justify-content: flex-end; }
+html body #app .fr-versus-ratings b { color: var(--fx-ink, #111526); font-size: 16px; }
+html body #app .fr-versus-ratings > div { display: flex; gap: 3px; height: 8px; padding: 2px; border-radius: 99px; background: #e7eaf0; overflow: hidden; }
+html body #app .fr-versus-ratings i { display: block; min-width: 4px; border-radius: 99px; background: var(--crest-navy, #283050); }
+html body #app .fr-versus-ratings i + i { background: #c8102e; }
 html body #app .fr-versus-empty { display: grid; gap: 4px; color: var(--fx-muted, #6a7085); }
 html body #app .fr-versus-empty b { color: var(--fx-ink, #111526); }
+html body #app .fr-versus-series { display: flex; flex-wrap: wrap; align-items: center; gap: 12px 24px; background: linear-gradient(135deg, #fff9e8, #fff); border-color: #ead48b; }
+html body #app .fr-versus-series > div:first-child { flex: 1 1 180px; }
+html body #app .fr-versus-series > strong { color: #8b6500; font-size: 13px; }
+html body #app .fr-versus-series-score { display: flex; align-items: center; gap: 12px; }
+html body #app .fr-versus-series-score span { display: grid; justify-items: center; gap: 2px; min-width: 52px; }
+html body #app .fr-versus-series-score b { color: var(--crest-navy, #283050); font: 900 25px/1 var(--display, inherit); }
+html body #app .fr-versus-series-score small { color: var(--fx-muted, #6a7085); font-size: 10px; text-align: center; }
+html body #app .fr-versus-series-score i { color: #b9a258; font-style: normal; }
+html body #app .fr-versus-mvp { display: grid; gap: 2px; margin: 10px 0; padding: 12px 14px; border-radius: 10px; background: linear-gradient(135deg, #fff9e5, #fff); border: 1px solid #ead48b; }
+html body #app .fr-versus-mvp .fr-kick { color: #9a7100; }
+html body #app .fr-versus-mvp b { color: #604600; font-size: 18px; }
+html body #app .fr-versus-mvp small { color: #806b38; }
+html body #app .fr-versus-actions { display: flex; flex-wrap: wrap; gap: 10px; margin: -4px 0 14px; }
 html body #app .fr-versus-history ol { list-style: none; margin: 0; padding: 0; }
 html body #app .fr-versus-history li { display: flex; justify-content: space-between; align-items: center; gap: 12px; padding: 10px 0; border-top: 1px solid var(--fx-line, #e6e8ee); font-size: 13px; }
 html body #app .fr-versus-history li > span { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
@@ -2407,6 +2431,8 @@ html body #app .fr-matchup { display: grid; grid-template-columns: 1fr auto 1fr;
   html body #app .fr-versus-setup { grid-template-columns: minmax(0, 1fr); }
   html body #app .fr-versus-action { grid-column: auto; }
   html body #app .fr-versus-action .btn-primary { width: 100%; }
+  html body #app .fr-versus-ratings { grid-column: auto; }
+  html body #app .fr-versus-ratings > span { font-size: 10px; }
   html body #app .fr-versus-history li { display: grid; gap: 4px; }
   html body #app .fr-versus-history li small { text-align: left; }
 }
