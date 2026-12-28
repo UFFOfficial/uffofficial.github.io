@@ -4121,6 +4121,48 @@
       </div>`;
   }
 
+  // A read-only playoff schedule that mirrors the current bracket's seed order and records.
+  function playoffScheduleSection() {
+    const po = bracket();
+    if (!po || top10Seeds().length < 10) return "";
+    const S = top10Seeds();
+    const record = (name) => bracketRecord(name);
+    const teamLine = (name, seed, side = 0) => {
+      if (!name || !TEAMS.some((t) => t.name === name)) {
+        return `<div class="game-team playoff-schedule-tbd ${side ? "game-team--right" : ""}"><span><span class="game-team-name">${esc(name || "TBD")}</span><span class="muted small">Advances from the previous round</span></span></div>`;
+      }
+      const t = TEAMS.find((x) => x.name === name);
+      return `<a class="game-team ${side ? "game-team--right" : ""}" href="#/teams/${esc(t.slug)}">
+        ${anyTeamLogo(name, "md")}
+        <span><span class="game-team-name">#${esc(seed)} ${esc(teamShort(name))}</span><span class="muted small">${esc(name)} · ${esc(record(name))}</span></span>
+      </a>`;
+    };
+    const card = (n, round, a, sa, b, sb) => `
+      <div class="card game-card playoff-schedule-card">
+        <div class="game-top"><span class="game-id">Game ${n}</span><span class="game-type game-type--conf">${esc(round)}</span></div>
+        <div class="game-row">
+          ${teamLine(a, sa)}
+          <div class="game-mid"><span class="game-vs">vs</span></div>
+          ${teamLine(b, sb, 1)}
+        </div>
+        <div class="game-foot">${icon("clock", "sm")} Schedule and results will be posted here</div>
+      </div>`;
+    const rounds = [
+      { name: "Wild Card", games: [[1, S[7], 8, S[8], 9], [2, S[6], 7, S[9], 10]] },
+      { name: "Quarterfinals", games: [[3, S[0], 1, "Winner of Game 1", ""], [4, S[3], 4, S[4], 5], [5, S[1], 2, "Winner of Game 2", ""], [6, S[2], 3, S[5], 6]] },
+      { name: "Semifinals", games: [[7, "Winner of Game 3", "", "Winner of Game 4", ""], [8, "Winner of Game 5", "", "Winner of Game 6", ""]] },
+      { name: `United Flag Bowl ${roman(LEAGUE.season)}`, games: [[9, "Winner of Game 7", "", "Winner of Game 8", ""]] }
+    ];
+    return `
+      <section class="schedule-playoffs">
+        <div class="section-head section-head--left">
+          <div><h2>Playoff schedule</h2><p class="muted small">Same seeds, matchups and records as the Season ${LEAGUE.season} bracket.</p></div>
+          <a class="btn btn-ghost btn-sm" href="#/playoff">Open bracket</a>
+        </div>
+        ${rounds.map((r) => `<section class="schedule-playoff-round"><h3>${esc(r.name)}</h3><div class="game-grid game-grid--tight">${r.games.map((g) => card(g[0], r.name, g[1], g[2], g[3], g[4])).join("")}</div></section>`).join("")}
+      </section>`;
+  }
+
   function schedule() {
     if (!LEAGUE.schedule.length) return `<div class="wrap">${pageHead("League Schedule", "Season VIII · Preseason")}<nav class="division-tabs"><a class="active" href="#/schedule">League schedule</a><a href="#/teams">Team schedules</a><a href="#/scores">Scores</a><a href="#/standings">Standings</a></nav>${empty("Schedule not yet announced","Official matchups and series dates will appear here when published.")}<div class="schedule-team-grid">${TEAMS.map(t=>`<a class="card schedule-team" href="#/teams/${t.slug}/schedule">${teamLogo(t,"md")}<b>${esc(t.name)}</b><span>Schedule →</span></a>`).join("")}</div></div>`;
     const wk = LEAGUE.schedule.find((w) => w.week === scheduleWeek) || LEAGUE.schedule[0];
@@ -4151,6 +4193,7 @@
           <select id="scheduleWeek" class="select" aria-label="Week">${picker}</select>
         </div>
         <nav class="division-tabs" aria-label="Series schedule">${groups.map(g=>`<a href="#/schedule/${g.weeks[0].week}" class="${g.weeks.some(w=>w.week===wk.week)?"active":""}">${g.series?`Series ${roman(g.series)}`:`Week ${g.weeks[0].week}`}</a>`).join("")}<a href="#/teams">Team schedules</a></nav>
+        ${playoffScheduleSection()}
         ${(() => {
           // The picked series' weeks, right under its tab
           const cur = groups.find((g) => g.series && g.weeks.some((w) => w.week === wk.week));
