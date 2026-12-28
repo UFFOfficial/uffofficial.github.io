@@ -6064,8 +6064,8 @@
       </div>`;
     return `
       <div class="wrap">
-        ${bracketHead(po, po.preview ? `Playoff field pending final scores · seeds 1–6 get a bye` : `Official Season ${LEAGUE.season} playoff bracket`)}
-        <p class="muted small">${po.preview ? `Seeded by final record, opponent strength, then point differential; it locks automatically when every regular-season score is posted. ` : `Official seeds use final record, opponent strength, then point differential. `}<a class="link" href="#/predictions">Make your picks</a> (no account needed).</p>
+        ${bracketHead(po, po.preview ? `Top 10 teams in the standings right now · seeds 1–6 get a bye` : `Official Season ${LEAGUE.season} playoff bracket`)}
+        <p class="muted small">${po.preview ? `Seeded by record, then point differential; it updates as games finish. ` : `Official seeds use record, then point differential. `}<a class="link" href="#/predictions">Make your picks</a> (no account needed).</p>
         ${ladderBoard(po.rounds, ladderRows, champ, po.rounds, po.logo)
           || bracketBoard(po, po.rounds, match, champ)}
       </div>`;
