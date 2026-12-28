@@ -10969,10 +10969,13 @@
       <div class="fr-block fr-game">
         <span class="fr-kick">Last game · ${typeof g.week === "number" ? `Week ${g.week}` : esc(g.week)}${g.ot ? ` · ${g.ot > 1 ? `${g.ot}OT` : "OT"}` : ""}</span>
         <div class="fr-score">${side(g.h, g.s[0], g.s[0] > g.s[1])}<span class="fr-final">Final</span>${side(g.a, g.s[1], g.s[1] > g.s[0])}</div>
+        ${g.versusMvp ? `<div class="fr-versus-mvp"><span class="fr-kick">Player of the Game</span><b>${esc(g.versusMvp.name)}</b><small>${g.versusMvp.pts} exhibition points</small></div>` : ""}
         ${g.detail ? `<ol class="fr-plays${fresh ? " is-fresh" : ""}">${g.detail.plays.map((p, i) => `<li class="${p.kind === "int" ? "is-int" : ""}"${fresh ? ` style="animation-delay:${(i * 0.28).toFixed(2)}s"` : ""}><b>${p.s[0]}–${p.s[1]}</b><span>${esc(p.text)}</span></li>`).join("")}</ol>
         <details class="fr-box"><summary>Box score</summary><div class="fr-boxcols">${box.map((b) => `<div><h4>${esc(b.team)}</h4><ul>${lines(b)}</ul></div>`).join("")}</div></details>` : ""}
       </div>`;
   }
+
+
 
   // Head-to-Head is an exhibition mode. It deliberately keeps its own stats and
   // never changes official season standings, player totals, injuries, or results.
@@ -11005,16 +11008,34 @@
     }
     if (!g) return;
     g.week = "Head-to-head exhibition";
+    const standout = g.detail && g.detail.box.flatMap((b) => b.lines).map((line) => ({ ...line, pts: frPts(line) })).sort((a, b) => b.pts - a.pts)[0];
+    if (standout && frP(standout.id)) g.versusMvp = { id: standout.id, name: frP(standout.id).name, pts: Math.round(standout.pts * 10) / 10 };
     v.last = g;
     v.games = [{ home: home.name, away: away.name, s: g.s.slice(), ot: g.ot, at: Date.now(), homePlayer: v.homeName, awayPlayer: v.awayName }, ...(v.games || [])].slice(0, 20);
     frUi.fresh = true;
     const winner = g.s[0] === g.s[1] ? "tied" : g.s[0] > g.s[1] ? `${v.homeName} won` : `${v.awayName} won`;
-    frUi.msg = `${winner} the head-to-head, ${g.s[0]}–${g.s[1]}. Official season stats were not changed.`;
+    const board = frVersusStats(v);
+    frUi.msg = `${winner} the head-to-head, ${g.s[0]}–${g.s[1]}. Series: ${board.homeWins}-${board.awayWins}${board.ties ? `-${board.ties}` : ""}. Official season stats were not changed.`;
     frSave();
+  }
+
+  function frVersusStats(v) {
+    const games = v.games || [];
+    let homeWins = 0, awayWins = 0, ties = 0, margin = 0;
+    games.forEach((g) => {
+      if (!g.s || g.s.length < 2) return;
+      if (g.s[0] > g.s[1]) homeWins++;
+      else if (g.s[1] > g.s[0]) awayWins++;
+      else ties++;
+      margin += Math.abs(g.s[0] - g.s[1]);
+    });
+    const last = games[0], lastLabel = !last ? "No games yet" : last.s[0] === last.s[1] ? "Last game was a tie" : last.s[0] > last.s[1] ? `${v.homeName} leads` : `${v.awayName} leads`;
+    return { games: games.length, homeWins, awayWins, ties, avgMargin: games.length ? Math.round((margin / games.length) * 10) / 10 : 0, lastLabel };
   }
 
   function frVersusTab() {
     const v = frVersusState();
+    const board = frVersusStats(v);
     const optionList = (selected) => fr.teams.map((tm) => `<option value="${esc(tm.name)}"${tm.name === selected ? " selected" : ""}>${esc(tm.name)}</option>`).join("");
     const teamSummary = (tm) => tm ? `${tm.w}-${tm.l} record · ${frRatingOf(tm).ovr} rating` : "Choose a franchise";
     const past = (v.games || []).slice(0, 10).map((g) => {
@@ -11025,12 +11046,15 @@
     const home = frTeam(v.homeTeam), away = frTeam(v.awayTeam);
     const homeColor = (TEAMS.find((t) => t.name === v.homeTeam) || {}).color || "#283050";
     const awayColor = (TEAMS.find((t) => t.name === v.awayTeam) || {}).color || "#c8102e";
+    const homeRating = home ? frRatingOf(home).ovr : 0, awayRating = away ? frRatingOf(away).ovr : 0;
     return `<div class="fr-versus">
       <section class="fr-block fr-versus-hero">
         <span class="fr-kick">Franchise Mode · Exhibition</span>
         <h2>Head-to-Head</h2>
         <p>Put two people on opposite franchises and run a one-game matchup. This local exhibition is separate from the official season: no standings, fantasy totals, injuries, or records are changed.</p>
+        <div class="fr-versus-hero-meta"><span><b>${board.games}</b><small>games played</small></span><span><b>${board.homeWins}-${board.awayWins}${board.ties ? `-${board.ties}` : ""}</b><small>series record</small></span><span><b>${board.avgMargin || "–"}</b><small>avg margin</small></span></div>
       </section>
+      ${board.games ? `<section class="fr-block fr-versus-series"><div><span class="fr-kick">Series board</span><h3 class="fr-h3">${esc(v.homeName)} vs ${esc(v.awayName)}</h3></div><strong>${board.lastLabel}</strong><div class="fr-versus-series-score"><span><b>${board.homeWins}</b><small>${esc(v.homeName)} wins</small></span><i>–</i><span><b>${board.awayWins}</b><small>${esc(v.awayName)} wins</small></span>${board.ties ? `<span><b>${board.ties}</b><small>ties</small></span>` : ""}</div></section>` : ""}
       <section class="fr-block fr-versus-setup">
         <div class="fr-versus-side" style="--club:${homeColor}">
           <span class="fr-kick">Home · Player 1</span>
@@ -11044,9 +11068,10 @@
           <label>Player name<input type="text" maxlength="24" data-fr-vs="awayName" value="${esc(v.awayName)}" placeholder="Player 2"></label>
           <label>Franchise<select data-fr-vs="awayTeam">${optionList(v.awayTeam)}</select></label>
         </div>
-        <div class="fr-versus-action"><button type="button" class="btn btn-primary" data-fr="versus-play">Run head-to-head matchup →</button><span class="muted small">Simulation only · safe to replay</span></div>
+        <div class="fr-versus-ratings"><span>${esc(frCode(v.homeTeam))}<b>${homeRating}</b></span><div><i style="width:${Math.max(4, Math.min(100, homeRating))}%"></i><i style="width:${Math.max(4, Math.min(100, awayRating))}%"></i></div><span><b>${awayRating}</b>${esc(frCode(v.awayTeam))}</span></div>
+        <div class="fr-versus-action"><button type="button" class="btn btn-primary" data-fr="versus-play">Run head-to-head matchup →</button><button type="button" class="btn" data-fr="versus-random">Random opponent</button><span class="muted small">Simulation only · safe to replay</span></div>
       </section>
-      ${v.last ? frGameCard(v.last) : `<section class="fr-block fr-versus-empty"><b>No head-to-head played yet.</b><span>Choose two franchises, enter both player names, then run the matchup.</span></section>`}
+      ${v.last ? `${frGameCard(v.last)}<div class="fr-versus-actions"><button type="button" class="btn btn-primary" data-fr="versus-rematch">Rematch →</button><button type="button" class="btn" data-fr="versus-swap">Swap sides</button></div>` : `<section class="fr-block fr-versus-empty"><b>No head-to-head played yet.</b><span>Choose two franchises, enter both player names, then run the matchup.</span></section>`}
       ${past ? `<section class="fr-block fr-versus-history"><h3 class="fr-h3">Recent head-to-heads</h3><ol>${past}</ol></section>` : ""}
     </div>`;
   }
@@ -11314,7 +11339,9 @@
     else if (a === "start") { frNew(arg, frUi.setup); scrollTo(0, 0); }
     else if (!fr) return;
     else if (a === "tab") { frUi.tab = arg; frUi.give.clear(); frUi.get.clear(); }
-    else if (a === "versus-play") frPlayVersus();
+    else if (a === "versus-play" || a === "versus-rematch") frPlayVersus();
+    else if (a === "versus-swap") { const v = frVersusState(); [v.homeTeam, v.awayTeam] = [v.awayTeam, v.homeTeam]; [v.homeName, v.awayName] = [v.awayName, v.homeName]; frSave(); }
+    else if (a === "versus-random") { const v = frVersusState(), options = fr.teams.map((t) => t.name).filter((n) => n !== v.homeTeam); if (options.length) v.awayTeam = options[Math.floor(Math.random() * options.length)]; frSave(); }
     else if (a === "week") { frPlayWeek(); frUi.fresh = true; frSave(); }
     else if (a === "simseason") { while (!fr.playoffs) frPlayWeek(); frSave(); }
     else if (a === "round") { frPlayRound(); frUi.fresh = true; frSave(); }
