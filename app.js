@@ -3568,6 +3568,38 @@
       </div>`;
   }
 
+  // Players who appeared in an official current-season box score. They can be unranked,
+  // but they should still be visible on the Legacy page.
+  function seasonPlayedNames() {
+    const names = new Map();
+    const add = (value) => {
+      const name = String(value || "").trim();
+      if (!name) return;
+      const key = String(aliasName(name)).toLowerCase();
+      if (!names.has(key)) names.set(key, aliasName(name));
+    };
+    LEAGUE.schedule.forEach((wk) => (wk.games || []).forEach((g) => {
+      if (g.exhibition || !Array.isArray(g.box)) return;
+      g.box.forEach((side) => Object.values(side || {}).forEach((group) => {
+        if (!Array.isArray(group)) return;
+        group.forEach((row) => add(row && row.player));
+      }));
+    }));
+    return [...names.values()];
+  }
+
+  function addPlayedLegacyRows(rows) {
+    const out = rows.slice();
+    const known = new Set(out.map((p) => legacyKey(p.name)));
+    seasonPlayedNames().forEach((name) => {
+      const key = legacyKey(name);
+      if (known.has(key)) return;
+      known.add(key);
+      out.push({ name, score: 0, crowns: 0, titles: 0, tier: LEGACY_TIER_TEXT.unranked, rank: Infinity });
+    });
+    return out.sort((a, b) => b.score - a.score || a.rank - b.rank).map((p, i) => ({ ...p, rank: i + 1 }));
+  }
+
   function computeLegacy() {
     const value = {};
     LEAGUE.legacy.points.forEach((g) => g.codes.forEach((c) => (value[c] = g.value)));
@@ -3588,6 +3620,10 @@
       if (!p) players.push((p = { name: n, honors: {} }));
       p.honors = { ...p.honors, TEAM_HOF: 1 };
     });
+    // Keep every player who has actually appeared in an official current-season box score on the archive.
+    seasonPlayedNames().forEach((name) => {
+      if (!players.some((p) => legacyKey(p.name) === legacyKey(name))) players.push({ name, honors: {} });
+    });
 
     const list = players.map((p) => {
       const honors = Object.entries(p.honors).sort((a, b) => rankOf(a[0]) - rankOf(b[0]));
@@ -3596,7 +3632,7 @@
         name: p.name,
         hof: LEAGUE.legacy.hallOfFame.some((n) => n.toLowerCase() === p.name.toLowerCase()),
         score,
-        tier: LEAGUE.legacy.tiers.find((t) => score >= t.min),
+        tier: LEAGUE.legacy.tiers.find((t) => score >= t.min) || { name: "Unranked", color: "unranked" },
         honors: honors.map(([code, n]) => ({ code, n, scored: code in value }))
       };
     });
@@ -3741,7 +3777,7 @@
   // The Legacy board as the Legacy page shows it: the Nova bot's board, fused accounts joined, Admin -> Legacy Editor changes on top
   function legacyBoard() {
     const raw = novaRawRows();
-    return raw.length ? applyLegacyEdits(legacyFuse(raw)) : [];
+    return raw.length ? applyLegacyEdits(addPlayedLegacyRows(legacyFuse(raw))) : [];
   }
   // A player's spot on that board, with their class ("Pro", "Hall of Fame"...)
   function legacyBoardEntry(name) {
