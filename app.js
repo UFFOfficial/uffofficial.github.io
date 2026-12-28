@@ -5808,9 +5808,17 @@
       const list = opponents.get(t.name) || [];
       return list.length ? list.reduce((n, name) => n + winPct(byName.get(name)), 0) / list.length : 0;
     };
-    return [...TEAMS].filter((t) => !t.disbanded && !playoffOut(t)).sort((a, b) =>
-      winPct(b) - winPct(a) || sos(b) - sos(a) || (b.pf - b.pa) - (a.pf - a.pa) || b.pf - a.pf || a.name.localeCompare(b.name))
-      .slice(0, 10).map((t) => t.name);
+    const ordered = [...TEAMS].filter((t) => !t.disbanded && !playoffOut(t)).sort((a, b) =>
+      winPct(b) - winPct(a) || sos(b) - sos(a) || (b.pf - b.pa) - (a.pf - a.pa) || b.pf - a.pf || a.name.localeCompare(b.name));
+    // Season VIII's official tie-break places New York ahead of Baltimore.
+    if (Number(LEAGUE.season) === 8) {
+      const dragons = ordered.findIndex((t) => t.name === "New York Dragons");
+      const bluejays = ordered.findIndex((t) => t.name === "Baltimore Bluejays");
+      if (dragons >= 0 && bluejays >= 0 && dragons > bluejays) {
+        [ordered[dragons], ordered[bluejays]] = [ordered[bluejays], ordered[dragons]];
+      }
+    }
+    return ordered.slice(0, 10).map((t) => t.name);
   }
   function top10Bracket(saved) {
     const S = top10Seeds();
@@ -6009,8 +6017,10 @@
           return `<div class="match-team po-row tbd"><span class="po-seed">${seed ? esc(seed) : ""}</span><span class="po-open">${from ? `Winner of Game ${from}` : "TBD"}</span></div>`;
         }
         const t = TEAMS.find((x) => x.name === name);
-        const right = score !== "" && score != null ? `<span class="match-score">${esc(score)}</span>`
-          : t && t.w + t.l ? `<span class="po-rec">${t.w}-${t.l}</span>` : "";
+        const rec = t ? `${Number(t.w) || 0}-${Number(t.l) || 0}` : "";
+        const record = t ? `<span class="po-rec" aria-label="Record ${esc(rec)}">${esc(rec)}</span>` : "";
+        const points = score !== "" && score != null ? `<span class="match-score">${esc(score)}</span>` : "";
+        const right = record + points;
         return `
         <div class="match-team po-row ${tint.cls} ${win === s ? "win" : win ? "lose" : ""}" style="${tint.style}" title="${esc(name)}">
           <span class="po-seed">${esc(seed)}</span>${anyTeamLogo(name)}
