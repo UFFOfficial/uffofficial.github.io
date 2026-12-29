@@ -3046,6 +3046,31 @@
       });
   }
 
+  const statsCategoryCopy = {
+    QB: "Quarterback production ranked by fantasy points, efficiency and passing volume.",
+    RB: "Rushing production ranked by fantasy points, workload and explosive plays.",
+    WR: "Wide receiver production ranked by fantasy points, targets, catches and yards.",
+    TE: "Tight end production ranked by fantasy points and receiving impact.",
+    Tackles: "All-around defensive production with tackles, stops and coverage events.",
+    DE: "Pressure players ranked by fantasy points, sacks, tackles for loss and impact plays.",
+    DB: "Secondary production with fantasy points and the transparent DB Rating beside it.",
+    LB: "Linebacker production ranked by fantasy points, tackles and disruption."
+  };
+
+  function statsSpotlight(rows) {
+    if (!rows.length) return "";
+    const metric = statsCat.columns.find(([k]) => k === statsCat.sort) || statsCat.columns[0];
+    const value = (r) => r[metric[0]] == null ? "—" : typeof r[metric[0]] === "number" ? r[metric[0]].toLocaleString() : r[metric[0]];
+    return `<section class="stats-spotlight">
+      <div class="stats-spotlight-copy"><span class="league-eyebrow">UFF / LEADERBOARD SPOTLIGHT</span><h2>${esc(posLabelsForStats(statsCat.key))} leaders</h2><p>${statsCategoryCopy[statsCat.key] || "Official UFF player production, updated from the league stat feed."}</p><div class="stats-spotlight-meta"><span><b>${rows.length}</b><small>players ranked</small></span><span><b>${esc(metric[1])}</b><small>primary sort</small></span><span><b>${statsScope === "alltime" ? "ALL" : `S${LEAGUE.season}`}</b><small>scope</small></span></div></div>
+      <div class="stats-leader-cards">${rows.slice(0, 3).map((r, i) => `<a class="stats-leader-card stats-leader-card--${i + 1}" href="#/players/${encodeURIComponent((verifiedIdentity(r.player) || {}).name || aliasName(r.player))}"><span class="stats-medal">${i + 1}</span>${playerArt(r.player)}<span class="stats-leader-who"><strong>${playerLink(r.player)}</strong><small>${r.t ? esc(r.t.name) : "Roster not verified"}</small></span><b class="stats-leader-value">${value(r)}<small>${esc(metric[1])}</small></b></a>`).join("")}</div>
+    </section>`;
+  }
+
+  function posLabelsForStats(key) {
+    return ({ QB: "Passing", RB: "Rushing", WR: "Receiving", TE: "Tight End", Tackles: "Tackles", DE: "Defensive End", DB: "Secondary", LB: "Linebacker" })[key] || key;
+  }
+
   function statsTable(rows) {
     if (!rows.length) {
       return empty(`No ${statsCat.key} stats yet`,
@@ -3066,8 +3091,8 @@
             </tr></thead>
             <tbody>
               ${rows.map((r) => `
-                <tr>
-                  <td class="rank">${r.rank}</td>
+                <tr class="stat-row${r.rank <= 3 ? ` stat-row--${r.rank}` : ""}">
+                  <td class="rank"><span class="stat-rank-badge">${r.rank}</span></td>
                   <td class="ref-stat-team">${r.t ? `<a href="#/teams/${r.t.slug}" title="${esc(r.team)}" aria-label="${esc(r.team)}">${teamLogo(r.t)}</a>` : "N/A"}</td>
                   <td class="team-col ref-stat-player"><div class="ref-stat-person"><a class="ref-stat-face" href="#/players/${encodeURIComponent((verifiedIdentity(r.player) || {}).name || aliasName(r.player))}" tabindex="-1" aria-hidden="true">${playerArt(r.player)}</a><span><strong class="stat-player">${playerLink(r.player)}</strong>${statsScope === "season" ? suspendedTag(r.player, true) : ""}</span></div></td>
                   ${[...statsCat.columns].sort((a,b)=>Number(b[0]===statsCat.sort)-Number(a[0]===statsCat.sort)).map(([k]) => `<td class="${k === statsCat.sort ? "sorted" : ""}">${
@@ -3131,6 +3156,7 @@
             ${scopes.map(([k, label]) => `<a href="#/stats/${k}/${statsCat.key}" class="${k === statsScope ? "active" : ""}">${label}</a>`).join("")}
           </div>
         </div>
+        ${statsSpotlight(statsRows)}
         <div class="stat-tools"><a href="#/players">Find a player</a><a href="#/compare/alltime">Compare players</a><a href="#/legacy">Legacy rankings</a><a href="#/teams">Teams</a></div>
         <label class="search search--wide">
           ${icon("search")}
@@ -3372,32 +3398,41 @@
   function standings() {
     const selected = location.hash.replace(/^#\/?/, "").split("/")[1] || "";
     const conferences = LEAGUE.conferences.filter(c=>!selected || slug(c.name)===selected);
+    const source = (conferences.length ? conferences : LEAGUE.conferences).flatMap((c) => c.divisions.flatMap((d) => d.teams));
+    const overall = [...new Set(source)].sort(standingSort);
+    const overallRank = new Map(overall.map((t, i) => [t.name, i + 1]));
+    const games = Math.round(overall.reduce((n, t) => n + t.w + t.l, 0) / 2);
+    const playoffCut = Math.max(1, Math.min(Number(LEAGUE.home?.playoffCut) || Math.min(10, overall.length), overall.length));
+    const leader = overall[0];
+    const topCards = overall.slice(0, 5).map((t, i) => `<a class="standings-leader-card ${i === 0 ? "is-first" : ""}" href="#/teams/${slug(t.name)}"><span class="standings-leader-rank">${i + 1}</span>${teamLogo(t, "md")}<span><strong>${esc(t.name)}</strong><small>${t.w}-${t.l} · ${pct(t)} · ${diff(t)}</small></span></a>`).join("");
     return `
       <div class="wrap">
-        ${pageHead("Standings", `Season ${LEAGUE.season} · ${TEAMS.some(t=>t.w+t.l) ? "Regular season" : "Preseason"}`)}<nav class="division-tabs" aria-label="Standings navigation"><a href="#/standings" class="active">Standings</a><a href="#/playoff">Playoff bracket</a><a href="#/scores">Scores by series</a></nav>
+        <section class="standings-hero"><div><span class="league-eyebrow">UFF / SEASON ${roman(LEAGUE.season)} STANDINGS</span><h1>Standings</h1><p>${games ? "Every official result, sorted by winning percentage and point differential." : "The official table is ready for the season. Records will update as games are finalized."}</p></div><div class="standings-hero-stats"><span><b>${leader ? `${leader.w}-${leader.l}` : "—"}</b><small>leader record</small></span><span><b>${playoffCut}</b><small>playoff line</small></span><span><b>${games}</b><small>games logged</small></span></div></section>
+        <nav class="division-tabs" aria-label="Standings navigation"><a href="#/standings" class="active">Standings</a><a href="#/playoff">Playoff bracket</a><a href="#/scores">Scores by series</a></nav>
+        <section class="standings-leaders"><div class="standings-section-kick"><span class="league-eyebrow">POWERBOARD</span><b>Top of the table</b><small>Ranked by record, then point differential</small></div><div class="standings-leader-grid">${topCards}</div></section>
         <div class="conference-filter" aria-label="Filter conference"><a class="${!selected?"active":""}" href="#/standings">All</a>${LEAGUE.conferences.map(c=>`<a class="${selected===slug(c.name)?"active":""}" href="#/standings/${slug(c.name)}">${esc(c.name)}</a>`).join("")}</div>
         ${(conferences.length ? conferences : LEAGUE.conferences).map((c) => `
           <section class="conf-block">
-            <h2 class="conf-title">${c.name}</h2>
+            <h2 class="conf-title">${c.name}<small>${c.divisions.reduce((n, d) => n + d.teams.length, 0)} teams · ${overall.filter((t) => t.conference === c.name).length ? `best seed #${Math.min(...overall.filter((t) => t.conference === c.name).map((t) => overallRank.get(t.name)))}` : ""}</small></h2>
             ${c.divisions.map((d) => `
               <div class="card table-card">
-                <div class="table-title">${d.name}</div>
+                <div class="table-title standings-division-title"><span>${d.name}</span><small>Playoff line after seed ${playoffCut}</small></div>
                 <div class="table-scroll">
                   <table class="standings">
                     <thead>
                       <tr>
-                        <th class="rank">#</th><th class="team-col">Team</th>
-                        <th>W</th><th>L</th><th>PCT</th><th>PF</th><th>PA</th><th>DIFF</th><th>STRK</th>
+                        <th class="rank">OVR</th><th class="team-col">Team</th>
+                        <th>REC</th><th>PCT</th><th>PF</th><th>PA</th><th>DIFF</th><th>STRK</th>
                       </tr>
                     </thead>
                     <tbody>
                       ${[...d.teams].sort(standingSort).map((t, i) => `
-                        <tr>
-                          <td class="rank">${d.teams.some(x=>x.w+x.l) ? i + 1 : "&mdash;"}</td>
+                        <tr class="${overallRank.get(t.name) <= playoffCut ? "is-playoff" : "is-bubble"}">
+                          <td class="rank"><span class="standings-rank">${overallRank.get(t.name) || "—"}</span></td>
                           <td class="team-col">
                             <a href="#/teams/${slug(t.name)}" class="team-cell">${teamLogo(t)}<span>${t.name}</span>${disbandedTag(t)}</a>
                           </td>
-                          <td>${t.w}</td><td>${t.l}</td><td>${pct(t)}</td>
+                          <td><b class="standings-record">${t.w}-${t.l}</b></td><td>${pct(t)}</td>
                           <td>${t.pf}</td><td>${t.pa}</td><td>${diff(t)}</td><td>${t.streak}</td>
                         </tr>`).join("")}
                     </tbody>
@@ -3568,38 +3603,6 @@
       </div>`;
   }
 
-  // Players who appeared in an official current-season box score. They can be unranked,
-  // but they should still be visible on the Legacy page.
-  function seasonPlayedNames() {
-    const names = new Map();
-    const add = (value) => {
-      const name = String(value || "").trim();
-      if (!name) return;
-      const key = String(aliasName(name)).toLowerCase();
-      if (!names.has(key)) names.set(key, aliasName(name));
-    };
-    LEAGUE.schedule.forEach((wk) => (wk.games || []).forEach((g) => {
-      if (g.exhibition || !Array.isArray(g.box)) return;
-      g.box.forEach((side) => Object.values(side || {}).forEach((group) => {
-        if (!Array.isArray(group)) return;
-        group.forEach((row) => add(row && row.player));
-      }));
-    }));
-    return [...names.values()];
-  }
-
-  function addPlayedLegacyRows(rows) {
-    const out = rows.slice();
-    const known = new Set(out.map((p) => legacyKey(p.name)));
-    seasonPlayedNames().forEach((name) => {
-      const key = legacyKey(name);
-      if (known.has(key)) return;
-      known.add(key);
-      out.push({ name, score: 0, crowns: 0, titles: 0, tier: LEGACY_TIER_TEXT.unranked, rank: Infinity });
-    });
-    return out.sort((a, b) => b.score - a.score || a.rank - b.rank).map((p, i) => ({ ...p, rank: i + 1 }));
-  }
-
   function computeLegacy() {
     const value = {};
     LEAGUE.legacy.points.forEach((g) => g.codes.forEach((c) => (value[c] = g.value)));
@@ -3620,10 +3623,6 @@
       if (!p) players.push((p = { name: n, honors: {} }));
       p.honors = { ...p.honors, TEAM_HOF: 1 };
     });
-    // Keep every player who has actually appeared in an official current-season box score on the archive.
-    seasonPlayedNames().forEach((name) => {
-      if (!players.some((p) => legacyKey(p.name) === legacyKey(name))) players.push({ name, honors: {} });
-    });
 
     const list = players.map((p) => {
       const honors = Object.entries(p.honors).sort((a, b) => rankOf(a[0]) - rankOf(b[0]));
@@ -3632,7 +3631,7 @@
         name: p.name,
         hof: LEAGUE.legacy.hallOfFame.some((n) => n.toLowerCase() === p.name.toLowerCase()),
         score,
-        tier: LEAGUE.legacy.tiers.find((t) => score >= t.min) || { name: "Unranked", color: "unranked" },
+        tier: LEAGUE.legacy.tiers.find((t) => score >= t.min),
         honors: honors.map(([code, n]) => ({ code, n, scored: code in value }))
       };
     });
@@ -3777,7 +3776,7 @@
   // The Legacy board as the Legacy page shows it: the Nova bot's board, fused accounts joined, Admin -> Legacy Editor changes on top
   function legacyBoard() {
     const raw = novaRawRows();
-    return raw.length ? applyLegacyEdits(addPlayedLegacyRows(legacyFuse(raw))) : [];
+    return raw.length ? applyLegacyEdits(legacyFuse(raw)) : [];
   }
   // A player's spot on that board, with their class ("Pro", "Hall of Fame"...)
   function legacyBoardEntry(name) {
@@ -4157,48 +4156,6 @@
       </div>`;
   }
 
-  // A read-only playoff schedule that mirrors the current bracket's seed order and records.
-  function playoffScheduleSection() {
-    const po = bracket();
-    if (!po || top10Seeds().length < 10) return "";
-    const S = top10Seeds();
-    const record = (name) => bracketRecord(name);
-    const teamLine = (name, seed, side = 0) => {
-      if (!name || !TEAMS.some((t) => t.name === name)) {
-        return `<div class="game-team playoff-schedule-tbd ${side ? "game-team--right" : ""}"><span><span class="game-team-name">${esc(name || "TBD")}</span><span class="muted small">Advances from the previous round</span></span></div>`;
-      }
-      const t = TEAMS.find((x) => x.name === name);
-      return `<a class="game-team ${side ? "game-team--right" : ""}" href="#/teams/${esc(t.slug)}">
-        ${anyTeamLogo(name, "md")}
-        <span><span class="game-team-name">#${esc(seed)} ${esc(teamShort(name))}</span><span class="muted small">${esc(name)} · ${esc(record(name))}</span></span>
-      </a>`;
-    };
-    const card = (n, round, a, sa, b, sb) => `
-      <div class="card game-card playoff-schedule-card">
-        <div class="game-top"><span class="game-id">Game ${n}</span><span class="game-type game-type--conf">${esc(round)}</span></div>
-        <div class="game-row">
-          ${teamLine(a, sa)}
-          <div class="game-mid"><span class="game-vs">vs</span></div>
-          ${teamLine(b, sb, 1)}
-        </div>
-        <div class="game-foot">${icon("clock", "sm")} Schedule and results will be posted here</div>
-      </div>`;
-    const rounds = [
-      { name: "Wild Card", games: [[1, S[7], 8, S[8], 9], [2, S[6], 7, S[9], 10]] },
-      { name: "Quarterfinals", games: [[3, S[0], 1, "Winner of Game 1", ""], [4, S[3], 4, S[4], 5], [5, S[1], 2, "Winner of Game 2", ""], [6, S[2], 3, S[5], 6]] },
-      { name: "Semifinals", games: [[7, "Winner of Game 3", "", "Winner of Game 4", ""], [8, "Winner of Game 5", "", "Winner of Game 6", ""]] },
-      { name: `United Flag Bowl ${roman(LEAGUE.season)}`, games: [[9, "Winner of Game 7", "", "Winner of Game 8", ""]] }
-    ];
-    return `
-      <section class="schedule-playoffs">
-        <div class="section-head section-head--left">
-          <div><h2>Playoff schedule</h2><p class="muted small">Same seeds, matchups and records as the Season ${LEAGUE.season} bracket.</p></div>
-          <a class="btn btn-ghost btn-sm" href="#/playoff">Open bracket</a>
-        </div>
-        ${rounds.map((r) => `<section class="schedule-playoff-round"><h3>${esc(r.name)}</h3><div class="game-grid game-grid--tight">${r.games.map((g) => card(g[0], r.name, g[1], g[2], g[3], g[4])).join("")}</div></section>`).join("")}
-      </section>`;
-  }
-
   function schedule() {
     if (!LEAGUE.schedule.length) return `<div class="wrap">${pageHead("League Schedule", "Season VIII · Preseason")}<nav class="division-tabs"><a class="active" href="#/schedule">League schedule</a><a href="#/teams">Team schedules</a><a href="#/scores">Scores</a><a href="#/standings">Standings</a></nav>${empty("Schedule not yet announced","Official matchups and series dates will appear here when published.")}<div class="schedule-team-grid">${TEAMS.map(t=>`<a class="card schedule-team" href="#/teams/${t.slug}/schedule">${teamLogo(t,"md")}<b>${esc(t.name)}</b><span>Schedule →</span></a>`).join("")}</div></div>`;
     const wk = LEAGUE.schedule.find((w) => w.week === scheduleWeek) || LEAGUE.schedule[0];
@@ -4229,7 +4186,6 @@
           <select id="scheduleWeek" class="select" aria-label="Week">${picker}</select>
         </div>
         <nav class="division-tabs" aria-label="Series schedule">${groups.map(g=>`<a href="#/schedule/${g.weeks[0].week}" class="${g.weeks.some(w=>w.week===wk.week)?"active":""}">${g.series?`Series ${roman(g.series)}`:`Week ${g.weeks[0].week}`}</a>`).join("")}<a href="#/teams">Team schedules</a></nav>
-        ${playoffScheduleSection()}
         ${(() => {
           // The picked series' weeks, right under its tab
           const cur = groups.find((g) => g.series && g.weeks.some((w) => w.week === wk.week));
@@ -5848,10 +5804,7 @@
     const po = SAVED.playoffs || LEAGUE.playoffs;
     if (po && po.rounds && po.rounds.length) return po;
     // No preview until this season has a final game (a new season starts at 0-0 for everyone)
-    // Show a live projected bracket as soon as standings have recorded games.
-    // Once every regular-season game is final, the same bracket automatically becomes official.
-    const started = TEAMS.some((t) => ((t.w || 0) + (t.l || 0)) > 0)
-      || LEAGUE.schedule.some((w) => w.games.some((g) => Array.isArray(g.score)));
+    const started = LEAGUE.schedule.some((w) => w.games.some((g) => Array.isArray(g.score)));
     return TOP10_PREVIEW && started ? top10Bracket(po) : null;
   };
 
@@ -5859,24 +5812,6 @@
   // Seeds 1-6 get a bye; Wild Card 8v9 and 7v10; Quarterfinals 1 v 8/9 winner, 4v5, 2 v 7/10 winner, 3v6;
   // Semifinals, then the United Flag Bowl. Seeds update as games finish.
   const TOP10_PREVIEW = true;
-  // UFF's current Season VIII playoff board. This is display-only: it does not overwrite standings or stats.
-  const SEASON8_BRACKET_TEAMS = [
-    "Las Vegas Jackals", "Obsidian Bay Orcas", "New York Dragons", "Baltimore Bluejays",
-    "Trenton Turks", "Key West Flamingos", "Savannah Raiders", "Jacksonville Dolphins",
-    "Kansas City Jazz", "San Jose Scarecrows"
-  ];
-  const SEASON8_BRACKET_RECORDS = Object.freeze({
-    "Las Vegas Jackals": "7-0",
-    "Obsidian Bay Orcas": "6-1",
-    "New York Dragons": "6-1",
-    "Baltimore Bluejays": "6-1",
-    "Trenton Turks": "5-2",
-    "Key West Flamingos": "5-2",
-    "Savannah Raiders": "4-3",
-    "Jacksonville Dolphins": "4-3",
-    "Kansas City Jazz": "4-3",
-    "San Jose Scarecrows": "3-4"
-  });
   // The bracket starts as a live preview, then becomes official automatically when
   // every regular-season fixture has a valid final score.
   function regularSeasonComplete() {
@@ -5887,10 +5822,6 @@
   // opponents each team actually played), then point differential and points scored.
   // Power Rankings are not used for playoff seeding.
   function top10Seeds() {
-    const available = new Set(TEAMS.filter((t) => !t.disbanded && !playoffOut(t)).map((t) => t.name));
-    if (Number(LEAGUE.season) === 8 && SEASON8_BRACKET_TEAMS.every((name) => available.has(name))) {
-      return SEASON8_BRACKET_TEAMS.slice();
-    }
     const byName = new Map(TEAMS.map((t) => [t.name, t]));
     const opponents = new Map(TEAMS.map((t) => [t.name, []]));
     LEAGUE.schedule.forEach((wk) => (wk.games || []).forEach((g) => {
@@ -5909,23 +5840,9 @@
       const list = opponents.get(t.name) || [];
       return list.length ? list.reduce((n, name) => n + winPct(byName.get(name)), 0) / list.length : 0;
     };
-    const ordered = [...TEAMS].filter((t) => !t.disbanded && !playoffOut(t)).sort((a, b) =>
-      winPct(b) - winPct(a) || sos(b) - sos(a) || (b.pf - b.pa) - (a.pf - a.pa) || b.pf - a.pf || a.name.localeCompare(b.name));
-    // Season VIII's official tie-break places New York ahead of Baltimore.
-    if (Number(LEAGUE.season) === 8) {
-      const dragons = ordered.findIndex((t) => t.name === "New York Dragons");
-      const bluejays = ordered.findIndex((t) => t.name === "Baltimore Bluejays");
-      if (dragons >= 0 && bluejays >= 0 && dragons > bluejays) {
-        [ordered[dragons], ordered[bluejays]] = [ordered[bluejays], ordered[dragons]];
-      }
-    }
-    return ordered.slice(0, 10).map((t) => t.name);
-  }
-
-  function bracketRecord(name) {
-    if (Number(LEAGUE.season) === 8 && SEASON8_BRACKET_RECORDS[name]) return SEASON8_BRACKET_RECORDS[name];
-    const t = TEAMS.find((x) => x.name === name);
-    return t ? `${Number(t.w) || 0}-${Number(t.l) || 0}` : "";
+    return [...TEAMS].filter((t) => !t.disbanded && !playoffOut(t)).sort((a, b) =>
+      winPct(b) - winPct(a) || sos(b) - sos(a) || (b.pf - b.pa) - (a.pf - a.pa) || b.pf - a.pf || a.name.localeCompare(b.name))
+      .slice(0, 10).map((t) => t.name);
   }
   function top10Bracket(saved) {
     const S = top10Seeds();
@@ -6124,10 +6041,8 @@
           return `<div class="match-team po-row tbd"><span class="po-seed">${seed ? esc(seed) : ""}</span><span class="po-open">${from ? `Winner of Game ${from}` : "TBD"}</span></div>`;
         }
         const t = TEAMS.find((x) => x.name === name);
-        const rec = bracketRecord(name);
-        const record = rec ? `<span class="po-rec" aria-label="Record ${esc(rec)}">${esc(rec)}</span>` : "";
-        const points = score !== "" && score != null ? `<span class="match-score">${esc(score)}</span>` : "";
-        const right = record + points;
+        const right = score !== "" && score != null ? `<span class="match-score">${esc(score)}</span>`
+          : t && t.w + t.l ? `<span class="po-rec">${t.w}-${t.l}</span>` : "";
         return `
         <div class="match-team po-row ${tint.cls} ${win === s ? "win" : win ? "lose" : ""}" style="${tint.style}" title="${esc(name)}">
           <span class="po-seed">${esc(seed)}</span>${anyTeamLogo(name)}
@@ -6143,8 +6058,8 @@
       </div>`;
     return `
       <div class="wrap">
-        ${bracketHead(po, po.preview ? `Top 10 teams in the standings right now · seeds 1–6 get a bye` : `Official Season ${LEAGUE.season} playoff bracket`)}
-        <p class="muted small">${po.preview ? `Seeded by record, then point differential; it updates as games finish. ` : `Official seeds use record, then point differential. `}<a class="link" href="#/predictions">Make your picks</a> (no account needed).</p>
+        ${bracketHead(po, po.preview ? `Playoff field pending final scores · seeds 1–6 get a bye` : `Official Season ${LEAGUE.season} playoff bracket`)}
+        <p class="muted small">${po.preview ? `Seeded by final record, opponent strength, then point differential; it locks automatically when every regular-season score is posted. ` : `Official seeds use final record, opponent strength, then point differential. `}<a class="link" href="#/predictions">Make your picks</a> (no account needed).</p>
         ${ladderBoard(po.rounds, ladderRows, champ, po.rounds, po.logo)
           || bracketBoard(po, po.rounds, match, champ)}
       </div>`;
@@ -10312,6 +10227,10 @@
       return r;
     };
     set.forEach((e) => names.set(e.name.toLowerCase(), e.name)); // a hand-rated player is in the player pool even without stats
+    // Every account in the verified Nova roster is eligible for Franchise Mode, even
+    // when they have not appeared in an official box score or an all-time sheet yet.
+    // Their position ratings start at the neutral floor and improve as league data is added.
+    verifiedNames.forEach((p) => names.set(p.name.toLowerCase(), p.name));
     frRateCache = { rate, auto, set, editOf, names: [...names.values()] };
     return frRateCache;
   }
@@ -10335,7 +10254,21 @@
     });
     if (changed) frSave();
   }
-  const frActiveTeams = () => expectedRosterTeams.map((n) => TEAMS.find((t) => t.name === n)).filter((t) => t && !t.disbanded);
+  // Franchise Mode is its own sandbox. It can include the current league plus the
+  // four Season VIII expansion/returning franchises without changing official
+  // standings, schedules, or the public TEAMS data used elsewhere on the site.
+  const FR_EXTRA_TEAM_INFO = [
+    { name: "Tampa Bay Blackjacks", code: "TBB", color: "#1f4e79", color2: "#f6c945" },
+    { name: "Sunny Isle Sea Serpents", code: "SIS", color: "#087f8c", color2: "#f4d35e" },
+    { name: "Vice City Makos", code: "VCM", color: "#6d28d9", color2: "#00d4ff" },
+    { name: "Oklahoma City Warriors", code: "OKC", color: "#0f766e", color2: "#f97316" }
+  ];
+  const frExtraTeam = (info) => ({ ...info, slug: slug(info.name), logo: (LEAGUE.pastTeams || {})[info.name] || "", w: 0, l: 0, pf: 0, pa: 0, streak: "-" });
+  const frTeamInfo = (name) => TEAMS.find((t) => t.name === name) || FR_EXTRA_TEAM_INFO.map(frExtraTeam).find((t) => t.name === name) || null;
+  const frActiveTeams = () => [
+    ...expectedRosterTeams.map((n) => TEAMS.find((t) => t.name === n)).filter((t) => t && !t.disbanded),
+    ...FR_EXTRA_TEAM_INFO.map(frExtraTeam)
+  ];
   // ROSTERS is a Map when the verified Nova snapshot is unavailable. Use its
   // values rather than spreading [playerKey, displayName] entries into aliasName.
   const frRealRoster = (t) => {
@@ -10412,7 +10345,8 @@
   };
 
   function frNew(teamName, setup) {
-    fr = { v: 1, me: teamName, season: 1, week: 0, settings: { cap: setup.cap, capSize: setup.capSize, diff: setup.diff, deadline: setup.deadline }, nextId: 1, players: {}, teams: [], schedule: [], results: [], stats: {}, news: [], last: null, playoffs: null, history: [], draft: null, versus: { homeTeam: teamName, awayTeam: "", homeName: "Player 1", awayName: "Player 2", games: [], last: null } };
+    fr = { v: 1, me: teamName, season: 1, week: 0, settings: { cap: setup.cap, capSize: setup.capSize, diff: setup.diff, deadline: setup.deadline }, nextId: 1, players: {}, teams: [], schedule: [], results: [], stats: {}, news: [], last: null, playoffs: null, history: [], draft: null,
+      versus: { homeTeam: teamName, awayTeam: "", homeName: "Player 1", awayName: "Player 2", games: [], last: null } };
     const taken = new Set();
     const add = (name) => { const k = name.toLowerCase(); if (!name || taken.has(k)) return null; taken.add(k); return frMakePlayer(fr, name); };
     fr.teams = frActiveTeams().map((t) => ({ name: t.name, roster: [], lineup: {}, w: 0, l: 0, pf: 0, pa: 0 }));
@@ -10423,6 +10357,10 @@
     frRatings().names.forEach(add);
     // Keep the pool to the best few hundred so saves stay small
     const keep = new Set(fr.teams.flatMap((t) => t.roster));
+    // Do not prune a verified UFF account from the free-agent pool. This makes
+    // every verified server member draftable/signable, including rookies with no stats.
+    const verifiedPool = new Set([...verifiedNames.values()].map((p) => p.name.toLowerCase()));
+    Object.values(fr.players).forEach((p) => { if (verifiedPool.has(p.name.toLowerCase())) keep.add(p.id); });
     // (the best 220 free agents, plus 100 bench-level ones so short rosters have fill-ins)
     const rest = Object.values(fr.players).filter((p) => !keep.has(p.id)).sort((a, b) => b.ovr - a.ovr);
     const bench = new Set(shuffle(rest.slice(220)).slice(0, 100).map((p) => p.id));
@@ -10882,8 +10820,8 @@
   }
 
   /* --- pages --- */
-  const frLogo = (name) => { const t = TEAMS.find((x) => x.name === name); return t ? teamLogo(t) : `<img class="team-logo" src="${LEAGUE.brandLogo}" alt="">`; };
-  const frCode = (name) => { const t = TEAMS.find((x) => x.name === name); return (t && t.code) || shortName(name); };
+  const frLogo = (name) => { const t = frTeamInfo(name); return t ? teamLogo(t) : `<img class="team-logo" src="${LEAGUE.brandLogo}" alt="">`; };
+  const frCode = (name) => { const t = frTeamInfo(name); return (t && t.code) || shortName(name); };
   const frOvr = (r) => `<b class="fr-ovr fr-ovr--${frOvrClass(r)}">${r}</b>`;
   function frStatLine(id) {
     const s = fr.stats[id];
@@ -10898,8 +10836,9 @@
       const roster = frRealRoster(t).map((n) => ({ n, ovr: Math.max(...Object.values(rate(n))) })).sort((a, b) => b.ovr - a.ovr);
       const top = roster.slice(0, 9);
       const avg = top.length ? Math.round(top.reduce((n, p) => n + p.ovr, 0) / top.length) : 0;
+      const expansion = FR_EXTRA_TEAM_INFO.some((x) => x.name === t.name);
       return `<button type="button" class="fr-teamcard" data-fr="start" data-arg="${esc(t.name)}" style="--club:${/^#[0-9a-f]{6}$/i.test(t.color || "") ? t.color : "#283050"}">
-        <span class="fr-teamcard-top">${teamLogo(t)}<span><strong>${esc(t.name)}</strong><small>${roster.length} players${t.w + t.l ? ` · real record ${t.w}-${t.l}` : ""}</small></span>${st.mode === "real" && avg ? frOvr(avg) : ""}</span>
+        <span class="fr-teamcard-top">${teamLogo(t)}<span><strong>${esc(t.name)}</strong><small>${roster.length} players${t.w + t.l ? ` · real record ${t.w}-${t.l}` : ""}${expansion ? " · Franchise expansion" : ""}</small></span>${st.mode === "real" && avg ? frOvr(avg) : ""}</span>
         <span class="fr-teamcard-stars">${st.mode === "real" ? (roster.slice(0, 3).map((p) => `${esc(p.n)} <b>${p.ovr}</b>`).join(" · ") || "Free agents fill this roster") : "Starts empty: you draft your team"}</span>
       </button>`;
     }).join("");
@@ -10923,7 +10862,7 @@
         <div class="fr-block">
           <h2 class="fr-h">Choose your franchise</h2>
           <div class="fr-teams">${cards}</div>
-          <p class="muted small">You play the whole UFF league: ${frActiveTeams().length} teams, a ${FR_WEEKS}-week season, then the top ${FR_PLAYOFF} play the Elite 8, Final 4 and United Flag Bowl. Ratings come from each player's all-time stats and past awards (position awards, MVP, OPOTY / DPOTY, All-Flag, Hall of Fame).</p>
+          <p class="muted small">You play the whole UFF franchise pool: ${frActiveTeams().length} teams, a ${FR_WEEKS}-week season, then the top ${FR_PLAYOFF} play the Elite 8, Final 4 and United Flag Bowl. ${verifiedRoster ? `${verifiedRoster.totalPlayers} verified UFF players are eligible to draft or sign.` : "Verified roster sync is unavailable, so the site archive is used."} Ratings come from each player's all-time stats and past awards (position awards, MVP, OPOTY / DPOTY, All-Flag, Hall of Fame).</p>
         </div>
       </section>`;
   }
@@ -10974,8 +10913,6 @@
         <details class="fr-box"><summary>Box score</summary><div class="fr-boxcols">${box.map((b) => `<div><h4>${esc(b.team)}</h4><ul>${lines(b)}</ul></div>`).join("")}</div></details>` : ""}
       </div>`;
   }
-
-
 
   // Head-to-Head is an exhibition mode. It deliberately keeps its own stats and
   // never changes official season standings, player totals, injuries, or results.
@@ -11037,6 +10974,10 @@
     const v = frVersusState();
     const board = frVersusStats(v);
     const optionList = (selected) => fr.teams.map((tm) => `<option value="${esc(tm.name)}"${tm.name === selected ? " selected" : ""}>${esc(tm.name)}</option>`).join("");
+    const eligiblePlayers = [...new Set([
+      ...[...verifiedNames.values()].map((p) => p.name),
+      ...Object.values(fr.players || {}).map((p) => p.name)
+    ])].sort((a, b) => a.localeCompare(b));
     const teamSummary = (tm) => tm ? `${tm.w}-${tm.l} record · ${frRatingOf(tm).ovr} rating` : "Choose a franchise";
     const past = (v.games || []).slice(0, 10).map((g) => {
       const ot = g.ot ? ` · ${g.ot > 1 ? `${g.ot}OT` : "OT"}` : "";
@@ -11044,14 +10985,14 @@
       return `<li><span><b>${esc(g.homePlayer || "Player 1")}</b> · ${frLogo(g.home)} ${esc(frCode(g.home))} <strong>${g.s[0]}</strong> <em>vs</em> <strong>${g.s[1]}</strong> ${frLogo(g.away)} ${esc(frCode(g.away))} · <b>${esc(g.awayPlayer || "Player 2")}</b></span><small>${winner} · ${new Date(g.at || Date.now()).toLocaleDateString()}${ot}</small></li>`;
     }).join("");
     const home = frTeam(v.homeTeam), away = frTeam(v.awayTeam);
-    const homeColor = (TEAMS.find((t) => t.name === v.homeTeam) || {}).color || "#283050";
-    const awayColor = (TEAMS.find((t) => t.name === v.awayTeam) || {}).color || "#c8102e";
+    const homeColor = (frTeamInfo(v.homeTeam) || {}).color || "#283050";
+    const awayColor = (frTeamInfo(v.awayTeam) || {}).color || "#c8102e";
     const homeRating = home ? frRatingOf(home).ovr : 0, awayRating = away ? frRatingOf(away).ovr : 0;
     return `<div class="fr-versus">
       <section class="fr-block fr-versus-hero">
         <span class="fr-kick">Franchise Mode · Exhibition</span>
-        <h2>Head-to-Head</h2>
-        <p>Put two people on opposite franchises and run a one-game matchup. This local exhibition is separate from the official season: no standings, fantasy totals, injuries, or records are changed.</p>
+        <h2>Play Someone · Head-to-Head</h2>
+        <p>Pass the keyboard to another verified UFF player and run a one-game franchise matchup. This local exhibition is separate from the official season: no standings, fantasy totals, injuries, or records are changed.</p>
         <div class="fr-versus-hero-meta"><span><b>${board.games}</b><small>games played</small></span><span><b>${board.homeWins}-${board.awayWins}${board.ties ? `-${board.ties}` : ""}</b><small>series record</small></span><span><b>${board.avgMargin || "–"}</b><small>avg margin</small></span></div>
       </section>
       ${board.games ? `<section class="fr-block fr-versus-series"><div><span class="fr-kick">Series board</span><h3 class="fr-h3">${esc(v.homeName)} vs ${esc(v.awayName)}</h3></div><strong>${board.lastLabel}</strong><div class="fr-versus-series-score"><span><b>${board.homeWins}</b><small>${esc(v.homeName)} wins</small></span><i>–</i><span><b>${board.awayWins}</b><small>${esc(v.awayName)} wins</small></span>${board.ties ? `<span><b>${board.ties}</b><small>ties</small></span>` : ""}</div></section>` : ""}
@@ -11059,18 +11000,19 @@
         <div class="fr-versus-side" style="--club:${homeColor}">
           <span class="fr-kick">Home · Player 1</span>
           <div class="fr-versus-team">${frLogo(v.homeTeam)}<span><b>${esc(v.homeTeam || "Choose a team")}</b><small>${teamSummary(home)}</small></span></div>
-          <label>Player name<input type="text" maxlength="24" data-fr-vs="homeName" value="${esc(v.homeName)}" placeholder="Player 1"></label>
+          <label>Player name<input type="text" maxlength="24" list="frVerifiedPlayers" data-fr-vs="homeName" value="${esc(v.homeName)}" placeholder="Verified UFF player"></label>
           <label>Franchise<select data-fr-vs="homeTeam">${optionList(v.homeTeam)}</select></label>
         </div>
         <div class="fr-versus-side" style="--club:${awayColor}">
           <span class="fr-kick">Away · Player 2</span>
           <div class="fr-versus-team">${frLogo(v.awayTeam)}<span><b>${esc(v.awayTeam || "Choose a team")}</b><small>${teamSummary(away)}</small></span></div>
-          <label>Player name<input type="text" maxlength="24" data-fr-vs="awayName" value="${esc(v.awayName)}" placeholder="Player 2"></label>
+          <label>Player name<input type="text" maxlength="24" list="frVerifiedPlayers" data-fr-vs="awayName" value="${esc(v.awayName)}" placeholder="Verified UFF player"></label>
           <label>Franchise<select data-fr-vs="awayTeam">${optionList(v.awayTeam)}</select></label>
         </div>
         <div class="fr-versus-ratings"><span>${esc(frCode(v.homeTeam))}<b>${homeRating}</b></span><div><i style="width:${Math.max(4, Math.min(100, homeRating))}%"></i><i style="width:${Math.max(4, Math.min(100, awayRating))}%"></i></div><span><b>${awayRating}</b>${esc(frCode(v.awayTeam))}</span></div>
-        <div class="fr-versus-action"><button type="button" class="btn btn-primary" data-fr="versus-play">Run head-to-head matchup →</button><button type="button" class="btn" data-fr="versus-random">Random opponent</button><span class="muted small">Simulation only · safe to replay</span></div>
+        <div class="fr-versus-action"><button type="button" class="btn btn-primary" data-fr="versus-play">Play matchup →</button><button type="button" class="btn" data-fr="versus-random">Random opponent</button><span class="muted small">Pass-and-play exhibition · safe to replay</span></div>
       </section>
+      <datalist id="frVerifiedPlayers">${eligiblePlayers.map((n) => `<option value="${esc(n)}"></option>`).join("")}</datalist>
       ${v.last ? `${frGameCard(v.last)}<div class="fr-versus-actions"><button type="button" class="btn btn-primary" data-fr="versus-rematch">Rematch →</button><button type="button" class="btn" data-fr="versus-swap">Swap sides</button></div>` : `<section class="fr-block fr-versus-empty"><b>No head-to-head played yet.</b><span>Choose two franchises, enter both player names, then run the matchup.</span></section>`}
       ${past ? `<section class="fr-block fr-versus-history"><h3 class="fr-h3">Recent head-to-heads</h3><ol>${past}</ol></section>` : ""}
     </div>`;
@@ -11170,7 +11112,7 @@
       <div class="fr-block">
         <div class="fr-teampick">${[...fr.teams].sort((a, b) => a.name.localeCompare(b.name)).map((t) => `<button type="button" data-fr="viewteam" data-arg="${esc(t.name)}" aria-pressed="${t.name === tm.name}" title="${esc(t.name)}">${frLogo(t.name)}<span>${esc(frCode(t.name))}</span></button>`).join("")}</div>
       </div>
-      <div class="fr-teambar fr-teambar--view" style="--club:${(TEAMS.find((t) => t.name === tm.name) || {}).color || "#283050"}">${frLogo(tm.name)}<span><b>${esc(tm.name)}${mine ? " (you)" : ""}</b><small>${tm.w}-${tm.l} · #${rank} in the standings · #${pwr} in the power rankings · rating ${rt.ovr} (offense ${Math.round(rt.off)}, defense ${Math.round(rt.def)})${fr.settings.cap ? ` · payroll ${frMoney(frPayroll(tm))}` : ""}${titles ? ` · ${titles} title${titles === 1 ? "" : "s"}` : ""}</small></span></div>
+      <div class="fr-teambar fr-teambar--view" style="--club:${(frTeamInfo(tm.name) || {}).color || "#283050"}">${frLogo(tm.name)}<span><b>${esc(tm.name)}${mine ? " (you)" : ""}</b><small>${tm.w}-${tm.l} · #${rank} in the standings · #${pwr} in the power rankings · rating ${rt.ovr} (offense ${Math.round(rt.off)}, defense ${Math.round(rt.def)})${fr.settings.cap ? ` · payroll ${frMoney(frPayroll(tm))}` : ""}${titles ? ` · ${titles} title${titles === 1 ? "" : "s"}` : ""}</small></span></div>
       <div class="fr-grid">
         <div class="fr-block">
           <h3 class="fr-h3">Roster · ${tm.roster.length} players</h3>
@@ -11325,7 +11267,7 @@
     const tabs = [["play", fr.offer ? "Play •" : "Play"], ["versus", "Head-to-Head"], ["standings", "Standings"], ["schedule", "Schedule"], ["roster", "Roster"], ["teams", "Teams"], ["fa", "Free agency"], ["trades", "Trades"], ["leaders", "Leaders"], ["history", "History"]];
     const body = { play: frPlayTab, versus: frVersusTab, standings: frStandingsTab, schedule: frScheduleTab, roster: frRosterTab, teams: frTeamsTab, fa: frFaTab, trades: frTradesTab, leaders: frLeadersTab, history: frHistoryTab }[frUi.tab] || frPlayTab;
     return `<div class="wrap fr">${head}
-      <div class="fr-teambar" style="--club:${(TEAMS.find((t) => t.name === fr.me) || {}).color || "#283050"}">${frLogo(fr.me)}<span><b>${esc(fr.me)}</b><small>Season ${fr.season} · ${me.w}-${me.l} · team rating ${rt.ovr}${fr.settings.cap ? ` · payroll ${frMoney(frPayroll(me))}/${frMoney(fr.settings.capSize)}` : ""}</small></span>${resetBtn}</div>
+      <div class="fr-teambar" style="--club:${(frTeamInfo(fr.me) || {}).color || "#283050"}">${frLogo(fr.me)}<span><b>${esc(fr.me)}</b><small>Season ${fr.season} · ${me.w}-${me.l} · team rating ${rt.ovr}${fr.settings.cap ? ` · payroll ${frMoney(frPayroll(me))}/${frMoney(fr.settings.capSize)}` : ""}</small></span>${resetBtn}</div>
       <nav class="fr-tabs" aria-label="Franchise">${tabs.map(([k, l]) => `<button type="button" data-fr="tab" data-arg="${k}" aria-current="${frUi.tab === k ? "page" : "false"}">${l}</button>`).join("")}</nav>
       ${msg}${body()}</div>`;
   }
@@ -11433,6 +11375,30 @@
   const menuBtn = document.getElementById("menuBtn");
   const menuPanel = document.getElementById("menuPanel");
   const bottomNav = document.getElementById("bottomNav");
+
+  // The dark theme is a presentation layer only: it never changes league data,
+  // routes, permissions, or the existing crest theme. Save the preference so
+  // members get the same view on their next visit, with a one-click light-mode
+  // fallback for accessibility.
+  const THEME_KEY = "uff-theme";
+  const themeToggle = document.getElementById("themeToggle");
+  function applyTheme(mode) {
+    const dark = mode === "dark";
+    document.documentElement.classList.toggle("uff-dark", dark);
+    if (themeToggle) {
+      themeToggle.setAttribute("aria-pressed", String(dark));
+      const label = themeToggle.querySelector("span:last-child");
+      if (label) label.textContent = dark ? "Light mode" : "Dark mode";
+      themeToggle.title = dark ? "Switch to light mode" : "Switch to dark mode";
+    }
+    try { localStorage.setItem(THEME_KEY, dark ? "dark" : "light"); } catch (e) {}
+  }
+  let savedTheme = "";
+  try { savedTheme = localStorage.getItem(THEME_KEY) || ""; } catch (e) {}
+  applyTheme(savedTheme || "dark");
+  themeToggle?.addEventListener("click", () => {
+    applyTheme(document.documentElement.classList.contains("uff-dark") ? "light" : "dark");
+  });
 
   document.getElementById("seasonNum").textContent = `Season ${LEAGUE.season}`;
   document.getElementById("seasonYear").textContent = LEAGUE.year;
@@ -12729,4 +12695,3 @@
     if (at && at.hash === location.hash) requestAnimationFrame(() => window.scrollTo(0, at.y));
   } catch (e) {}
 })();
-
