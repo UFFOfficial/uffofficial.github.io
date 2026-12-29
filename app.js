@@ -3413,7 +3413,7 @@
         <div class="conference-filter" aria-label="Filter conference"><a class="${!selected?"active":""}" href="#/standings">All</a>${LEAGUE.conferences.map(c=>`<a class="${selected===slug(c.name)?"active":""}" href="#/standings/${slug(c.name)}">${esc(c.name)}</a>`).join("")}</div>
         ${(conferences.length ? conferences : LEAGUE.conferences).map((c) => `
           <section class="conf-block">
-            <h2 class="conf-title">${c.name}<small>${c.divisions.reduce((n, d) => n + d.teams.length, 0)} teams · ${overall.filter((t) => t.conference === c.name).length ? `best seed #${Math.min(...overall.filter((t) => t.conference === c.name).map((t) => overallRank.get(t.name)))}` : ""}</small></h2>
+            <h2 class="conf-title">${c.name}<small>${c.divisions.reduce((n, d) => n + d.teams.length, 0)} teams${overall.filter((t) => t.conference === c.name).length ? ` · best seed #${Math.min(...overall.filter((t) => t.conference === c.name).map((t) => overallRank.get(t.name)))}` : ""}</small></h2>
             ${c.divisions.map((d) => `
               <div class="card table-card">
                 <div class="table-title standings-division-title"><span>${d.name}</span><small>Playoff line after seed ${playoffCut}</small></div>
