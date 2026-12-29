@@ -2,13 +2,17 @@
   'use strict';
 
   const reduced = window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+  const THEME_KEY = 'uff-xmas-theme-v2';
   const route = () => (location.hash || '#/').replace(/^#\/?/, '').split('/')[0] || 'home';
   const themeLinks = () => [...document.querySelectorAll('link[data-xmas-takeover]')];
   const readThemePreference = () => {
-    try { return localStorage.getItem('uff-xmas-theme') !== 'off'; } catch (_) { return true; }
+    // Christmas is an opt-in event layer. The public site must stay on the
+    // normal UFF presentation after a refresh, even for members who visited
+    // an old construction/preview URL that left the legacy key behind.
+    try { return localStorage.getItem(THEME_KEY) === 'on'; } catch (_) { return false; }
   };
   const writeThemePreference = (enabled) => {
-    try { localStorage.setItem('uff-xmas-theme', enabled ? 'on' : 'off'); } catch (_) { /* best effort */ }
+    try { localStorage.setItem(THEME_KEY, enabled ? 'on' : 'off'); } catch (_) { /* best effort */ }
   };
 
   function removeEventLayers() {
@@ -146,7 +150,7 @@
 
   function start() {
     if (document.documentElement.classList.contains('uff-maintenance-mode') && !window.__UFF_MAINTENANCE_PREVIEW__) return;
-    const enabled = window.__UFF_MAINTENANCE_PREVIEW__ ? true : readThemePreference();
+    const enabled = readThemePreference();
     setThemeEnabled(enabled);
     refresh();
     // Let the existing router paint the league first. The takeover intro is
