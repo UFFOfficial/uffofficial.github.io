@@ -2938,6 +2938,11 @@ html.uff-dark body:not(.is-playoff) #app table.standings tbody td strong,
 html.uff-dark body:not(.is-playoff) #app table.standings tbody td span:not(.uffx-bar) { background:#0e1b2c !important; color:#edf5ff !important; border-color:rgba(170,199,225,.16) !important; }
 html.uff-dark body:not(.is-playoff) #app table.standings tbody tr:nth-child(even) td { background:#12243a !important; }
 html.uff-dark body:not(.is-playoff) #app table.standings tbody tr:hover td { background:#17304c !important; }
+html.uff-dark body:not(.is-playoff) #app .table-title,
+html.uff-dark body:not(.is-playoff) #app .standings-division-title { background:#172b45 !important; color:#edf5ff !important; border-color:rgba(155,210,255,.2) !important; }
+html.uff-dark body:not(.is-playoff) #app .table-title > span,
+html.uff-dark body:not(.is-playoff) #app .standings-division-title > span { color:#edf5ff !important; }
+html.uff-dark body:not(.is-playoff) #app .standings-division-title small { color:#a9bed2 !important; }
 html.uff-dark body:not(.is-playoff) #app table.standings th.sorted,
 html.uff-dark body:not(.is-playoff) #app #statsList table.standings th.sorted,
 html.uff-dark body:not(.is-playoff) #app #statsList table.standings th.sorted a { background:#f2c45a !important; color:#07111f !important; }
@@ -2987,8 +2992,3 @@ html.uff-dark body:not(.is-playoff) #app .fr-versus-series { background:linear-g
   html body:not(.is-playoff) .stats-leader-card .player-avatar { width:40px; height:40px; }
   html body:not(.is-playoff) .stats-leader-who strong { font-size:11px; }
   html body:not(.is-playoff) .stats-leader-value { font-size:20px; }
-}
-@media (prefers-reduced-motion: reduce) {
-  html body:not(.is-playoff) .stats-leader-card,
-  html body:not(.is-playoff) .standings-leader-card { transition:none; }
-}
