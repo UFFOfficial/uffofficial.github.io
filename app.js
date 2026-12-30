@@ -281,7 +281,7 @@
       ].sort((a, b) => a.week - b.week);
     }
     // Series the league skipped (S7: Series 5 / Week 9, it went straight to the playoffs) leave the site
-    const SKIPPED_SERIES = LEAGUE.season === 7 ? [5] : [];
+    const SKIPPED_SERIES = LEAGUE.season === 8 ? [4] : (LEAGUE.season === 7 ? [5] : []);
     const skipped = (w) => SKIPPED_SERIES.includes(w.series);
     LEAGUE.schedule = LEAGUE.schedule.filter((w) => !skipped(w));
     if (SAVED.deadlines && Array.isArray(SAVED.deadlines.series)) SAVED.deadlines = { ...SAVED.deadlines, series: SAVED.deadlines.series.filter((s) => !SKIPPED_SERIES.includes(s.series)) };
@@ -334,6 +334,7 @@
     // Retired franchises must not appear in upcoming fixtures. Keep completed results for historical statistics.
     const retiredTeams = new Set(LEAGUE.retiredSeason8Teams || []);
     LEAGUE.schedule = LEAGUE.schedule.map(w=>({...w,games:w.games.filter(g=>Array.isArray(g.score)||!g.teams.some(t=>retiredTeams.has(t)))}));
+    if (LEAGUE.season === 8) LEAGUE.schedule = LEAGUE.schedule.filter((w) => Number(w.series) !== 4);
     games.splice(0,games.length,...LEAGUE.schedule.flatMap(w=>w.games));
     // Past seasons the server archived ({ 7: { results, schedule, statEdits } }): their weeks with scores and box scores,
     // for the Season picker on player pages. Their games get the same name fixes as this season's (below).
@@ -507,6 +508,10 @@
       let n = 0;
       for (let i = rs.length - 1; i >= 0 && rs[i] === last; i--) n++;
       byName[name].streak = `${last}${n}`;
+    });
+    Object.entries((LEAGUE.home || {}).playoffRecords || {}).forEach(([name, record]) => {
+      const t = byName[name];
+      if (t && Array.isArray(record) && record.length === 2) { t.w = Number(record[0]) || 0; t.l = Number(record[1]) || 0; }
     });
   })();
 
@@ -5822,6 +5827,12 @@
   // opponents each team actually played), then point differential and points scored.
   // Power Rankings are not used for playoff seeding.
   function top10Seeds() {
+    const postedSeeds = LEAGUE.home && LEAGUE.home.playoffSeeds;
+    if (Array.isArray(postedSeeds) && postedSeeds.length >= 10) {
+      const known = new Set(TEAMS.map((t) => t.name));
+      const official = postedSeeds.filter((name) => known.has(name)).slice(0, 10);
+      if (official.length === 10) return official;
+    }
     const byName = new Map(TEAMS.map((t) => [t.name, t]));
     const opponents = new Map(TEAMS.map((t) => [t.name, []]));
     LEAGUE.schedule.forEach((wk) => (wk.games || []).forEach((g) => {
@@ -5849,13 +5860,27 @@
     if (S.length < 10) return null;
     const game = (sa, sb) => ({ a: sa ? S[sa - 1] : "", seedA: sa ? String(sa) : "", b: sb ? S[sb - 1] : "", seedB: sb ? String(sb) : "",
       sa: "", sb: "", adv: "", fromA: null, fromB: null });
+    const posted = LEAGUE.home && LEAGUE.home.playoffAdvances || {};
+    const wc = [game(8, 9), game(7, 10)];
+    (posted.wildCard || []).slice(0, 2).forEach((side, i) => { if (side === "a" || side === "b") wc[i].adv = side; });
+    const q1 = { ...game(1, 0), fromB: 0 };
+    const q3 = { ...game(2, 0), fromB: 1 };
+    const fillWinner = (target, source) => {
+      const side = winnerSide(source);
+      if (side) { target.b = source[side]; target.seedB = side === "a" ? (source.seedA || "") : (source.seedB || ""); }
+    };
+    fillWinner(q1, wc[0]);
+    fillWinner(q3, wc[1]);
+    const q2 = game(4, 5);
+    const qfAdv = (posted.quarterfinals || [])[0];
+    if (qfAdv === "a" || qfAdv === "b") q2.adv = qfAdv;
     return {
       title: `Season ${LEAGUE.season} Playoffs`,
       logo: (saved && saved.logo) || (LEAGUE.bowlLogos || {})[LEAGUE.season] || "",
       preview: !regularSeasonComplete(),
       rounds: [
-        { name: "Wild Card", games: [game(8, 9), game(7, 10)] },
-        { name: "Quarterfinals", games: [{ ...game(1, 0), fromB: 0 }, game(4, 5), { ...game(2, 0), fromB: 1 }, game(3, 6)] },
+        { name: "Wild Card", games: wc },
+        { name: "Quarterfinals", games: [q1, q2, q3, game(3, 6)] },
         { name: "Semifinals", games: [game(0, 0), game(0, 0)] },
         { name: `United Flag Bowl ${roman(LEAGUE.season)}`, games: [game(0, 0)] }
       ]
