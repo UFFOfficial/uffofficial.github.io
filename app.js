@@ -896,7 +896,10 @@
     }));
     // Disbanded teams go last. Better point differential always ranks higher, whatever the record; same differential
     // goes by record. Only full ties keep the order above.
-    list.sort((a, b) => !!a.disbanded - !!b.disbanded || (b.pf - b.pa) - (a.pf - a.pa) || (b.w - b.l) - (a.w - a.l) || b.w - a.w);
+    list.sort((a, b) => {
+      const sa = officialSeed.get(a.name) || 999, sb = officialSeed.get(b.name) || 999;
+      return sa - sb || !!a.disbanded - !!b.disbanded || (b.pf - b.pa) - (a.pf - a.pa) || (b.w - b.l) - (a.w - a.l) || b.w - a.w;
+    });
     return { list, ranked: manual.length || TEAMS.some((t) => t.w + t.l) };
   }
   let rankAll = false;
@@ -1970,7 +1973,12 @@
 
   // Standings order: win % first, then point differential (teams still tied keep their data.js order)
   const winPct = (t) => (t.w + t.l ? t.w / (t.w + t.l) : 0);
-  const standingSort = (a, b) => winPct(b) - winPct(a) || (b.pf - b.pa) - (a.pf - a.pa);
+  const officialSeed = new Map(((LEAGUE.home || {}).playoffSeeds || []).map((name, i) => [name, i + 1]));
+  const standingSort = (a, b) => {
+    const sa = officialSeed.get(a.name) || 999, sb = officialSeed.get(b.name) || 999;
+    if (sa !== sb) return sa - sb;
+    return winPct(b) - winPct(a) || (b.pf - b.pa) - (a.pf - a.pa);
+  };
   const gamesBehind = (lead, t) => ((lead.w - t.w) + (t.l - lead.l)) / 2;
 
   // "Baltimore Bluejays" -> ["Baltimore", "Bluejays"]; two-word nicknames stay together
