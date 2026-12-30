@@ -5810,7 +5810,8 @@
     if (po && po.rounds && po.rounds.length) return po;
     // No preview until this season has a final game (a new season starts at 0-0 for everyone)
     const started = LEAGUE.schedule.some((w) => w.games.some((g) => Array.isArray(g.score)));
-    return TOP10_PREVIEW && started ? top10Bracket(po) : null;
+    const postedField = LEAGUE.home && Array.isArray(LEAGUE.home.playoffSeeds) && LEAGUE.home.playoffSeeds.length >= 10;
+    return TOP10_PREVIEW && (started || postedField) ? top10Bracket(po) : null;
   };
 
   // Until a bracket is posted on Admin -> Playoffs, the top 10 teams in the Power Rankings make one (TOP10_PREVIEW = false turns it off).
