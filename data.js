@@ -136,6 +136,19 @@ const LEAGUE = {
       "Jacksonville Dolphins", "Baltimore Bluejays", "Rose City Thunder"],
     // A "Playoff cut (prediction)" line under this many teams in Power Rankings (0 = no line)
     playoffCut: 14,
+    // Current Season 8 playoff order, supplied by league administration.
+    playoffSeeds: [
+      "Las Vegas Jackals", "Obsidian Bay Orcas", "New York Dragons", "Baltimore Bluejays",
+      "Trenton Turks", "Key West Flamingos", "Savannah Raiders", "Jacksonville Dolphins",
+      "Kansas City Jazz", "San Jose Scarecrows"
+    ],
+    playoffRecords: {
+      "Las Vegas Jackals": [8, 0], "Obsidian Bay Orcas": [7, 1], "New York Dragons": [7, 1],
+      "Baltimore Bluejays": [6, 2], "Trenton Turks": [6, 2], "Key West Flamingos": [6, 2],
+      "Savannah Raiders": [5, 3], "Jacksonville Dolphins": [5, 3], "Kansas City Jazz": [4, 4],
+      "San Jose Scarecrows": [2, 4]
+    },
+    playoffAdvances: { wildCard: ["a", "a"], quarterfinals: ["b"] },
     // Teams that can't make the playoffs anymore (name or code): a "Playoff Ineligible" tag shows next to their name
     playoffOut: [],
     social: { discord: "", youtube: "", x: "", tiktok: "" },
@@ -710,19 +723,20 @@ const LEAGUE = {
         {
           name: "North Division",
           teams: [
-            { name: "Key West Flamingos", code: "KWF", color: "#2fbf71", color2: "#2a7fa8", logo: "https://cdn.discordapp.com/emojis/1568001795052273694.png", w: 0, l: 0, pf: 0, pa: 0, streak: "-" },
-            { name: "Baltimore Bluejays", code: "BAL", color: "#1f6fd1", color2: "#0b2559", logo: "https://cdn.discordapp.com/emojis/1573518976426836120.png", w: 0, l: 0, pf: 0, pa: 0, streak: "-" },
+            { name: "Key West Flamingos", code: "KWF", color: "#2fbf71", color2: "#2a7fa8", logo: "https://cdn.discordapp.com/emojis/1568001795052273694.png", w: 6, l: 2, pf: 0, pa: 0, streak: "-" },
+            { name: "Baltimore Bluejays", code: "BAL", color: "#1f6fd1", color2: "#0b2559", logo: "https://cdn.discordapp.com/emojis/1573518976426836120.png", w: 6, l: 2, pf: 0, pa: 0, streak: "-" },
+            { name: "Trenton Turks", code: "TREN", color: "#176b4d", color2: "#d8b45a", logo: "https://cdn.discordapp.com/emojis/1579932102374457556.png", w: 6, l: 2, pf: 0, pa: 0, streak: "-" },
             { name: "Indiana Vipers", code: "IND", color: "#14295a", color2: "#f2b51c", logo: "https://cdn.discordapp.com/emojis/1571991721141600328.png", w: 0, l: 0, pf: 0, pa: 0, streak: "-" },
-            { name: "Obsidian Bay Orcas", code: "OBO", color: "#16181f", color2: "#e6e7ea", logo: "https://cdn.discordapp.com/emojis/1569253616336904334.png", w: 0, l: 0, pf: 0, pa: 0, streak: "-" },
+            { name: "Obsidian Bay Orcas", code: "OBO", color: "#16181f", color2: "#e6e7ea", logo: "https://cdn.discordapp.com/emojis/1569253616336904334.png", w: 7, l: 1, pf: 0, pa: 0, streak: "-" },
           ]
         },
         {
           name: "South Division",
           teams: [
             { name: "Rose City Thunder", code: "RCT", color: "#d6274f", color2: "#2ee6b0", logo: "https://cdn.discordapp.com/emojis/1567659991400456243.png", w: 0, l: 0, pf: 0, pa: 0, streak: "-" },
-            { name: "New York Dragons", code: "NYD", color: "#1f7a3a", color2: "#0d0d0d", logo: "https://cdn.discordapp.com/emojis/1542299036130873426.png", w: 0, l: 0, pf: 0, pa: 0, streak: "-" },
-            { name: "Savannah Raiders", code: "SAV", color: "#b3121f", color2: "#111111", logo: "https://cdn.discordapp.com/emojis/1572310481606279168.png", w: 0, l: 0, pf: 0, pa: 0, streak: "-" },
-            { name: "Jacksonville Dolphins", code: "JAX", color: "#0b5a43", color2: "#c9b27c", logo: "https://cdn.discordapp.com/emojis/1576361420247933163.png", w: 0, l: 0, pf: 0, pa: 0, streak: "-" }
+            { name: "New York Dragons", code: "NYD", color: "#1f7a3a", color2: "#0d0d0d", logo: "https://cdn.discordapp.com/emojis/1542299036130873426.png", w: 7, l: 1, pf: 0, pa: 0, streak: "-" },
+            { name: "Savannah Raiders", code: "SAV", color: "#b3121f", color2: "#111111", logo: "https://cdn.discordapp.com/emojis/1572310481606279168.png", w: 5, l: 3, pf: 0, pa: 0, streak: "-" },
+            { name: "Jacksonville Dolphins", code: "JAX", color: "#0b5a43", color2: "#c9b27c", logo: "https://cdn.discordapp.com/emojis/1576361420247933163.png", w: 5, l: 3, pf: 0, pa: 0, streak: "-" }
           ]
         }
       ]
@@ -741,11 +755,11 @@ const LEAGUE = {
         {
           name: "South Division",
           teams: [
-            { name: "San Jose Scarecrows", code: "SJS", color: "#f8aa02", color2: "#060707", logo: "https://cdn.discordapp.com/emojis/1554231588525441144.png", w: 0, l: 0, pf: 0, pa: 0, streak: "-" },
+            { name: "San Jose Scarecrows", code: "SJS", color: "#f8aa02", color2: "#060707", logo: "https://cdn.discordapp.com/emojis/1554231588525441144.png", w: 2, l: 4, pf: 0, pa: 0, streak: "-" },
             { name: "Vermont Valkyries", code: "VER", color: "#2b2e33", color2: "#c6e630", logo: "https://cdn.discordapp.com/emojis/1553117615067758754.png", w: 0, l: 0, pf: 0, pa: 0, streak: "-" },
-            { name: "Kansas City Jazz", code: "KCJ", color: "#8e3fe0", color2: "#2ff5c8", logo: "https://cdn.discordapp.com/emojis/1549483036666503229.png", w: 0, l: 0, pf: 0, pa: 0, streak: "-" },
+            { name: "Kansas City Jazz", code: "KCJ", color: "#8e3fe0", color2: "#2ff5c8", logo: "https://cdn.discordapp.com/emojis/1549483036666503229.png", w: 4, l: 4, pf: 0, pa: 0, streak: "-" },
             { name: "Houston Toros", code: "HOU", color: "#0b2a5b", color2: "#e0263a", logo: "https://cdn.discordapp.com/emojis/1573626653303775313.png", w: 0, l: 0, pf: 0, pa: 0, streak: "-" },
-            { name: "Las Vegas Jackals", code: "LVJ", color: "#111111", color2: "#c9a24a", logo: "https://cdn.discordapp.com/emojis/1570609394893324370.png", w: 0, l: 0, pf: 0, pa: 0, streak: "-" }
+            { name: "Las Vegas Jackals", code: "LVJ", color: "#111111", color2: "#c9a24a", logo: "https://cdn.discordapp.com/emojis/1570609394893324370.png", w: 8, l: 0, pf: 0, pa: 0, streak: "-" }
           ]
         }
       ]
