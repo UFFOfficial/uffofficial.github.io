@@ -5883,14 +5883,28 @@
     const q2 = game(4, 5);
     const qfAdv = (posted.quarterfinals || [])[0];
     if (qfAdv === "a" || qfAdv === "b") q2.adv = qfAdv;
+    const q4 = game(3, 6);
+    const semi1 = { ...game(0, 0), fromA: 0, fromB: 1 };
+    const semi2 = { ...game(0, 0), fromA: 2, fromB: 3 };
+    const fillWinnerSide = (target, targetSide, source) => {
+      const side = winnerSide(source);
+      if (side) {
+        target[targetSide] = source[side];
+        target[targetSide === "a" ? "seedA" : "seedB"] = side === "a" ? (source.seedA || "") : (source.seedB || "");
+      }
+    };
+    fillWinnerSide(semi1, "a", q1);
+    fillWinnerSide(semi1, "b", q2);
+    fillWinnerSide(semi2, "a", q3);
+    fillWinnerSide(semi2, "b", q4);
     return {
       title: `Season ${LEAGUE.season} Playoffs`,
       logo: (saved && saved.logo) || (LEAGUE.bowlLogos || {})[LEAGUE.season] || "",
       preview: !regularSeasonComplete(),
       rounds: [
         { name: "Wild Card", games: wc },
-        { name: "Quarterfinals", games: [q1, q2, q3, game(3, 6)] },
-        { name: "Semifinals", games: [game(0, 0), game(0, 0)] },
+        { name: "Quarterfinals", games: [q1, q2, q3, q4] },
+        { name: "Semifinals", games: [semi1, semi2] },
         { name: `United Flag Bowl ${roman(LEAGUE.season)}`, games: [game(0, 0)] }
       ]
     };
